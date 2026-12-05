@@ -5,12 +5,12 @@ enum BossAttack { CHARGE, LEAP_SLAM, VOLLEY, METEOR_RAIN }
 
 @export var boss_name: String = "Cá Sấu Đuôi Gai"
 @export var max_hp: int = 350
-@export var charge_speed: float = 13.8
+@export var charge_speed: float = 9.8
 @export var contact_damage: int = 20
 @export var heavy_damage: int = 32
 @export var projectile_damage: int = 16
-@export var arena_min_x: float = 76.0
-@export var arena_max_x: float = 92.6
+@export var arena_min_x: float = 216.0
+@export var arena_max_x: float = 232.6
 @export var coin_reward: int = 60
 @export var is_major_boss: bool = false
 @export var intro_line: String = "Không ai được bước qua vạch kẻ của quận này!"
@@ -59,6 +59,7 @@ func activate_boss() -> void:
 		return
 	battle_active = true
 	GameManager.boss_hp_changed.emit(hp, max_hp, boss_name)
+	AudioManager.play_boss_bgm()
 	var p_path := portrait_path
 	if p_path.is_empty() and anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 		var tex := anim_sprite.sprite_frames.get_frame_texture("idle", 0)
@@ -92,7 +93,7 @@ func _physics_process(delta: float) -> void:
 	match state:
 		BossState.PATROL:
 			# Chủ động áp sát Kiri thay vì đi tuần bị động
-			var chase_spd := 4.8 if enraged else 3.6
+			var chase_spd := 3.5 if enraged else 2.6
 			if player:
 				var dx_p := player.global_position.x - global_position.x
 				if absf(dx_p) > 2.2:
@@ -101,7 +102,7 @@ func _physics_process(delta: float) -> void:
 				dir = 1
 			elif global_position.x >= arena_max_x - 0.3:
 				dir = -1
-			velocity.x = dir * chase_spd
+			velocity.x = move_toward(velocity.x, dir * chase_spd, 16.0 * delta)
 			_play_anim("idle")
 			if anim_sprite:
 				anim_sprite.modulate = Color(1.16, 0.88, 0.88, 1.0) if enraged else Color.WHITE
@@ -111,7 +112,7 @@ func _physics_process(delta: float) -> void:
 				state = BossState.TELEGRAPH
 				state_timer = 0.42 if enraged else 0.58
 		BossState.TELEGRAPH:
-			velocity.x = move_toward(velocity.x, 0.0, 28.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
 			_face_player(player)
 			_play_anim("attack")
 			if anim_sprite:
@@ -146,7 +147,7 @@ func _physics_process(delta: float) -> void:
 						state_timer = 0.55 if enraged else 0.72
 		BossState.CHARGE:
 			var spd := charge_speed * (1.22 if enraged else 1.0)
-			velocity.x = dir * spd
+			velocity.x = move_toward(velocity.x, dir * spd, 28.0 * delta)
 			_play_anim("attack")
 			var hit_edge := is_on_wall() or (dir < 0 and global_position.x <= arena_min_x + 0.15) or (dir > 0 and global_position.x >= arena_max_x - 0.15)
 			if hit_edge or state_timer <= 0.0:
@@ -169,7 +170,7 @@ func _physics_process(delta: float) -> void:
 				_leap_launched = true
 				var target_x := clampf(player.global_position.x if player else global_position.x + dir * 4.5, arena_min_x + 1.0, arena_max_x - 1.0)
 				var dx := target_x - global_position.x
-				velocity.x = clampf(dx * 1.25, -11.5, 11.5)
+				velocity.x = clampf(dx * 1.0, -8.5, 8.5)
 				velocity.y = 14.2 if enraged else 13.0
 			elif is_on_floor() and velocity.y <= 0.0:
 				velocity.x = 0.0
@@ -180,14 +181,14 @@ func _physics_process(delta: float) -> void:
 				state = BossState.PATROL
 				state_timer = 0.9
 		BossState.VOLLEY_CAST, BossState.METEOR_CAST:
-			velocity.x = move_toward(velocity.x, 0.0, 24.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 16.0 * delta)
 			_play_anim("attack")
 			if state_timer <= 0.0:
 				state = BossState.PATROL
 				state_timer = 0.85 if enraged else 1.15
 		BossState.RECOVER:
 			# Nhịp hồi ngắn sau chiêu (Boss vẫn chủ động phòng thủ, không bao giờ bị choáng đứng im)
-			velocity.x = move_toward(velocity.x, 0.0, 26.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
 			_play_anim("idle")
 			if anim_sprite:
 				anim_sprite.modulate = Color(1.16, 0.88, 0.88, 1.0) if enraged else Color.WHITE
@@ -271,7 +272,7 @@ func _fire_boss_volley(player: Node3D) -> void:
 
 func _spawn_sky_barrage(player: Node3D) -> void:
 	var count := 5 if (enraged or is_major_boss) else 4
-	var center_x := clampf(player.global_position.x if player else 84.0, arena_min_x + 2.5, arena_max_x - 2.5)
+	var center_x := clampf(player.global_position.x if player else 224.0, arena_min_x + 2.5, arena_max_x - 2.5)
 	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.8, 0.0), Color(0.35, 0.85, 1.0, 1.0), 16)
 	for i in range(count):
 		var offset_x := (float(i) - float(count - 1) * 0.5) * 2.55
@@ -318,6 +319,8 @@ func take_damage(amount: int, _knockback: Vector3 = Vector3.ZERO) -> void:
 			col_shape.set_deferred("disabled", true)
 		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 1.0, 0), Color(1.0, 0.45, 0.25, 1.0), 32)
 		GameManager.on_boss_defeated(coin_reward, is_major_boss, next_level_path)
+		if not GameManager.boss_rush_mode:
+			AudioManager.play_stage_bgm()
 		if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("die"):
 			anim_sprite.modulate = Color.WHITE
 			anim_sprite.play("die")

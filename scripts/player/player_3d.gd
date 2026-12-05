@@ -2,16 +2,23 @@ class_name Player3D
 extends CharacterBody3D
 
 @export_group("Di chuyển & Nhảy (Mobile 2.5D)")
-@export var move_speed: float = 7.8
-@export var ground_accel: float = 55.0
-@export var ground_decel: float = 70.0
-@export var air_accel: float = 38.0
+@export var move_speed: float = 5.8
+@export var ground_accel: float = 36.0
+@export var ground_decel: float = 46.0
+@export var air_accel: float = 25.0
 @export var jump_velocity: float = 12.2
 @export var double_jump_velocity: float = 11.4
 @export var gravity_up: float = 28.0
 @export var gravity_down: float = 44.8
 @export var coyote_duration: float = 0.12
 @export var jump_buffer_duration: float = 0.12
+
+@export_group("Kỹ năng ngữ cảnh v1.1")
+@export var charge_threshold: float = 0.60
+@export var dash_speed: float = 13.5
+@export var dash_duration: float = 0.18
+@export var dash_cooldown: float = 1.40
+@export var double_tap_window: float = 0.26
 
 @export_group("Chiến đấu")
 @export var projectile_scene: PackedScene
@@ -32,9 +39,19 @@ var attack_cooldown_timer: float = 0.0
 var invulnerable_timer: float = 0.0
 var shield_regen_timer: float = 0.0
 var mud_zones_count: int = 0
+var wind_updraft_count: int = 0
 var _was_on_floor: bool = true
 var _prev_vy: float = 0.0
 var _hp_bar: HealthBar3D = null
+
+# Trạng thái kỹ năng v1.1 (0 nút cảm ứng thêm)
+var _charge_hold_time: float = 0.0
+var _charge_ready: bool = false
+var _dash_timer: float = 0.0
+var _dash_cooldown_timer: float = 0.0
+var _dash_dir: int = 1
+var _last_tap_dir: int = 0
+var _last_tap_time: float = 0.0
 
 
 func _ready() -> void:
@@ -71,7 +88,6 @@ func _on_shield_changed(_charges: int, _max_charges: int, _shield_level: int) ->
 
 func _sync_rig_equipment() -> void:
 	var active_w := GameManager.get_active_weapon()
-	# Tự động co giãn vùng va chạm MeleeArea theo tầm đánh của vũ khí cận chiến đang cầm (Kiếm 1.5m / Gậy 2.6m)
 	if melee_area and active_w != null and (active_w.kind == WeaponData.WeaponKind.MELEE_SWORD or active_w.kind == WeaponData.WeaponKind.MELEE_STAFF):
 		var col := melee_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
 		if col and col.shape is BoxShape3D:
@@ -101,9 +117,10 @@ func _physics_process(delta: float) -> void:
 
 	_prev_vy = velocity.y
 	_update_timers(delta)
+	_check_double_tap_dash()
 	_handle_movement(delta)
 	_handle_jump(delta)
-	_handle_actions()
+	_handle_actions(delta)
 	move_and_slide()
 	_check_stomp_on_enemies()
 	_update_character_animation(delta)
@@ -114,31 +131,72 @@ func _update_timers(delta: float) -> void:
 		coyote_timer = coyote_duration
 		jumps_remaining = 2
 	else:
-		coyote_timer = max(0.0, coyote_timer - delta)
+		coyote_timer = maxf(0.0, coyote_timer - delta)
 
 	if Input.is_action_just_pressed("jump"):
 		jump_buffer_timer = jump_buffer_duration
 	else:
-		jump_buffer_timer = max(0.0, jump_buffer_timer - delta)
+		jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
 
-	attack_cooldown_timer = max(0.0, attack_cooldown_timer - delta)
-	invulnerable_timer = max(0.0, invulnerable_timer - delta)
+	attack_cooldown_timer = maxf(0.0, attack_cooldown_timer - delta)
+	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
+	_dash_timer = maxf(0.0, _dash_timer - delta)
+	_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
 
 	if GameManager.shield_level >= 5 and GameManager.shield_charges < GameManager.get_max_shield_charges():
 		var regen_limit := 33.75 if GameManager.jade_shards >= 3 else 45.0
+		if GameManager.is_charm_equipped("iron_shield"):
+			regen_limit *= 0.75
 		shield_regen_timer += delta
 		if shield_regen_timer >= regen_limit:
 			shield_regen_timer = 0.0
 			GameManager.shield_charges += 1
 
 
+func _check_double_tap_dash() -> void:
+	if _dash_cooldown_timer > 0.0 or _dash_timer > 0.0:
+		return
+	var tap_dir := 0
+	if Input.is_action_just_pressed("move_right"):
+		tap_dir = 1
+	elif Input.is_action_just_pressed("move_left"):
+		tap_dir = -1
+	if tap_dir == 0:
+		return
+	var now := float(Time.get_ticks_msec()) * 0.001
+	if tap_dir == _last_tap_dir and (now - _last_tap_time) <= double_tap_window:
+		_trigger_paper_dash(tap_dir)
+		_last_tap_dir = 0
+		_last_tap_time = 0.0
+	else:
+		_last_tap_dir = tap_dir
+		_last_tap_time = now
+
+
+func _trigger_paper_dash(dir_x: int) -> void:
+	_dash_dir = dir_x
+	_set_facing(dir_x)
+	_dash_timer = dash_duration
+	_dash_cooldown_timer = dash_cooldown
+	invulnerable_timer = maxf(invulnerable_timer, 0.18)
+	velocity.x = float(_dash_dir) * dash_speed
+	velocity.y = maxf(velocity.y, 0.5)
+	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.75, 0.0), Color(0.32, 0.92, 0.78, 1.0), 10)
+
+
 func _handle_movement(delta: float) -> void:
+	if _dash_timer > 0.0:
+		velocity.x = float(_dash_dir) * dash_speed
+		velocity.y = 0.0
+		return
+
 	var input_x := Input.get_axis("move_left", "move_right")
 	var jade_speed_mult := 1.1 if GameManager.jade_shards >= 1 else 1.0
+	var charm_speed_mult := 1.12 if GameManager.is_charm_equipped("wind_step") else 1.0
 	var mud_mult := 1.0
 	if mud_zones_count > 0:
 		mud_mult = 0.65 if GameManager.jade_shards >= 1 else 0.5
-	var target_vx := input_x * move_speed * jade_speed_mult * mud_mult
+	var target_vx := input_x * move_speed * jade_speed_mult * charm_speed_mult * mud_mult
 
 	var accel := ground_accel if is_on_floor() else air_accel
 	if absf(input_x) < 0.05 and is_on_floor():
@@ -159,6 +217,9 @@ func _set_facing(new_dir: int) -> void:
 
 
 func _handle_jump(delta: float) -> void:
+	if _dash_timer > 0.0:
+		return
+
 	var mud_jump_mult := 0.65 if mud_zones_count > 0 else 1.0
 	var jade_dj_mult := 1.12 if GameManager.jade_shards >= 4 else 1.0
 
@@ -180,9 +241,18 @@ func _handle_jump(delta: float) -> void:
 	if Input.is_action_just_released("jump") and velocity.y > 0.0:
 		velocity.y *= 0.5
 
+	# Quạt gió đẩy lên (Wind Updraft)
+	if wind_updraft_count > 0:
+		velocity.y = move_toward(velocity.y, 11.5, 42.0 * delta)
+		jumps_remaining = maxi(jumps_remaining, 1)
+		return
+
 	if not is_on_floor():
 		var g := gravity_up if velocity.y > 0.0 else gravity_down
 		velocity.y -= g * delta
+		# Vật phẩm Máy Bay Giấy: giữ nút Nhảy trên không để lướt chậm
+		if GameManager.powerup_plane_timer > 0.0 and Input.is_action_pressed("jump") and velocity.y < -2.2:
+			velocity.y = -2.2
 
 
 func _update_character_animation(delta: float) -> void:
@@ -204,57 +274,161 @@ func _update_character_animation(delta: float) -> void:
 		)
 
 
-func _handle_actions() -> void:
+func _handle_actions(delta: float) -> void:
 	if Input.is_action_just_pressed("swap_weapon"):
 		GameManager.swap_weapon()
 
-	if Input.is_action_just_pressed("attack") and attack_cooldown_timer <= 0.0:
-		_perform_attack()
+	# Giữ nút Đánh >= 0.6s để Tụ lực Vũ khí (không cần thêm nút cảm ứng)
+	if Input.is_action_just_pressed("attack"):
+		_charge_hold_time = 0.0
+		_charge_ready = false
+		if attack_cooldown_timer <= 0.0:
+			_perform_attack(false)
+	elif Input.is_action_pressed("attack"):
+		_charge_hold_time += delta
+		if not _charge_ready and _charge_hold_time >= charge_threshold:
+			_charge_ready = true
+			PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.32, 1.0), 8)
+	elif Input.is_action_just_released("attack"):
+		if _charge_ready:
+			_perform_attack(true)
+		_charge_hold_time = 0.0
+		_charge_ready = false
 
 
-func _perform_attack() -> void:
+func _perform_attack(is_charged: bool = false) -> void:
 	var w := GameManager.get_active_weapon()
 	if w == null:
 		return
 	if not GameManager.consume_active_ammo(1):
 		return
-	attack_cooldown_timer = w.cooldown
+	attack_cooldown_timer = w.cooldown * (1.25 if is_charged else 1.0)
 	var dmg := w.get_damage(GameManager.get_weapon_level(w.weapon_id))
+	if is_charged:
+		dmg = int(round(float(dmg) * 1.45))
+
+	if w.kind in [WeaponData.WeaponKind.RANGED_SHURIKEN, WeaponData.WeaponKind.RANGED_BOW, WeaponData.WeaponKind.THROW_BOMB]:
+		if GameManager.is_charm_equipped("hawk_eye"):
+			dmg = int(round(float(dmg) * 1.15))
 
 	if kiri_rig:
-		kiri_rig.trigger_attack(w.kind, minf(0.32, w.cooldown))
+		kiri_rig.trigger_attack(w.kind, minf(0.22, w.cooldown))
 
 	match w.kind:
 		WeaponData.WeaponKind.MELEE_SWORD, WeaponData.WeaponKind.MELEE_STAFF:
-			var kb := w.knockback_speed
-			var reach := w.max_range
+			# 1. Đòn Bổ Bật Nảy (Air Pogo Strike) khi đang trên không với Kiếm hoặc Gậy
+			if not is_on_floor() and not is_charged and _try_air_pogo_strike(w, dmg):
+				return
+
+			var kb := w.knockback_speed * (1.45 if is_charged else 1.0)
+			var reach := w.max_range * (1.35 if is_charged else 1.0)
 			var hit_targets: Dictionary = {}
 			var my_center_y := global_position.y + 0.75
 			for enemy in get_tree().get_nodes_in_group("stompable"):
 				var enemy_3d := enemy as Node3D
 				if enemy_3d == null or enemy_3d == self or not enemy_3d.has_method("take_damage"):
 					continue
-				var forward_dx: float = (enemy_3d.global_position.x - global_position.x) * float(facing_dir)
+				var dx_raw := enemy_3d.global_position.x - global_position.x
+				var forward_dx: float = dx_raw * float(facing_dir)
 				var dy: float = absf((enemy_3d.global_position.y + 0.55) - my_center_y)
-				if forward_dx >= -0.35 and forward_dx <= reach + 0.55 and dy <= 1.45:
+				# Gậy Tụ lực xoay 360 độ trúng cả 2 phía!
+				var in_range := (absf(dx_raw) <= reach + 0.35) if (is_charged and w.kind == WeaponData.WeaponKind.MELEE_STAFF) else (forward_dx >= -0.30 and forward_dx <= reach + 0.25)
+				if in_range and dy <= 1.5:
 					hit_targets[enemy_3d] = true
+
 			for target in hit_targets.keys():
-				target.take_damage(dmg, Vector3(facing_dir * kb, 2.5, 0.0))
+				var syn_mult := GameManager.consume_synergy_multiplier(target)
+				var final_dmg := int(round(float(dmg) * syn_mult))
+				var hit_dir := (1 if target.global_position.x >= global_position.x else -1) if is_charged else facing_dir
+				if target.has_method("take_weapon_damage"):
+					target.take_weapon_damage(final_dmg, Vector3(hit_dir * kb, 3.0, 0.0), w.weapon_id, is_charged, false)
+				else:
+					target.take_damage(final_dmg, Vector3(hit_dir * kb, 2.5, 0.0))
+
+			# Phá Tường Bìa Nứt bằng đòn Tụ lực
+			if is_charged:
+				_damage_cracked_walls_in_range(reach + 1.2)
+				if w.kind == WeaponData.WeaponKind.MELEE_SWORD and projectile_scene:
+					# Kiếm Tụ lực phóng Sóng Gió Cắt Giấy xuyên hàng
+					var wave := projectile_scene.instantiate()
+					get_tree().current_scene.add_child(wave)
+					wave.global_position = muzzle.global_position
+					wave.setup(facing_dir, w, dmg, true, false)
+				elif w.kind == WeaponData.WeaponKind.MELEE_STAFF:
+					PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.78, 0.35, 1.0), 16)
+
 			if w.kind == WeaponData.WeaponKind.MELEE_STAFF and not is_on_floor():
-				velocity.y = max(velocity.y, 6.2)
-		WeaponData.WeaponKind.RANGED_SHURIKEN, WeaponData.WeaponKind.RANGED_BOW, WeaponData.WeaponKind.THROW_BOMB:
+				velocity.y = maxf(velocity.y, 6.2)
+
+		WeaponData.WeaponKind.RANGED_SHURIKEN:
+			if projectile_scene:
+				if is_charged:
+					# Phi Tiêu Tụ lực phóng quạt 3 chiếc
+					for vy_off in [-1.8, 0.0, 1.8]:
+						var proj := projectile_scene.instantiate()
+						get_tree().current_scene.add_child(proj)
+						proj.global_position = muzzle.global_position
+						proj.setup(facing_dir, w, dmg, false, true, vy_off)
+				else:
+					var proj := projectile_scene.instantiate()
+					get_tree().current_scene.add_child(proj)
+					proj.global_position = muzzle.global_position
+					proj.setup(facing_dir, w, dmg, false, true, 0.0)
+
+		WeaponData.WeaponKind.RANGED_BOW:
+			if projectile_scene:
+				var proj := projectile_scene.instantiate()
+				get_tree().current_scene.add_child(proj)
+				proj.global_position = muzzle.global_position
+				proj.setup(facing_dir, w, dmg, is_charged, false, 0.0)
+
+		WeaponData.WeaponKind.THROW_BOMB:
 			if projectile_scene:
 				var proj := projectile_scene.instantiate()
 				get_tree().current_scene.add_child(proj)
 				var spawn_pos := muzzle.global_position
-				if w.kind == WeaponData.WeaponKind.THROW_BOMB:
-					spawn_pos.y += 0.25
+				spawn_pos.y += 0.25
 				proj.global_position = spawn_pos
-				proj.setup(facing_dir, w, dmg)
+				proj.setup(facing_dir, w, dmg, is_charged, false, 0.0)
+
+
+func _try_air_pogo_strike(w: WeaponData, dmg: int) -> bool:
+	var pogo_hit := false
+	var reach_x := maxf(1.4, w.max_range * 0.65)
+	for enemy in get_tree().get_nodes_in_group("stompable"):
+		var e3d := enemy as Node3D
+		if e3d == null or e3d == self or not e3d.has_method("take_damage"):
+			continue
+		var dx := absf(e3d.global_position.x - global_position.x)
+		var dy := global_position.y - e3d.global_position.y
+		if dx <= reach_x and dy >= -0.35 and dy <= 2.35:
+			var syn_mult := GameManager.consume_synergy_multiplier(e3d)
+			var pogo_dmg := int(round(float(dmg) * 1.1 * syn_mult))
+			if e3d.has_method("take_weapon_damage"):
+				e3d.take_weapon_damage(pogo_dmg, Vector3(facing_dir * 3.0, -1.0, 0.0), w.weapon_id, false, true)
+			else:
+				e3d.take_damage(pogo_dmg, Vector3(facing_dir * 3.0, -1.0, 0.0))
+			pogo_hit = true
+
+	if pogo_hit:
+		var pogo_mult := 1.2 if GameManager.is_charm_equipped("elastic_pogo") else 1.0
+		velocity.y = maxf(velocity.y, jump_velocity * 0.86 * pogo_mult)
+		jumps_remaining = 1
+		if kiri_rig:
+			kiri_rig.trigger_jump(false)
+		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, -0.15, 0.0), Color(1.0, 0.86, 0.28, 1.0), 12)
+	return pogo_hit
+
+
+func _damage_cracked_walls_in_range(reach: float) -> void:
+	for wall in get_tree().get_nodes_in_group("cracked_wall"):
+		var w3d := wall as Node3D
+		if w3d and absf(w3d.global_position.x - global_position.x) <= reach and absf(w3d.global_position.y - global_position.y) <= 2.2:
+			if w3d.has_method("shatter"):
+				w3d.shatter()
 
 
 func _check_stomp_on_enemies() -> void:
-	# Note: move_and_slide() zeroes velocity.y on floor/enemy contact, so check _prev_vy instead!
 	if _prev_vy > 0.5 and velocity.y > 0.5:
 		return
 	for i in get_slide_collision_count():
@@ -263,7 +437,8 @@ func _check_stomp_on_enemies() -> void:
 		if collider and collider.is_in_group("stompable") and col.get_normal().y > 0.6:
 			if collider.has_method("on_stomped"):
 				collider.on_stomped(self)
-				velocity.y = jump_velocity * 0.85
+				var pogo_mult := 1.2 if GameManager.is_charm_equipped("elastic_pogo") else 1.0
+				velocity.y = jump_velocity * 0.85 * pogo_mult
 				jumps_remaining = 1
 				if kiri_rig:
 					kiri_rig.trigger_jump(false)
@@ -273,6 +448,18 @@ func _check_stomp_on_enemies() -> void:
 func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 	if invulnerable_timer > 0.0:
 		return
+
+	# Vật phẩm Bong Bóng Bìa chặn 100% 1 đòn và đẩy lùi quái gần
+	if GameManager.consume_bubble_shield():
+		invulnerable_timer = 0.85
+		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.9, 0.0), Color(0.55, 0.92, 1.0, 1.0), 18)
+		for enemy in get_tree().get_nodes_in_group("stompable"):
+			var e3d := enemy as Node3D
+			if e3d and e3d != self and absf(e3d.global_position.x - global_position.x) <= 3.5 and e3d.has_method("take_damage"):
+				var push_dir := 1.0 if e3d.global_position.x >= global_position.x else -1.0
+				e3d.take_damage(10, Vector3(push_dir * 8.0, 4.0, 0.0))
+		return
+
 	invulnerable_timer = 0.95
 	shield_regen_timer = 0.0
 	if kiri_rig:
@@ -295,6 +482,15 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 		velocity.y = 5.5
 
 	if GameManager.player_hp <= 0:
+		# Phù Hiệu Hồi Sinh Giấy: tự cứu 1 lần/màn không mất Tim
+		if GameManager.is_charm_equipped("paper_revive") and not GameManager.revive_charm_used_this_level:
+			GameManager.revive_charm_used_this_level = true
+			invulnerable_timer = 2.0
+			GameManager.player_hp = int(GameManager.get_max_player_hp() * 0.65)
+			velocity = Vector3(0.0, 6.0, 0.0)
+			PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(0.45, 1.0, 0.65, 1.0), 22)
+			return
+
 		GameManager.player_hearts -= 1
 		if GameManager.player_hearts > 0:
 			_revive_in_place()
@@ -314,6 +510,7 @@ func _restart_level_from_start() -> void:
 	GameManager.checkpoint_position = Vector3.ZERO
 	GameManager.player_hearts = GameManager.MAX_HEARTS
 	GameManager.reset_player_vitals()
+	GameManager.reset_level_run_state()
 	if get_tree():
 		get_tree().call_deferred("reload_current_scene")
 
@@ -326,3 +523,15 @@ func respawn_at_checkpoint() -> void:
 
 func set_in_mud(entered: bool) -> void:
 	mud_zones_count = max(0, mud_zones_count + (1 if entered else -1))
+
+
+func set_in_wind(entered: bool) -> void:
+	wind_updraft_count = max(0, wind_updraft_count + (1 if entered else -1))
+
+
+func bounce_from_spring(power: float = 19.5) -> void:
+	velocity.y = maxf(velocity.y, power)
+	jumps_remaining = 1
+	if kiri_rig:
+		kiri_rig.trigger_jump(false)
+	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.1, 0.0), Color(1.0, 0.72, 0.3, 1.0), 10)

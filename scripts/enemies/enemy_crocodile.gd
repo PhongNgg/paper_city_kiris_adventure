@@ -11,11 +11,11 @@ const CHAPTER_FRAMES: Array[String] = [
 
 enum State { PATROL, WINDUP, LUNGE, RECOVER, STUNNED, KNOCK_SLIDE, DEAD }
 
-@export var patrol_speed: float = 2.4
-@export var chase_speed: float = 3.8
-@export var lunge_speed: float = 9.2
+@export var patrol_speed: float = 1.7
+@export var chase_speed: float = 2.7
+@export var lunge_speed: float = 6.6
 @export var lunge_range: float = 3.4
-@export var slide_speed: float = 10.5
+@export var slide_speed: float = 7.5
 @export var patrol_range: float = 3.5
 @export var aggro_range: float = 5.4
 @export var hp: int = 45
@@ -138,9 +138,9 @@ func _physics_process(delta: float) -> void:
 								turn_cooldown = 0.25
 							move_spd = chase_speed
 			if state == State.PATROL:
-				velocity.x = dir * move_spd
+				velocity.x = move_toward(velocity.x, dir * move_spd, 14.0 * delta)
 		State.WINDUP:
-			velocity.x = move_toward(velocity.x, 0.0, 28.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
 			state_timer -= delta
 			if anim_sprite and hurt_timer <= 0.0:
 				anim_sprite.modulate = Color(1.45, 0.82, 0.48, 1.0)
@@ -163,12 +163,12 @@ func _physics_process(delta: float) -> void:
 				state_timer = 0.42
 				lunge_cooldown = 1.65
 		State.RECOVER:
-			velocity.x = move_toward(velocity.x, 0.0, 22.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
 			state_timer -= delta
 			if state_timer <= 0.0:
 				state = State.PATROL
 		State.STUNNED:
-			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 14.0 * delta)
 			stun_timer -= delta
 			if stun_timer <= 0.0:
 				state = State.PATROL

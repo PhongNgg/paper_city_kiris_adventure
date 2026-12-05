@@ -12,10 +12,10 @@ const CHAPTER_FRAMES: Array[String] = [
 enum SpiderState { BOB, DIVE_TELEGRAPH, DIVE, DIVE_HOLD, RETRACT, SPIT_TELEGRAPH }
 
 @export var drop_distance: float = 3.2
-@export var cycle_speed: float = 1.8
+@export var cycle_speed: float = 1.3
 @export var phase_offset: float = 0.0
-@export var dive_speed: float = 11.5
-@export var retract_speed: float = 4.5
+@export var dive_speed: float = 8.2
+@export var retract_speed: float = 3.2
 @export var spit_range: float = 6.2
 @export var hp: int = 35
 @export var contact_damage: int = 12

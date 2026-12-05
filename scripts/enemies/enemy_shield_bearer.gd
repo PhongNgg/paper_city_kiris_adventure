@@ -1,0 +1,121 @@
+class_name EnemyShieldBearer
+extends CharacterBody3D
+
+@export var patrol_range: float = 2.6
+@export var move_speed: float = 1.4
+@export var hp: int = 75
+@export var contact_damage: int = 16
+@export var coin_drop: int = 10
+
+var max_hp: int = 75
+var dir: int = -1
+var spawn_x: float = 0.0
+var gravity: float = 30.0
+var is_dead: bool = false
+var _shield_broken: bool = false
+var _body_mesh: MeshInstance3D = null
+var _shield_mesh: MeshInstance3D = null
+var _hp_bar: HealthBar3D = null
+
+
+func _ready() -> void:
+	add_to_group("stompable")
+	spawn_x = global_position.x
+	var lvl := GameManager.current_level
+	max_hp = 65 + (lvl - 1) * 4
+	hp = max_hp
+	_build_visual()
+	_hp_bar = HealthBar3D.attach(self, 1.55, 1.2, 0.12, Color(0.95, 0.62, 0.2, 1.0), false)
+	_hp_bar.set_hp(hp, max_hp)
+
+
+func _build_visual() -> void:
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.15, 1.2, 0.85)
+	col.shape = shape
+	col.position = Vector3(0.0, 0.6, 0.0)
+	add_child(col)
+
+	var spr := SpriteHelper25D.create_animated_sprite({
+		"walk": {"folder": "res://assets/textures/enemies_new/shield_bearer/", "prefix": "walk", "count": 4, "fps": 8.0, "loop": true},
+		"guard": {"folder": "res://assets/textures/enemies_new/shield_bearer/", "prefix": "guard_bash_stagger", "count": 4, "fps": 8.0, "loop": false}
+	}, 0.0062, 0.72, "walk")
+	spr.name = "ShieldBearerSprite"
+	add_child(spr)
+
+
+func _physics_process(delta: float) -> void:
+	global_position.z = 0.0
+	velocity.z = 0.0
+	if is_dead:
+		return
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if player and absf(player.global_position.x - global_position.x) < 6.0:
+		dir = 1 if player.global_position.x >= global_position.x else -1
+	else:
+		if global_position.x <= spawn_x - patrol_range:
+			dir = 1
+		elif global_position.x >= spawn_x + patrol_range:
+			dir = -1
+
+	velocity.x = float(dir) * move_speed
+	move_and_slide()
+
+	if _shield_mesh and not _shield_broken:
+		_shield_mesh.position.x = float(dir) * 0.58
+
+	if player:
+		var dx := player.global_position.x - global_position.x
+		var dy := (player.global_position.y + 0.7) - (global_position.y + 0.6)
+		var is_stomping := (player.global_position.y > global_position.y + 0.9 and player.velocity.y < -1.0)
+		if absf(dx) < 1.15 and absf(dy) < 1.05 and not is_stomping:
+			var kb_dir := 1.0 if dx >= 0.0 else -1.0
+			player.take_damage(contact_damage, Vector3(kb_dir * 5.8, 5.0, 0.0))
+
+
+func on_stomped(_player: Node3D) -> void:
+	# Dậm đầu / Pogo bỏ qua khiên phía trước
+	take_weapon_damage(GameManager.get_stomp_damage(), Vector3.ZERO, "stomp", false, true)
+
+
+func take_weapon_damage(amount: int, knockback: Vector3, weapon_id: String, is_charged: bool, from_above: bool) -> void:
+	if is_dead:
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var hitting_front := false
+	if player and not from_above:
+		var p_side := 1 if player.global_position.x >= global_position.x else -1
+		hitting_front = (p_side == dir)
+
+	# Khiên bìa cứng chặn đòn Kiếm & Phi Tiêu đánh trực diện; bị phá vỡ bởi Gậy, Bom, Tụ lực hoặc đánh từ trên cao!
+	if not _shield_broken and hitting_front and not is_charged and weapon_id in ["sword", "shuriken"]:
+		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(float(dir) * 0.6, 0.7, 0.0), Color(0.65, 0.85, 1.0, 1.0), 8)
+		velocity.x = -float(dir) * 2.5
+		return
+
+	if not _shield_broken and (weapon_id in ["staff", "bomb"] or is_charged):
+		_shield_broken = true
+		if _shield_mesh:
+			_shield_mesh.visible = false
+		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(float(dir) * 0.6, 0.7, 0.0), Color(0.95, 0.75, 0.35, 1.0), 16)
+
+	take_damage(amount, knockback)
+
+
+func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
+	if is_dead:
+		return
+	hp = max(0, hp - amount)
+	PaperVFX.spawn_damage_number(get_tree().current_scene, global_position + Vector3(0.0, 1.4, 0.0), amount)
+	if _hp_bar:
+		_hp_bar.set_hp(hp, max_hp)
+	velocity += knockback * 0.65
+	if hp <= 0:
+		is_dead = true
+		GameManager.add_coin(coin_drop)
+		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.6, 0.0), Color(0.85, 0.65, 0.38, 1.0), 18)
+		queue_free()

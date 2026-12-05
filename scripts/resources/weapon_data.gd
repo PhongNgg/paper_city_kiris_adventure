@@ -62,3 +62,20 @@ static func load_equipment_texture(item_id: String, lvl: int) -> Texture2D:
 
 func get_equipment_texture(lvl: int) -> Texture2D:
 	return load_equipment_texture(weapon_id, lvl)
+
+func get_projectile_texture(lvl: int) -> Texture2D:
+	var clamped := clampi(lvl, 1, 5)
+	var proj_key := weapon_id
+	match kind:
+		WeaponKind.RANGED_BOW:
+			proj_key = "arrow"
+		WeaponKind.MELEE_SWORD:
+			proj_key = "sword_wave"
+		WeaponKind.RANGED_SHURIKEN:
+			proj_key = "shuriken"
+		WeaponKind.THROW_BOMB:
+			proj_key = "bomb"
+	var proj_path := "res://assets/textures/projectiles/%s/%s_lv%d.png" % [proj_key, proj_key, clamped]
+	if ResourceLoader.exists(proj_path):
+		return load(proj_path) as Texture2D
+	return get_equipment_texture(clamped)

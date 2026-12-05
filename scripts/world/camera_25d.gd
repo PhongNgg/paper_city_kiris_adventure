@@ -7,7 +7,7 @@ extends Camera3D
 
 @export var target_path: NodePath = NodePath("../Player3D")
 @export var z_distance: float = 14.5
-@export var base_height: float = 1.50
+@export var base_height: float = 2.10
 @export var pitch_degrees: float = -2.5
 @export var look_ahead_x: float = 1.6
 @export var follow_smooth_x: float = 6.5

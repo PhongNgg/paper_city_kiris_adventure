@@ -3,6 +3,7 @@ extends CanvasLayer
 @export var upgradeable_weapons: Array[WeaponData] = []
 
 @onready var safe_margin: MarginContainer = $SafeMargin
+@onready var stats_box: HBoxContainer = $SafeMargin/Root/TopBar/Stats
 @onready var coins_label: Label = $SafeMargin/Root/TopBar/Stats/CoinsLabel
 @onready var hp_label: Label = $SafeMargin/Root/TopBar/Stats/HpLabel
 @onready var hearts_label: Label = $SafeMargin/Root/TopBar/Stats/HeartsLabel
@@ -31,10 +32,24 @@ extends CanvasLayer
 
 var _catalog: Array[WeaponData] = []
 var _story_timer: float = 0.0
+var _cranes_label: Label = null
+var _powerup_label: Label = null
+
 
 func _ready() -> void:
 	_apply_safe_area()
 	get_viewport().size_changed.connect(_apply_safe_area)
+
+	# Thêm nhãn Hạc Giấy & Power-up gọn trên TopBar (0 nút cảm ứng thêm!)
+	if stats_box:
+		_cranes_label = Label.new()
+		_cranes_label.modulate = Color(1.0, 0.88, 0.35, 1.0)
+		stats_box.add_child(_cranes_label)
+
+		_powerup_label = Label.new()
+		_powerup_label.modulate = Color(0.48, 0.94, 1.0, 1.0)
+		_powerup_label.visible = false
+		stats_box.add_child(_powerup_label)
 
 	GameManager.coins_changed.connect(_on_coins_changed)
 	GameManager.player_hp_changed.connect(_on_player_hp_changed)
@@ -43,9 +58,12 @@ func _ready() -> void:
 	GameManager.jade_shards_changed.connect(_on_jade_changed)
 	GameManager.weapons_changed.connect(_on_weapons_changed)
 	GameManager.upgrades_changed.connect(_refresh_shop_buttons)
+	GameManager.charms_changed.connect(_refresh_shop_buttons)
 	GameManager.boss_hp_changed.connect(_on_boss_hp_changed)
 	GameManager.story_message_requested.connect(_show_story)
 	GameManager.level_victory.connect(_on_level_victory)
+	GameManager.cranes_changed.connect(_on_cranes_changed)
+	GameManager.powerup_changed.connect(_on_powerup_changed)
 
 	btn_menu.pressed.connect(func(): GameManager.load_level_async("res://scenes/ui/main_menu.tscn"))
 	story_banner.gui_input.connect(func(ev: InputEvent):
@@ -68,17 +86,20 @@ func _ready() -> void:
 	_on_hearts_changed(GameManager.player_hearts, GameManager.MAX_HEARTS)
 	_on_shield_changed(GameManager.shield_charges, GameManager.get_max_shield_charges(), GameManager.shield_level)
 	_on_jade_changed(GameManager.jade_shards)
+	_on_cranes_changed(GameManager.current_level_cranes, GameManager.get_total_cranes_collected())
 	_on_weapons_changed(GameManager.weapons, GameManager.active_weapon_index)
 
 	boss_bar.visible = false
 	story_banner.visible = false
 	victory_panel.visible = false
 
+
 func _process(delta: float) -> void:
 	if story_banner.visible:
 		_story_timer -= delta
 		if _story_timer <= 0.0:
 			story_banner.visible = false
+
 
 func _apply_safe_area() -> void:
 	var safe: Rect2i = DisplayServer.get_display_safe_area()
@@ -94,6 +115,7 @@ func _apply_safe_area() -> void:
 	safe_margin.add_theme_constant_override("margin_right", right_pad)
 	safe_margin.add_theme_constant_override("margin_bottom", bottom_pad)
 
+
 func _show_story(speaker: String, msg: String, portrait_path: String = "") -> void:
 	story_speaker.text = speaker
 	story_text.text = msg
@@ -105,23 +127,40 @@ func _show_story(speaker: String, msg: String, portrait_path: String = "") -> vo
 	story_banner.visible = true
 	_story_timer = 4.5
 
+
 func _on_coins_changed(total: int) -> void:
 	coins_label.text = "XU: %d" % total
 	_refresh_shop_buttons()
+
 
 func _on_player_hp_changed(current_hp: int, max_hp: int) -> void:
 	if hp_label:
 		hp_label.text = "MÁU: %d/%d" % [current_hp, max_hp]
 
+
 func _on_hearts_changed(hearts: int, max_hearts: int) -> void:
 	if hearts_label:
 		hearts_label.text = "TIM: %s%s" % ["♥".repeat(hearts), "♡".repeat(maxi(0, max_hearts - hearts))]
 
+
 func _on_shield_changed(charges: int, max_charges: int, shield_lvl: int) -> void:
 	shield_label.text = "GIÁP Lv.%d (%d/%d)" % [shield_lvl, charges, max_charges]
 
+
 func _on_jade_changed(total: int) -> void:
 	jade_label.text = "NGỌC: %d/5" % total
+
+
+func _on_cranes_changed(in_level: int, _total_all: int) -> void:
+	if _cranes_label:
+		_cranes_label.text = "HẠC: %d/3" % in_level
+
+
+func _on_powerup_changed(active_label: String) -> void:
+	if _powerup_label:
+		_powerup_label.text = active_label
+		_powerup_label.visible = not active_label.is_empty()
+
 
 func _on_weapons_changed(weapons: Array, active_index: int) -> void:
 	var active_w: WeaponData = weapons[active_index] if (active_index >= 0 and active_index < weapons.size()) else null
@@ -131,6 +170,7 @@ func _on_weapons_changed(weapons: Array, active_index: int) -> void:
 		btn_swap.modulate.a = 0.35 if weapons.size() <= 1 else 0.95
 	_update_slot_btn(slot1_btn, weapons, 0, active_index)
 	_update_slot_btn(slot2_btn, weapons, 1, active_index)
+
 
 func _update_slot_btn(btn: Button, weapons: Array, idx: int, active_idx: int) -> void:
 	btn.expand_icon = true
@@ -149,17 +189,21 @@ func _update_slot_btn(btn: Button, weapons: Array, idx: int, active_idx: int) ->
 		btn.disabled = false
 		btn.modulate = Color(1, 0.85, 0.3, 1) if idx == active_idx else Color(1, 1, 1, 0.85)
 
+
 func _on_boss_hp_changed(current_hp: int, max_hp: int, boss_name: String) -> void:
 	boss_bar.visible = current_hp > 0
 	boss_bar.max_value = max_hp
 	boss_bar.value = current_hp
 	boss_label.text = boss_name
 
+
 func _on_level_victory(reward_coins: int, dropped_jade: bool, _next_path: String) -> void:
 	var jade_msg := " | +1 MẢNH NGỌC BỘI!" if dropped_jade else ""
-	victory_summary.text = "THẮNG BOSS! +%d Xu%s (Tổng Xu: %d)" % [reward_coins, jade_msg, GameManager.coins]
+	var crane_msg := " | Hạc Giấy: %d/3" % GameManager.current_level_cranes
+	victory_summary.text = "THẮNG BOSS! +%d Xu%s%s (Tổng Xu: %d)" % [reward_coins, jade_msg, crane_msg, GameManager.coins]
 	victory_panel.visible = true
 	_refresh_shop_buttons()
+
 
 func _refresh_shop_buttons() -> void:
 	if not is_node_ready():
@@ -228,3 +272,46 @@ func _refresh_shop_buttons() -> void:
 			row.add_child(btn_upg)
 
 		weapon_list.add_child(row)
+
+	# Mục v1.1 trong Shop: Thú cưng Hạc Giấy & 6 Phù Hiệu Giấy (tối đa 2 ô)
+	var pet_row := HBoxContainer.new()
+	var pet_lbl := Label.new()
+	pet_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pet_lbl.text = "Pet Chim Hạc Giấy (Lv.%d/3)" % GameManager.pet_crane_level
+	pet_row.add_child(pet_lbl)
+	var pet_cost := GameManager.get_pet_upgrade_cost()
+	var btn_pet := Button.new()
+	btn_pet.text = "MAX" if pet_cost < 0 else ("Mở Pet (%d Xu)" % pet_cost if GameManager.pet_crane_level == 0 else "Nâng Lv.%d (%d Xu)" % [GameManager.pet_crane_level + 1, pet_cost])
+	btn_pet.disabled = (pet_cost < 0 or GameManager.coins < pet_cost)
+	btn_pet.pressed.connect(func(): GameManager.upgrade_pet_crane())
+	pet_row.add_child(btn_pet)
+	weapon_list.add_child(pet_row)
+
+	var charm_hdr := Label.new()
+	charm_hdr.text = "— Phù Hiệu Giấy (Trang bị %d/2) —" % GameManager.equipped_charms.size()
+	charm_hdr.modulate = Color(1.0, 0.86, 0.42, 1.0)
+	weapon_list.add_child(charm_hdr)
+
+	for c in GameManager.CHARM_CATALOG:
+		var cid: String = str(c["id"])
+		var crow := HBoxContainer.new()
+		var clbl := Label.new()
+		clbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		clbl.text = "%s (%s)" % [str(c["name"]), str(c["desc"])]
+		crow.add_child(clbl)
+
+		var cbtn := Button.new()
+		if not GameManager.is_charm_unlocked(cid):
+			var ccost: int = int(c["cost"])
+			cbtn.text = "Mua (%d Xu)" % ccost
+			cbtn.disabled = (GameManager.coins < ccost)
+			cbtn.pressed.connect(func(): GameManager.buy_charm(cid))
+		else:
+			if GameManager.is_charm_equipped(cid):
+				cbtn.text = "Đang gắn"
+				cbtn.modulate = Color(0.55, 1.0, 0.65, 1.0)
+			else:
+				cbtn.text = "Gắn Phù Hiệu"
+			cbtn.pressed.connect(func(): GameManager.toggle_equip_charm(cid))
+		crow.add_child(cbtn)
+		weapon_list.add_child(crow)

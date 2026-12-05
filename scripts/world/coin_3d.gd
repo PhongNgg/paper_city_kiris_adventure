@@ -1,20 +1,27 @@
 extends Area3D
 
 @export var value: int = 1
-@export var magnet_range: float = 3.2
 
 var _player: Node3D = null
+
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
+
 func _process(delta: float) -> void:
 	rotate_y(2.4 * delta)
-	if GameManager.jade_shards >= 2:
-		if _player == null:
+	var magnet_r := GameManager.get_coin_magnet_radius()
+	if magnet_r > 0.0:
+		if _player == null or not is_instance_valid(_player):
 			_player = get_tree().get_first_node_in_group("player") as Node3D
-		if _player and global_position.distance_to(_player.global_position + Vector3(0, 0.7, 0)) <= magnet_range:
-			global_position = global_position.move_toward(_player.global_position + Vector3(0, 0.7, 0), 8.5 * delta)
+		if _player:
+			var target := _player.global_position + Vector3(0.0, 0.7, 0.0)
+			var dist := global_position.distance_to(target)
+			if dist <= magnet_r:
+				var pull_speed := 15.0 if GameManager.powerup_magnet_timer > 0.0 else 9.0
+				global_position = global_position.move_toward(target, pull_speed * delta)
+
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
