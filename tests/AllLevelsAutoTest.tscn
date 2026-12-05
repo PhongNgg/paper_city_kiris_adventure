@@ -1,0 +1,33 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/AllLevelsAutoTest.gd" id="1_all"]
+
+[node name="AllLevelsAutoTest" type="Node"]
+script = ExtResource("1_all")
+
+[node name="SceneHost" type="Node" parent="."]
+
+[node name="ReportLayer" type="CanvasLayer" parent="."]
+layer = 115
+
+[node name="Panel" type="PanelContainer" parent="ReportLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Scroll" type="ScrollContainer" parent="ReportLayer/Panel"]
+layout_mode = 2
+
+[node name="ReportLabel" type="Label" parent="ReportLayer/Panel/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 15
+text = "Running All 50 Levels Automation Test..."
+autowrap_mode = 3

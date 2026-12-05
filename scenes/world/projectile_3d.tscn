@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/projectile_3d.gd" id="1_proj"]
+
+[sub_resource type="SphereShape3D" id="SphereShape_p"]
+radius = 0.25
+
+[node name="Projectile3D" type="Area3D"]
+script = ExtResource("1_proj")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape_p")
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+pixel_size = 0.0028
+shaded = true
+alpha_cut = 1

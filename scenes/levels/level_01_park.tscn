@@ -1,0 +1,353 @@
+[gd_scene load_steps=37 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/level_controller.gd" id="0_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_pl"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mobile_hud.tscn" id="2_hud"]
+[ext_resource type="Script" path="res://scripts/world/hazard_zone.gd" id="3_haz"]
+[ext_resource type="Script" path="res://scripts/world/coin_3d.gd" id="4_coin"]
+[ext_resource type="Script" path="res://scripts/world/weapon_pickup.gd" id="5_wpn"]
+[ext_resource type="Resource" path="res://resources/weapons/sword.tres" id="6_sword"]
+[ext_resource type="Resource" path="res://resources/weapons/shuriken.tres" id="7_shuriken"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_crocodile.gd" id="8_croc"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_armored_crocodile.gd" id="9_boss"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_spider.gd" id="10_spider"]
+[ext_resource type="Texture2D" path="res://assets/textures/coin_paper.svg" id="14_coin_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/props/obstacle_spikes.png" id="15_spikes_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/props/obstacle_mud.png" id="16_mud_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/props/mg_tree.png" id="17_tree_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/backdrops/ch1_park_backdrop.png" id="19_skyline_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/props/fg_grass.png" id="20_grass_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/props/fg_lamp.png" id="21_lamp_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/props/wall_brick.png" id="22_brick_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/environments/grounds/ground_ch1_park.png" id="23_ground_tex"]
+[ext_resource type="Script" path="res://scripts/world/camera_25d.gd" id="24_cam"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_ch1_croc_frames.tres" id="25_boss_frames"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_sunset"]
+sky_top_color = Color(0.11, 0.16, 0.31, 1)
+sky_horizon_color = Color(0.87, 0.49, 0.34, 1)
+ground_bottom_color = Color(0.08, 0.1, 0.16, 1)
+ground_horizon_color = Color(0.65, 0.38, 0.3, 1)
+
+[sub_resource type="Sky" id="Sky_res"]
+sky_material = SubResource("Sky_sunset")
+
+[sub_resource type="Environment" id="Env_city"]
+background_mode = 2
+sky = SubResource("Sky_res")
+ambient_light_source = 2
+ambient_light_color = Color(0.82, 0.72, 0.75, 1)
+ambient_light_energy = 0.52
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(120, 2, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape_ground"]
+size = Vector3(120, 2, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_cardboard"]
+albedo_texture = ExtResource("23_ground_tex")
+uv1_scale = Vector3(14.3, 1, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape_wall_low"]
+size = Vector3(1.5, 1.4, 1.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape_wall_high"]
+size = Vector3(1.8, 3.1, 1.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape_arena_wall"]
+size = Vector3(1.8, 6.0, 1.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape_zone"]
+size = Vector3(2.4, 0.6, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape_spikes"]
+size = Vector3(1.9, 0.72, 1.0)
+
+[sub_resource type="SphereShape3D" id="SphereShape_pick"]
+radius = 0.75
+
+[sub_resource type="BoxShape3D" id="BoxShape_croc"]
+size = Vector3(1.4, 0.85, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape_boss"]
+size = Vector3(2.4, 1.6, 1.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape_spider"]
+size = Vector3(1.0, 1.0, 0.8)
+
+[node name="Level01Park" type="Node3D"]
+script = ExtResource("0_ctrl")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_city")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, -4, 14, 12)
+light_color = Color(1, 0.84, 0.66, 1)
+light_energy = 1.45
+shadow_enabled = true
+
+[node name="MobileHUD" parent="." instance=ExtResource("2_hud")]
+
+[node name="Player3D" parent="." instance=ExtResource("1_pl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="Camera25D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.999048, 0.0436194, 0, -0.0436194, 0.999048, 3.5, 1.5, 14.5)
+current = true
+fov = 24.0
+script = ExtResource("24_cam")
+max_x = 88.0
+
+[node name="Layer0_GameplayGround" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, -1, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Layer0_GameplayGround"]
+mesh = SubResource("BoxMesh_ground")
+surface_material_override/0 = SubResource("Mat_cardboard")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Layer0_GameplayGround"]
+shape = SubResource("BoxShape_ground")
+
+[node name="BossArenaWallRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, 3.0, 0)
+
+[node name="WallSprite1" type="Sprite3D" parent="BossArenaWallRight"]
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, 0, -2.42, -0.10)
+pixel_size = 0.0052
+shaded = true
+alpha_cut = 1
+texture = ExtResource("22_brick_tex")
+region_enabled = true
+region_rect = Rect2(20, 145, 344, 206)
+
+[node name="WallSprite2" type="Sprite3D" parent="BossArenaWallRight"]
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, 0, -1.22, -0.08)
+flip_h = true
+pixel_size = 0.0052
+shaded = true
+alpha_cut = 1
+texture = ExtResource("22_brick_tex")
+region_enabled = true
+region_rect = Rect2(20, 145, 344, 206)
+
+[node name="WallSprite3" type="Sprite3D" parent="BossArenaWallRight"]
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, 0, -0.02, -0.06)
+pixel_size = 0.0052
+shaded = true
+alpha_cut = 1
+texture = ExtResource("22_brick_tex")
+region_enabled = true
+region_rect = Rect2(20, 145, 344, 206)
+
+[node name="WallSprite4" type="Sprite3D" parent="BossArenaWallRight"]
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, 0, 1.18, -0.04)
+flip_h = true
+pixel_size = 0.0052
+shaded = true
+alpha_cut = 1
+texture = ExtResource("22_brick_tex")
+region_enabled = true
+region_rect = Rect2(20, 145, 344, 206)
+
+[node name="WallSprite5" type="Sprite3D" parent="BossArenaWallRight"]
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, 0, 2.38, -0.02)
+pixel_size = 0.0052
+shaded = true
+alpha_cut = 1
+texture = ExtResource("22_brick_tex")
+region_enabled = true
+region_rect = Rect2(20, 145, 344, 206)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BossArenaWallRight"]
+shape = SubResource("BoxShape_arena_wall")
+
+[node name="CheckpointLamp" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 0.8, 0)
+script = ExtResource("3_haz")
+zone_type = 2
+
+[node name="Sprite3D" type="Sprite3D" parent="CheckpointLamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, -0.4)
+pixel_size = 0.0112
+shaded = true
+alpha_cut = 1
+texture = ExtResource("21_lamp_tex")
+region_enabled = true
+region_rect = Rect2(110, 18, 164, 348)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CheckpointLamp"]
+shape = SubResource("BoxShape_zone")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="CheckpointLamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.5)
+light_color = Color(1, 0.78, 0.4, 1)
+omni_range = 7.0
+
+[node name="BossArmoredCrocodile" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87, 1.0, 0)
+script = ExtResource("9_boss")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="BossArmoredCrocodile"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0)
+pixel_size = 0.0072
+shaded = true
+double_sided = true
+alpha_cut = 1
+sprite_frames = ExtResource("25_boss_frames")
+animation = &"idle"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BossArmoredCrocodile"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("BoxShape_boss")
+
+[node name="BossTrigger" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 1.0, 0)
+script = ExtResource("3_haz")
+zone_type = 3
+boss_node_path = NodePath("../BossArmoredCrocodile")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BossTrigger"]
+shape = SubResource("BoxShape_zone")
+
+[node name="LayerPlus1_Foreground" type="Node3D" parent="."]
+
+[node name="FG_Lamp1" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.9, 0)
+pixel_size = 0.0112
+alpha_cut = 1
+texture = ExtResource("21_lamp_tex")
+region_enabled = true
+region_rect = Rect2(110, 18, 164, 348)
+
+[node name="OmniLight3D" type="OmniLight3D" parent="LayerPlus1_Foreground/FG_Lamp1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.8)
+light_color = Color(1, 0.8, 0.45, 1)
+light_energy = 1.2
+omni_range = 6.0
+
+[node name="FG_Grass1" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.56, 0.88)
+pixel_size = 0.0056
+alpha_cut = 1
+texture = ExtResource("20_grass_tex")
+region_enabled = true
+region_rect = Rect2(12, 84, 360, 214)
+
+[node name="FG_Grass2" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.56, 0.88)
+flip_h = true
+pixel_size = 0.0056
+alpha_cut = 1
+texture = ExtResource("20_grass_tex")
+region_enabled = true
+region_rect = Rect2(12, 84, 360, 214)
+
+[node name="FG_Grass3" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.54, 0.88)
+pixel_size = 0.0054
+alpha_cut = 1
+texture = ExtResource("20_grass_tex")
+region_enabled = true
+region_rect = Rect2(12, 84, 360, 214)
+
+[node name="FG_Lamp2" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.9, 0)
+pixel_size = 0.0112
+alpha_cut = 1
+texture = ExtResource("21_lamp_tex")
+region_enabled = true
+region_rect = Rect2(110, 18, 164, 348)
+
+[node name="FG_Grass4" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0.56, 0.88)
+flip_h = true
+pixel_size = 0.0056
+alpha_cut = 1
+texture = ExtResource("20_grass_tex")
+region_enabled = true
+region_rect = Rect2(12, 84, 360, 214)
+
+[node name="FG_Lamp3" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 1.9, 0)
+pixel_size = 0.0112
+alpha_cut = 1
+texture = ExtResource("21_lamp_tex")
+region_enabled = true
+region_rect = Rect2(110, 18, 164, 348)
+
+[node name="FG_Grass5" type="Sprite3D" parent="LayerPlus1_Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0.54, 0.88)
+pixel_size = 0.0054
+alpha_cut = 1
+texture = ExtResource("20_grass_tex")
+region_enabled = true
+region_rect = Rect2(12, 84, 360, 214)
+
+[node name="LayerNeg1_MidgroundTrees" type="Node3D" parent="."]
+
+[node name="Tree1" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.25, -2.6)
+pixel_size = 0.0138
+shaded = true
+alpha_cut = 1
+texture = ExtResource("17_tree_tex")
+region_enabled = true
+region_rect = Rect2(34, 18, 314, 346)
+
+[node name="Tree2" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 2.15, -3.1)
+flip_h = true
+pixel_size = 0.0132
+shaded = true
+alpha_cut = 1
+texture = ExtResource("17_tree_tex")
+region_enabled = true
+region_rect = Rect2(34, 18, 314, 346)
+
+[node name="Tree3" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 2.3, -2.8)
+pixel_size = 0.0142
+shaded = true
+alpha_cut = 1
+texture = ExtResource("17_tree_tex")
+region_enabled = true
+region_rect = Rect2(34, 18, 314, 346)
+
+[node name="Tree4" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 2.2, -3.3)
+flip_h = true
+pixel_size = 0.0135
+shaded = true
+alpha_cut = 1
+texture = ExtResource("17_tree_tex")
+region_enabled = true
+region_rect = Rect2(34, 18, 314, 346)
+
+[node name="Tree5" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 2.35, -3.5)
+pixel_size = 0.0145
+shaded = true
+alpha_cut = 1
+texture = ExtResource("17_tree_tex")
+region_enabled = true
+region_rect = Rect2(34, 18, 314, 346)
+
+[node name="LayerNeg4_Skyline" type="Node3D" parent="."]
+
+[node name="Backdrop1" type="Sprite3D" parent="LayerNeg4_Skyline"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.1, -12.0)
+pixel_size = 0.0185
+texture = ExtResource("19_skyline_tex")
+
+[node name="Backdrop2" type="Sprite3D" parent="LayerNeg4_Skyline"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 2.1, -12.0)
+flip_h = true
+pixel_size = 0.0185
+texture = ExtResource("19_skyline_tex")
+
+[node name="Backdrop3" type="Sprite3D" parent="LayerNeg4_Skyline"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.0, 2.1, -12.0)
+pixel_size = 0.0185
+texture = ExtResource("19_skyline_tex")

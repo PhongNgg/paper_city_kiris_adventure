@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_3d.gd" id="1_pl"]
+[ext_resource type="PackedScene" path="res://scenes/world/projectile_3d.tscn" id="2_proj"]
+[ext_resource type="Script" path="res://scripts/player/kiri_sprite_25d.gd" id="3_rig"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.38
+height = 1.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_melee"]
+size = Vector3(1.9, 1.6, 1.0)
+
+[node name="Player3D" type="CharacterBody3D"]
+script = ExtResource("1_pl")
+projectile_scene = ExtResource("2_proj")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="VisualPivot" type="Node3D" parent="."]
+
+[node name="KiriRig" type="Node3D" parent="VisualPivot"]
+script = ExtResource("3_rig")
+
+[node name="CombatPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+
+[node name="MeleeArea" type="Area3D" parent="CombatPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CombatPivot/MeleeArea"]
+shape = SubResource("BoxShape3D_melee")
+
+[node name="Muzzle" type="Marker3D" parent="CombatPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, -0.3, 0)

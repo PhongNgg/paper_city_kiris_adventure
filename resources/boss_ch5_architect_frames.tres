@@ -1,0 +1,41 @@
+[gd_resource type="SpriteFrames" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/bosses_2d/boss_ch5_architect/idle.png" id="1_idle"]
+[ext_resource type="Texture2D" path="res://assets/textures/bosses_2d/boss_ch5_architect/attack.png" id="2_atk"]
+[ext_resource type="Texture2D" path="res://assets/textures/bosses_2d/boss_ch5_architect/stunned.png" id="3_stun"]
+[ext_resource type="Texture2D" path="res://assets/textures/bosses_2d/boss_ch5_architect/die.png" id="4_die"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_atk")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_die")
+}],
+"loop": false,
+"name": &"die",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_idle")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_stun")
+}],
+"loop": true,
+"name": &"stunned",
+"speed": 6.0
+}]

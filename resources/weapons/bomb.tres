@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_wpn"]
+[resource]
+script = ExtResource("1_wpn")
+weapon_id = "bomb"
+weapon_name = "Bom Giấy"
+kind = 4
+cooldown = 0.75
+range_or_speed = 7.0
+max_range = 4.5
+knockback_speed = 6.0
+aoe_radius = 2.4
+max_ammo = 2
+current_ammo = 2
+ammo_regen_time = 5.5
+damage_per_level = Array[int]([24, 32, 42, 52, 62])
+ammo_per_level = Array[int]([2, 2, 3, 3, 4])
+upgrade_costs = Array[int]([320, 560, 880, 1240])
+accent_color = Color(1, 0.42, 0.29, 1)
+hand_offset = Vector2(8, 16)
+hand_rotation_deg = 0.0
+hand_scale = 0.42

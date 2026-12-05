@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_wpn"]
+[resource]
+script = ExtResource("1_wpn")
+weapon_id = "bow"
+weapon_name = "Cung Tên"
+kind = 3
+cooldown = 0.48
+range_or_speed = 19.0
+max_range = 5.2
+knockback_speed = 4.0
+aoe_radius = 0.0
+max_ammo = 4
+current_ammo = 4
+ammo_regen_time = 3.0
+damage_per_level = Array[int]([20, 27, 35, 43, 52])
+ammo_per_level = Array[int]([4, 5, 6, 7, 8])
+upgrade_costs = Array[int]([280, 500, 800, 1120])
+accent_color = Color(0.3, 0.85, 0.5, 1)
+hand_offset = Vector2(46, 18)
+hand_rotation_deg = 0.0
+hand_scale = 0.76

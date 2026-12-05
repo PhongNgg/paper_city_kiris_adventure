@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_wpn"]
+[resource]
+script = ExtResource("1_wpn")
+weapon_id = "shuriken"
+weapon_name = "Phi Tiêu"
+kind = 2
+cooldown = 0.18
+range_or_speed = 16.0
+max_range = 3.6
+knockback_speed = 2.0
+aoe_radius = 0.0
+max_ammo = 6
+current_ammo = 6
+ammo_regen_time = 2.2
+damage_per_level = Array[int]([12, 16, 21, 26, 32])
+ammo_per_level = Array[int]([6, 7, 8, 9, 10])
+upgrade_costs = Array[int]([260, 460, 740, 1040])
+accent_color = Color(0.75, 0.82, 0.9, 1)
+hand_offset = Vector2(6, 4)
+hand_rotation_deg = 0.0
+hand_scale = 0.36

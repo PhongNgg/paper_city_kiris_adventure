@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_wpn"]
+[resource]
+script = ExtResource("1_wpn")
+weapon_id = "sword"
+weapon_name = "Kiếm Giấy"
+kind = 0
+cooldown = 0.24
+range_or_speed = 1.5
+max_range = 1.5
+knockback_speed = 3.5
+aoe_radius = 0.0
+max_ammo = 0
+current_ammo = 0
+damage_per_level = Array[int]([32, 42, 54, 66, 80])
+ammo_per_level = Array[int]([0, 0, 0, 0, 0])
+upgrade_costs = Array[int]([250, 450, 700, 1000])
+accent_color = Color(0.22, 0.74, 0.97, 1)
+hand_offset = Vector2(72, 72)
+hand_rotation_deg = -45.0
+hand_scale = 0.72

@@ -1,0 +1,167 @@
+extends Control
+
+@export var upgradeable_weapons: Array[WeaponData] = []
+
+@onready var safe_margin: MarginContainer = $SafeMargin
+@onready var hero_preview: TextureRect = $SafeMargin/HBox/LeftCol/HeroPreview
+@onready var jade_preview: TextureRect = $SafeMargin/HBox/LeftCol/JadeRow/JadePreview
+@onready var status_label: Label = $SafeMargin/HBox/LeftCol/StatusLabel
+@onready var chapter_title: Label = $SafeMargin/HBox/RightCol/ChapterHeader/ChapterTitle
+@onready var level_grid: GridContainer = $SafeMargin/HBox/RightCol/LevelGrid
+
+@onready var btn_upg_shield: Button = $SafeMargin/HBox/LeftCol/ShopBtns/BtnUpgShield
+@onready var weapon_shop_list: VBoxContainer = $SafeMargin/HBox/LeftCol/ShopBtns/WeaponShopScroll/WeaponShopList
+@onready var btn_watch_intro: Button = $SafeMargin/HBox/RightCol/BottomActions/BtnWatchIntro
+@onready var btn_unlock_all: Button = $SafeMargin/HBox/RightCol/BottomActions/BtnUnlockAll
+
+var selected_chapter: int = 1
+var _catalog: Array[WeaponData] = []
+
+func _ready() -> void:
+	_apply_safe_area()
+	get_viewport().size_changed.connect(_apply_safe_area)
+
+	for i in range(5):
+		var ch_btn := get_node_or_null("SafeMargin/HBox/RightCol/ChapterTabs/Ch%d" % (i + 1)) as Button
+		if ch_btn:
+			var ch_num := i + 1
+			ch_btn.pressed.connect(func(): _select_chapter(ch_num))
+
+	btn_upg_shield.pressed.connect(func():
+		GameManager.upgrade_shield()
+		_refresh_ui()
+	)
+	btn_watch_intro.pressed.connect(func():
+		GameManager.current_level = 1
+		GameManager.load_level_async("res://scenes/ui/story_intro.tscn")
+	)
+	btn_unlock_all.pressed.connect(func():
+		GameManager.unlock_all_levels_for_test()
+		_refresh_ui()
+	)
+
+	_catalog = GameManager.load_all_weapons()
+	selected_chapter = GameManager.get_current_chapter()
+	_refresh_ui()
+
+func _apply_safe_area() -> void:
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	var win: Vector2i = DisplayServer.window_get_size()
+	if win.x <= 0 or win.y <= 0:
+		return
+	safe_margin.add_theme_constant_override("margin_left", maxi(24, safe.position.x))
+	safe_margin.add_theme_constant_override("margin_top", maxi(20, safe.position.y))
+	safe_margin.add_theme_constant_override("margin_right", maxi(24, win.x - safe.end.x))
+	safe_margin.add_theme_constant_override("margin_bottom", maxi(20, win.y - safe.end.y))
+
+func _select_chapter(ch: int) -> void:
+	selected_chapter = ch
+	_refresh_ui()
+
+func _refresh_ui() -> void:
+	status_label.text = "XU: %d  |  KHIÊN Lv.%d  |  NGỌC: %d/5" % [
+		GameManager.coins, GameManager.shield_level, GameManager.jade_shards
+	]
+
+	var outfit_tex := WeaponData.load_equipment_texture("kiri_outfit", GameManager.shield_level)
+	if outfit_tex:
+		hero_preview.texture = outfit_tex
+
+	if GameManager.jade_shards >= 5:
+		jade_preview.texture = load("res://assets/textures/rendered/jade_complete.png")
+	else:
+		jade_preview.texture = load("res://assets/textures/rendered/jade_shards.png")
+
+	var sc := GameManager.get_shield_upgrade_cost()
+	btn_upg_shield.expand_icon = true
+	btn_upg_shield.icon = WeaponData.load_equipment_texture("shield", GameManager.shield_level)
+	btn_upg_shield.text = "Khiên Lv.%d (MAX)" % GameManager.shield_level if sc < 0 else "Nâng Khiên Lv.%d (%d Xu)" % [GameManager.shield_level + 1, sc]
+	btn_upg_shield.disabled = (sc < 0 or GameManager.coins < sc)
+
+	_refresh_weapon_shop()
+
+	chapter_title.text = GameManager.CHAPTER_NAMES[selected_chapter - 1]
+
+	for child in level_grid.get_children():
+		child.queue_free()
+
+	var start_lvl := (selected_chapter - 1) * 10 + 1
+	for i in range(10):
+		var lvl_num := start_lvl + i
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(118, 68)
+		var is_major := (lvl_num % 10 == 0)
+		btn.text = "Màn %d
+[BOSS KHỦNG]" % lvl_num if is_major else "Màn %d" % lvl_num
+		btn.disabled = (lvl_num > GameManager.unlocked_level)
+		if is_major:
+			btn.modulate = Color(1.0, 0.72, 0.35, 1.0)
+		btn.pressed.connect(func(): GameManager.start_level(lvl_num))
+		level_grid.add_child(btn)
+
+
+func _refresh_weapon_shop() -> void:
+	if weapon_shop_list == null:
+		return
+	for child in weapon_shop_list.get_children():
+		child.queue_free()
+
+	for w in _catalog:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+
+		var wid := w.weapon_id
+		var lvl := GameManager.get_weapon_level(wid)
+		var unlocked := GameManager.is_weapon_unlocked(wid)
+		var equipped := GameManager.is_weapon_equipped(wid)
+
+		var icon_rect := TextureRect.new()
+		icon_rect.custom_minimum_size = Vector2(30, 30)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.texture = w.get_equipment_texture(lvl)
+		row.add_child(icon_rect)
+
+		var lbl := Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.text = "%s Lv.%d" % [w.weapon_name, lvl] if unlocked else w.weapon_name
+		row.add_child(lbl)
+
+		if not unlocked:
+			var cost := GameManager.get_weapon_unlock_cost(wid)
+			var btn_buy := Button.new()
+			btn_buy.text = "Mở khóa (%d Xu)" % cost if cost > 0 else "Nhận ở Màn 1"
+			btn_buy.disabled = (cost <= 0 or GameManager.coins < cost)
+			var w_ref := w
+			btn_buy.pressed.connect(func():
+				if GameManager.buy_weapon(w_ref, cost):
+					_refresh_ui()
+			)
+			row.add_child(btn_buy)
+		else:
+			var btn_eq := Button.new()
+			if equipped:
+				var slot_num := GameManager.equipped_weapons.find(wid) + 1
+				btn_eq.text = "Đang dùng [S%d]" % slot_num
+				btn_eq.modulate = Color(0.55, 1.0, 0.65, 1.0)
+				btn_eq.disabled = (GameManager.equipped_weapons.size() <= 1)
+			else:
+				btn_eq.text = "Lắp Slot"
+			btn_eq.pressed.connect(func():
+				GameManager.toggle_equip_weapon(wid)
+				_refresh_ui()
+			)
+			row.add_child(btn_eq)
+
+			var upg_cost := w.get_upgrade_cost(lvl)
+			var btn_upg := Button.new()
+			btn_upg.text = "MAX" if upg_cost < 0 else "Lv.%d (%d)" % [lvl + 1, upg_cost]
+			btn_upg.disabled = (upg_cost < 0 or GameManager.coins < upg_cost)
+			var w_ref2 := w
+			btn_upg.pressed.connect(func():
+				if GameManager.upgrade_weapon(w_ref2):
+					_refresh_ui()
+			)
+			row.add_child(btn_upg)
+
+		weapon_shop_list.add_child(row)
