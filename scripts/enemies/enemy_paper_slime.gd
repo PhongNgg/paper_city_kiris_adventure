@@ -10,7 +10,9 @@ var max_hp: int = 50
 var dir: int = -1
 var gravity: float = 30.0
 var hop_timer: float = 1.1
+var _was_airborne: bool = false
 var is_dead: bool = false
+var _sprite: AnimatedSprite3D = null
 var _hp_bar: HealthBar3D = null
 
 
@@ -33,11 +35,11 @@ func _build_visual() -> void:
 	col.position = Vector3(0.0, 0.39 * s, 0.0)
 	add_child(col)
 
-	var spr := SpriteHelper25D.create_animated_sprite({
+	_sprite = SpriteHelper25D.create_animated_sprite({
 		"bounce": {"folder": "res://assets/textures/enemies_new/splitting_slime/", "prefix": "move_split", "count": 4, "fps": 7.0, "loop": true}
 	}, 0.0050 * s, 0.50 * s, "bounce")
-	spr.name = "PaperSlimeSprite"
-	add_child(spr)
+	_sprite.name = "PaperSlimeSprite"
+	add_child(_sprite)
 
 
 func _physics_process(delta: float) -> void:
@@ -45,29 +47,55 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	if is_dead:
 		return
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+
 	if not is_on_floor():
+		_was_airborne = true
 		velocity.y -= gravity * delta
+		if _sprite:
+			_sprite.scale = Vector3(0.92, 1.12, 1.0)
 	else:
+		# Khi Slime lớn đáp xuống gần Kiri, bắn 2 giọt bùn tầm ngắn sang hai bên!
+		if _was_airborne:
+			_was_airborne = false
+			if not is_mini and player and absf(player.global_position.x - global_position.x) < 6.5:
+				for side in [-1, 1]:
+					EnemyProjectile.spawn(
+						get_parent(),
+						global_position + Vector3(float(side) * 0.45, 0.35, 0.0),
+						Vector3(float(side) * 3.8, 3.6, 0.0),
+						maxi(8, contact_damage - 2),
+						Color(0.28, 0.88, 0.65, 1.0),
+						0.16,
+						1.25,
+						0.48,
+						0.6,
+						false
+					)
 		velocity.x = move_toward(velocity.x, 0.0, 11.0 * delta)
 		hop_timer -= delta
+		# Nén người báo hiệu trước cú nhảy
+		if _sprite:
+			if hop_timer < 0.28:
+				_sprite.scale = Vector3(1.22, 0.76, 1.0)
+			else:
+				_sprite.scale = Vector3.ONE
 		if hop_timer <= 0.0:
-			var player := get_tree().get_first_node_in_group("player") as Node3D
 			if player:
 				dir = 1 if player.global_position.x >= global_position.x else -1
-			velocity.x = float(dir) * (3.0 if is_mini else 2.3)
-			velocity.y = 7.2 if is_mini else 6.2
-			hop_timer = 1.05 if is_mini else 1.45
+			velocity.x = float(dir) * (3.2 if is_mini else 2.6)
+			velocity.y = 7.4 if is_mini else 6.6
+			hop_timer = 1.05 if is_mini else 1.55
 
 	move_and_slide()
 
-	var p := get_tree().get_first_node_in_group("player") as CharacterBody3D
-	if p:
-		var dx := p.global_position.x - global_position.x
-		var dy := (p.global_position.y + 0.7) - (global_position.y + 0.4)
-		var is_stomping := (p.global_position.y > global_position.y + 0.55 and p.velocity.y < -1.0)
+	if player:
+		var dx := player.global_position.x - global_position.x
+		var dy := (player.global_position.y + 0.7) - (global_position.y + 0.4)
+		var is_stomping := (player.global_position.y > global_position.y + 0.55 and player.velocity.y < -1.0)
 		if absf(dx) < (0.85 if is_mini else 1.05) and absf(dy) < 0.85 and not is_stomping:
 			var kb_dir := 1.0 if dx >= 0.0 else -1.0
-			p.take_damage(contact_damage, Vector3(kb_dir * 4.2, 4.5, 0.0))
+			player.take_damage(contact_damage, Vector3(kb_dir * 4.2, 4.5, 0.0))
 
 
 func on_stomped(_player: Node3D) -> void:
@@ -78,14 +106,16 @@ func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 	if is_dead:
 		return
 	hp = max(0, hp - amount)
-	PaperVFX.spawn_damage_number(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), amount)
+	AudioManager.play_sfx("hit", -5.5)
+	PaperVFX.spawn_damage_number(get_parent(), global_position + Vector3(0.0, 1.0, 0.0), amount)
 	if _hp_bar:
 		_hp_bar.set_hp(hp, max_hp)
 	velocity += knockback * 0.6
 	if hp <= 0:
 		is_dead = true
+		AudioManager.play_sfx("enemy_die", -5.0)
 		GameManager.add_coin(coin_drop)
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.4, 0.0), Color(0.35, 0.88, 0.56, 1.0), 14)
+		PaperVFX.spawn_confetti(get_parent(), global_position + Vector3(0.0, 0.4, 0.0), Color(0.35, 0.88, 0.56, 1.0), 14)
 		if not is_mini and get_parent():
 			for side in [-1, 1]:
 				var mini := CharacterBody3D.new()

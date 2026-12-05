@@ -143,7 +143,8 @@ func _update_timers(delta: float) -> void:
 	_dash_timer = maxf(0.0, _dash_timer - delta)
 	_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
 
-	if GameManager.shield_level >= 5 and GameManager.shield_charges < GameManager.get_max_shield_charges():
+	var can_regen_shield := (GameManager.shield_level >= 5 or GameManager.is_charm_equipped("iron_shield"))
+	if can_regen_shield and GameManager.shield_charges < GameManager.get_max_shield_charges():
 		var regen_limit := 33.75 if GameManager.jade_shards >= 3 else 45.0
 		if GameManager.is_charm_equipped("iron_shield"):
 			regen_limit *= 0.75
@@ -181,6 +182,7 @@ func _trigger_paper_dash(dir_x: int) -> void:
 	invulnerable_timer = maxf(invulnerable_timer, 0.18)
 	velocity.x = float(_dash_dir) * dash_speed
 	velocity.y = maxf(velocity.y, 0.5)
+	AudioManager.play_sfx("dash", -4.0)
 	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.75, 0.0), Color(0.32, 0.92, 0.78, 1.0), 10)
 
 
@@ -192,11 +194,10 @@ func _handle_movement(delta: float) -> void:
 
 	var input_x := Input.get_axis("move_left", "move_right")
 	var jade_speed_mult := 1.1 if GameManager.jade_shards >= 1 else 1.0
-	var charm_speed_mult := 1.12 if GameManager.is_charm_equipped("wind_step") else 1.0
 	var mud_mult := 1.0
 	if mud_zones_count > 0:
 		mud_mult = 0.65 if GameManager.jade_shards >= 1 else 0.5
-	var target_vx := input_x * move_speed * jade_speed_mult * charm_speed_mult * mud_mult
+	var target_vx := input_x * move_speed * jade_speed_mult * mud_mult
 
 	var accel := ground_accel if is_on_floor() else air_accel
 	if absf(input_x) < 0.05 and is_on_floor():
@@ -229,12 +230,14 @@ func _handle_jump(delta: float) -> void:
 			jumps_remaining = 1
 			coyote_timer = 0.0
 			jump_buffer_timer = 0.0
+			AudioManager.play_sfx("jump", -5.0)
 			if kiri_rig:
 				kiri_rig.trigger_jump(false)
 		elif jumps_remaining > 0:
 			velocity.y = double_jump_velocity * mud_jump_mult * jade_dj_mult
 			jumps_remaining = 0
 			jump_buffer_timer = 0.0
+			AudioManager.play_sfx("double_jump", -5.0)
 			if kiri_rig:
 				kiri_rig.trigger_jump(true)
 
@@ -259,6 +262,8 @@ func _update_character_animation(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor and not _was_on_floor:
 		var impact := absf(_prev_vy)
+		if impact > 5.0:
+			AudioManager.play_sfx("land", -9.0)
 		if kiri_rig:
 			kiri_rig.trigger_land(impact)
 	_was_on_floor = on_floor
@@ -288,6 +293,7 @@ func _handle_actions(delta: float) -> void:
 		_charge_hold_time += delta
 		if not _charge_ready and _charge_hold_time >= charge_threshold:
 			_charge_ready = true
+			AudioManager.play_sfx("charge_ready", -4.0)
 			PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.32, 1.0), 8)
 	elif Input.is_action_just_released("attack"):
 		if _charge_ready:
@@ -307,12 +313,9 @@ func _perform_attack(is_charged: bool = false) -> void:
 	if is_charged:
 		dmg = int(round(float(dmg) * 1.45))
 
-	if w.kind in [WeaponData.WeaponKind.RANGED_SHURIKEN, WeaponData.WeaponKind.RANGED_BOW, WeaponData.WeaponKind.THROW_BOMB]:
-		if GameManager.is_charm_equipped("hawk_eye"):
-			dmg = int(round(float(dmg) * 1.15))
-
 	if kiri_rig:
 		kiri_rig.trigger_attack(w.kind, minf(0.22, w.cooldown))
+	AudioManager.play_sfx(w.weapon_id if w.weapon_id in ["sword", "staff", "shuriken", "bow", "bomb"] else "sword", -4.5)
 
 	match w.kind:
 		WeaponData.WeaponKind.MELEE_SWORD, WeaponData.WeaponKind.MELEE_STAFF:
@@ -411,8 +414,7 @@ func _try_air_pogo_strike(w: WeaponData, dmg: int) -> bool:
 			pogo_hit = true
 
 	if pogo_hit:
-		var pogo_mult := 1.2 if GameManager.is_charm_equipped("elastic_pogo") else 1.0
-		velocity.y = maxf(velocity.y, jump_velocity * 0.86 * pogo_mult)
+		velocity.y = maxf(velocity.y, jump_velocity * 0.86)
 		jumps_remaining = 1
 		if kiri_rig:
 			kiri_rig.trigger_jump(false)
@@ -437,8 +439,8 @@ func _check_stomp_on_enemies() -> void:
 		if collider and collider.is_in_group("stompable") and col.get_normal().y > 0.6:
 			if collider.has_method("on_stomped"):
 				collider.on_stomped(self)
-				var pogo_mult := 1.2 if GameManager.is_charm_equipped("elastic_pogo") else 1.0
-				velocity.y = jump_velocity * 0.85 * pogo_mult
+				AudioManager.play_sfx("stomp", -3.5)
+				velocity.y = jump_velocity * 0.85
 				jumps_remaining = 1
 				if kiri_rig:
 					kiri_rig.trigger_jump(false)
@@ -470,8 +472,10 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 		GameManager.shield_charges = max(0, GameManager.shield_charges - 1)
 		var dmg_mult := 0.35 if GameManager.shield_level >= 5 else 0.5
 		final_dmg = maxi(1, int(ceil(float(final_dmg) * dmg_mult)))
+		AudioManager.play_sfx("shield_block", -3.5)
 		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.8, 0), Color(0.4, 0.82, 1.0, 1.0), 10)
 	else:
+		AudioManager.play_sfx("hurt", -3.0)
 		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.8, 0), Color(0.95, 0.3, 0.25, 1.0), 12)
 
 	GameManager.player_hp = max(0, GameManager.player_hp - final_dmg)
@@ -482,15 +486,6 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 		velocity.y = 5.5
 
 	if GameManager.player_hp <= 0:
-		# Phù Hiệu Hồi Sinh Giấy: tự cứu 1 lần/màn không mất Tim
-		if GameManager.is_charm_equipped("paper_revive") and not GameManager.revive_charm_used_this_level:
-			GameManager.revive_charm_used_this_level = true
-			invulnerable_timer = 2.0
-			GameManager.player_hp = int(GameManager.get_max_player_hp() * 0.65)
-			velocity = Vector3(0.0, 6.0, 0.0)
-			PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(0.45, 1.0, 0.65, 1.0), 22)
-			return
-
 		GameManager.player_hearts -= 1
 		if GameManager.player_hearts > 0:
 			_revive_in_place()
@@ -532,6 +527,7 @@ func set_in_wind(entered: bool) -> void:
 func bounce_from_spring(power: float = 19.5) -> void:
 	velocity.y = maxf(velocity.y, power)
 	jumps_remaining = 1
+	AudioManager.play_sfx("spring", -3.5)
 	if kiri_rig:
 		kiri_rig.trigger_jump(false)
 	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.1, 0.0), Color(1.0, 0.72, 0.3, 1.0), 10)

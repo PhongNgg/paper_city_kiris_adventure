@@ -195,7 +195,7 @@ func _refresh_weapon_shop() -> void:
 
 		weapon_shop_list.add_child(row)
 
-	# Mục v1.1: Nâng cấp Pet Chim Hạc Giấy & 6 Phù Hiệu Giấy trong Menu Chính
+	# Mục trợ thủ: Pet Chim Hạc Giấy & Phù Hiệu Khiên
 	var pet_row := HBoxContainer.new()
 	var pet_lbl := Label.new()
 	pet_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -213,7 +213,7 @@ func _refresh_weapon_shop() -> void:
 	weapon_shop_list.add_child(pet_row)
 
 	var charm_hdr := Label.new()
-	charm_hdr.text = "Phù Hiệu Giấy (%d/2)" % GameManager.equipped_charms.size()
+	charm_hdr.text = "Phù Hiệu Khiên (%d/%d)" % [GameManager.equipped_charms.size(), GameManager.MAX_CHARMS]
 	charm_hdr.modulate = Color(1.0, 0.86, 0.42, 1.0)
 	weapon_shop_list.add_child(charm_hdr)
 

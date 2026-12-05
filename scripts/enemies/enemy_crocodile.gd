@@ -154,7 +154,22 @@ func _physics_process(delta: float) -> void:
 				if anim_sprite:
 					anim_sprite.modulate = Color.WHITE
 					anim_sprite.scale = Vector3.ONE
-				PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(-dir * 0.4, 0.2, 0.0), Color(0.85, 0.72, 0.52, 1.0), 6)
+				AudioManager.play_sfx("dash", -6.5)
+				PaperVFX.spawn_confetti(get_parent(), global_position + Vector3(-dir * 0.4, 0.2, 0.0), Color(0.85, 0.72, 0.52, 1.0), 6)
+				# Khi Cá Sấu còn < 50% máu ở Chương 3-5: tung thêm tia đá quét mặt đất lúc vồ!
+				if hp <= int(max_hp * 0.5) and GameManager.get_current_chapter() >= 3:
+					EnemyProjectile.spawn(
+						get_parent(),
+						global_position + Vector3(float(dir) * 0.85, 0.38, 0.0),
+						Vector3(float(dir) * 7.8, 0.0, 0.0),
+						maxi(10, contact_damage - 2),
+						Color(0.95, 0.58, 0.26, 1.0),
+						0.20,
+						1.4,
+						0.0,
+						0.0,
+						true
+					)
 		State.LUNGE:
 			velocity.x = dir * lunge_speed
 			state_timer -= delta

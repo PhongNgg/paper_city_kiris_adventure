@@ -107,6 +107,13 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 		if expected_ch == 4 and mat.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 			errs.append("Ch.4 thiếu TRANSPARENCY_ALPHA_SCISSOR")
 
+	# 1b. Kiểm tra tường đấu trường Boss & chướng ngại vật khớp chủ đề chương
+	var arena_wall := inst.get_node_or_null("BossArenaWallRight")
+	if arena_wall:
+		var w1 := arena_wall.get_node_or_null("WallSprite1") as Sprite3D
+		if w1 == null or w1.texture == null or not w1.texture.resource_path.contains("themed/ch%d/wall" % expected_ch):
+			errs.append("Sai texture tường đấu trường cho Ch.%d" % expected_ch)
+
 	# 2. Kiểm tra DynamicLevelContent (quái, xu, không trùng cột gạch-chông, cỏ không che bẫy)
 	var dyn := inst.get_node_or_null("DynamicLevelContent")
 	if dyn == null:
@@ -121,7 +128,12 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 		for c in dyn.get_children():
 			if c.is_in_group("stompable"):
 				enemy_count += 1
-				var asp := c.get_node_or_null("AnimatedSprite3D") as AnimatedSprite3D
+				var asp: AnimatedSprite3D = c.get_node_or_null("AnimatedSprite3D") as AnimatedSprite3D
+				if asp == null:
+					for ec in c.get_children():
+						if ec is AnimatedSprite3D:
+							asp = ec as AnimatedSprite3D
+							break
 				if asp == null or asp.sprite_frames == null:
 					errs.append("Quái thiếu SpriteFrames")
 			elif c is Area3D:
@@ -130,6 +142,11 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 					if zt == 0 or zt == 1:
 						hazard_xs.append(c.position.x)
 						sig_parts.append("H%d@%.1f" % [zt, c.position.x])
+						for hchild in c.get_children():
+							if hchild is Sprite3D:
+								var expected_h := "themed/ch%d/%s" % [expected_ch, "spikes" if zt == 0 else "slow"]
+								if hchild.texture == null or not hchild.texture.resource_path.contains(expected_h):
+									errs.append("Bẫy sai chủ đề Ch.%d" % expected_ch)
 				elif "value" in c:
 					coin_count += 1
 			elif c is StaticBody3D:
@@ -184,6 +201,13 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 		var b_hp := int(boss.get("max_hp"))
 		if (is_major and b_hp < 650) or (not is_major and b_hp < 340):
 			errs.append("Máu Boss quá thấp (%d)" % b_hp)
+
+		# 4. Kiểm tra nút Đánh hiển thị đúng hình ảnh vũ khí Kiri đang cầm
+		var hud := inst.get_node_or_null("MobileHUD")
+		if hud:
+			var atk_icon := hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnAttack/ActiveWeaponIcon") as TextureRect
+			if atk_icon == null or (not GameManager.weapons.is_empty() and atk_icon.texture == null):
+				errs.append("Nút Đánh thiếu hình ảnh vũ khí đang cầm")
 
 		# Chạy thử combat & kỹ năng Boss trên các màn mốc (1, 10, 20, 30, 40, 50)
 		if lvl in COMBAT_CHECK_LEVELS and pl != null:

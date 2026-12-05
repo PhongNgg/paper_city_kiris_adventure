@@ -57,6 +57,22 @@ const CHAPTER_GROUND_TEXTURES: Array[String] = [
 	"res://assets/textures/environments/grounds/ground_ch5_tower.png"
 ]
 
+const CHAPTER_ARENA_WALL_TEXTURES: Array[String] = [
+	"res://assets/textures/obstacles/themed/ch1/wall.png",
+	"res://assets/textures/obstacles/themed/ch2/wall.png",
+	"res://assets/textures/obstacles/themed/ch3/wall.png",
+	"res://assets/textures/obstacles/themed/ch4/wall.png",
+	"res://assets/textures/obstacles/themed/ch5/wall.png"
+]
+
+const CHAPTER_LAMP_LIGHT_COLORS: Array[Color] = [
+	Color(1.0, 0.82, 0.48, 1.0),
+	Color(1.0, 0.78, 0.44, 1.0),
+	Color(0.32, 0.96, 0.90, 1.0),
+	Color(0.38, 0.95, 1.0, 1.0),
+	Color(1.0, 0.86, 0.44, 1.0)
+]
+
 const BOSS_FRAMES_PATHS: Array[String] = [
 	"res://resources/boss_ch1_croc_frames.tres",
 	"res://resources/boss_ch2_spider_frames.tres",
@@ -93,6 +109,8 @@ const BOSS_SCRIPT = preload("res://scripts/enemies/boss_armored_crocodile.gd")
 @onready var skyline_layer: Node3D = $LayerNeg4_Skyline
 @onready var midground_layer: Node3D = $LayerNeg1_MidgroundTrees
 @onready var foreground_layer: Node3D = $LayerPlus1_Foreground
+@onready var boss_arena_wall: StaticBody3D = $BossArenaWallRight
+@onready var checkpoint_lamp: Area3D = $CheckpointLamp
 @onready var boss_node: CharacterBody3D = $BossArmoredCrocodile
 
 
@@ -110,6 +128,7 @@ func _ready() -> void:
 	GameManager.load_equipped_weapons_for_level(all_weapons)
 
 	_apply_chapter_environment(ch_idx)
+	AudioManager.set_chapter_mood(ch_idx)
 	LevelLayoutBuilder.build_level(self, lvl, ch_idx)
 	_spawn_pet_crane()
 	if not GameManager.boss_rush_mode:
@@ -166,6 +185,8 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 		target_boss.set_boss_frames(frames_res, BOSS_PORTRAITS[ch_idx])
 
 	target_boss.is_major_boss = is_major
+	if "boss_chapter_index" in target_boss:
+		target_boss.set("boss_chapter_index", ch_idx)
 	if is_major:
 		var major_hps := [650, 1050, 1550, 2150, 2900]
 		var major_rewards := [200, 350, 500, 700, 900]
@@ -259,19 +280,44 @@ func _apply_chapter_environment(ch_idx: int) -> void:
 
 	var prop_tint := CHAPTER_PROP_TINTS[ch_idx]
 	if midground_layer:
-		midground_layer.visible = (ch_idx <= 1)
+		# Cây công viên trung cảnh chỉ hiển thị ở Chương 1 để không che phố cổ / hầm cống / cầu vượt / tháp
+		midground_layer.visible = (ch_idx == 0)
 		for child in midground_layer.get_children():
 			if child is Sprite3D:
 				child.modulate = prop_tint
 
+	var lamp_light_col := CHAPTER_LAMP_LIGHT_COLORS[ch_idx]
 	if foreground_layer:
 		for child in foreground_layer.get_children():
 			if child is Sprite3D:
 				if child.name.begins_with("FG_Grass"):
-					child.visible = (ch_idx <= 2)
+					child.visible = (ch_idx == 0)
 					child.modulate = prop_tint
 				else:
 					child.modulate = prop_tint.lerp(Color.WHITE, 0.35)
+					var omni := child.get_node_or_null("OmniLight3D") as OmniLight3D
+					if omni:
+						omni.light_color = lamp_light_col
+
+	if checkpoint_lamp:
+		var cp_omni := checkpoint_lamp.get_node_or_null("OmniLight3D") as OmniLight3D
+		if cp_omni:
+			cp_omni.light_color = lamp_light_col
+		var cp_sp := checkpoint_lamp.get_node_or_null("Sprite3D") as Sprite3D
+		if cp_sp:
+			cp_sp.modulate = prop_tint.lerp(Color.WHITE, 0.35)
+
+	if boss_arena_wall and ResourceLoader.exists(CHAPTER_ARENA_WALL_TEXTURES[ch_idx]):
+		var arena_tex := load(CHAPTER_ARENA_WALL_TEXTURES[ch_idx]) as Texture2D
+		if arena_tex:
+			for child in boss_arena_wall.get_children():
+				if child is Sprite3D:
+					child.texture = arena_tex
+					child.region_enabled = false
+					child.pixel_size = 1.95 / 364.0
+					child.scale = Vector3(1.0, 0.72, 1.0)
+					if ch_idx == 0:
+						child.flip_h = false
 
 	if ground_mesh:
 		var ground_tex := load(CHAPTER_GROUND_TEXTURES[ch_idx]) as Texture2D

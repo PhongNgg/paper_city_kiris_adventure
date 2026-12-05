@@ -89,10 +89,11 @@ func _build_weapon_sprite_frames(weapon_id: String, level: int) -> SpriteFrames:
 		sf.remove_animation("default")
 
 	var folder := "%s%s/lv%d/" % [KIRI_WEAPONS_DIR, weapon_id, clampi(level, 1, 5)]
-	_add_folder_anim(sf, "run", folder, "run", 8, 20.0, true)
+	_add_folder_anim(sf, "run", folder, "run", 8, 14.5, true)
 	_add_folder_anim(sf, "idle", folder, "idle", 2, 4.5, true)
 	_add_folder_anim(sf, "jump", folder, "jump", 2, 8.0, false)
-	_add_folder_anim(sf, "attack", folder, "attack", 4, 22.0, false)
+	var atk_count := 6 if ResourceLoader.exists(folder + "attack_5.png") else 4
+	_add_folder_anim(sf, "attack", folder, "attack", atk_count, 22.0, false)
 
 	# 4 contextual skill animations
 	_add_folder_anim(sf, "pogo", KIRI_SKILLS_DIR + "pogo/", "pogo", 4, 14.0, false)
@@ -221,9 +222,6 @@ func update_animation(
 		lean_z = -0.04 * dir_f * clampf(horiz_speed / 5.8, 0.0, 1.0)
 
 	var stride_bob := 0.0
-	if on_floor and horiz_speed > 0.35 and _attack_timer <= 0.0 and _skill_timer <= 0.0:
-		stride_bob = absf(sin(_idle_time * 16.0)) * 0.035
-
 	anim_pivot.scale = Vector3(1.0 + _squash * 0.40 + breath_x, 1.0 - _squash * 0.50 + breath_y, 1.0)
 	anim_pivot.rotation.z = lerpf(anim_pivot.rotation.z, lean_z, minf(1.0, 16.0 * delta))
 	anim_pivot.position.x = lerpf(anim_pivot.position.x, lunge_x, minf(1.0, 18.0 * delta))

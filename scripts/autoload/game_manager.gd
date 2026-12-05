@@ -17,7 +17,7 @@ signal boss_rush_updated(stage_index: int, total_stages: int, elapsed_sec: float
 
 const SAVE_PATH: String = "user://save_data.json"
 const MAX_WEAPONS: int = 2
-const MAX_CHARMS: int = 2
+const MAX_CHARMS: int = 1
 const MAX_LEVELS: int = 50
 const MAX_HEARTS: int = 3
 const MAX_UPGRADE_LEVEL: int = 5
@@ -43,12 +43,7 @@ const ALL_WEAPON_PATHS: Array[String] = [
 ]
 
 const CHARM_CATALOG: Array[Dictionary] = [
-	{"id": "wind_step", "name": "Bước Chân Gió", "cost": 400, "desc": "+12% tốc độ chạy"},
-	{"id": "elastic_pogo", "name": "Bật Nảy Dẻo", "cost": 500, "desc": "+20% lực bật Pogo & dậm đầu"},
-	{"id": "coin_magnet", "name": "Hút Xu Nhẹ", "cost": 600, "desc": "Hút Xu tự động tầm 3.6m"},
-	{"id": "iron_shield", "name": "Khiên Cứng", "cost": 700, "desc": "Giảm 25% thời gian hồi giáp"},
-	{"id": "hawk_eye", "name": "Mắt Diều Hâu", "cost": 900, "desc": "+15% sát thương tầm xa"},
-	{"id": "paper_revive", "name": "Hồi Sinh Giấy", "cost": 1500, "desc": "Tự cứu 1 lần/màn không mất Tim"}
+	{"id": "iron_shield", "name": "Phù Hiệu Khiên", "cost": 700, "desc": "Giảm 25% thời gian hồi giáp & tự hồi Khiên"}
 ]
 
 const CHAPTER_NAMES: Array[String] = [
@@ -149,7 +144,7 @@ func _apply_debug_unlock_all_gear() -> void:
 		if not (cid in unlocked_charms):
 			unlocked_charms.append(cid)
 	if equipped_charms.is_empty():
-		equipped_charms = ["wind_step", "elastic_pogo"]
+		equipped_charms = ["iron_shield"]
 	pet_crane_level = maxi(pet_crane_level, 2)
 	coins = maxi(coins, 9999)
 
@@ -268,8 +263,7 @@ func toggle_equip_charm(charm_id: String) -> void:
 		if equipped_charms.size() < MAX_CHARMS:
 			equipped_charms.append(charm_id)
 		else:
-			equipped_charms[0] = equipped_charms[1]
-			equipped_charms[1] = charm_id
+			equipped_charms = [charm_id]
 	charms_changed.emit()
 	upgrades_changed.emit()
 	save_progress()
@@ -344,8 +338,6 @@ func get_coin_magnet_radius() -> float:
 	var r := 0.0
 	if jade_shards >= 2:
 		r = maxf(r, 3.2)
-	if is_charm_equipped("coin_magnet"):
-		r = maxf(r, 3.6)
 	if pet_crane_level >= 1:
 		r = maxf(r, 2.8 + float(pet_crane_level) * 0.65)
 	return r
@@ -518,10 +510,7 @@ func upgrade_weapon(weapon_res: WeaponData) -> bool:
 
 
 func get_stomp_damage() -> int:
-	var base := 18 + jade_shards * 4
-	if is_charm_equipped("elastic_pogo"):
-		base = int(round(float(base) * 1.2))
-	return base
+	return 18 + jade_shards * 4
 
 
 func get_active_weapon() -> WeaponData:
@@ -681,7 +670,7 @@ func load_progress() -> void:
 	if typeof(saved_charms) == TYPE_ARRAY:
 		for cid in saved_charms:
 			var s := str(cid)
-			if not s.is_empty() and not (s in unlocked_charms):
+			if not get_charm_info(s).is_empty() and not (s in unlocked_charms):
 				unlocked_charms.append(s)
 
 	equipped_charms.clear()

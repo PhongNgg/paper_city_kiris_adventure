@@ -34,6 +34,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if _collected or body == null or not body.is_in_group("player"):
 		return
 	_collected = true
+	AudioManager.play_sfx("crane", -3.0)
 	GameManager.collect_level_crane()
 	PaperVFX.spawn_confetti(get_tree().current_scene, global_position, Color(1.0, 0.88, 0.25, 1.0), 22)
 	queue_free()

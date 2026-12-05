@@ -59,6 +59,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if _picked or body == null or not body.is_in_group("player"):
 		return
 	_picked = true
+	AudioManager.play_sfx("powerup", -3.5)
 	GameManager.activate_powerup(powerup_kind)
 	PaperVFX.spawn_confetti(get_tree().current_scene, global_position, Color(0.45, 0.92, 1.0, 1.0), 18)
 	queue_free()
