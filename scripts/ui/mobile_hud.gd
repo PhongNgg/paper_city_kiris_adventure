@@ -5,16 +5,17 @@ const UI_DIR: String = "res://assets/textures/ui_paper/"
 @export var upgradeable_weapons: Array[WeaponData] = []
 
 @onready var safe_margin: MarginContainer = $SafeMargin
-@onready var top_bar: HBoxContainer = $SafeMargin/Root/TopBar
-@onready var stats_box: HBoxContainer = $SafeMargin/Root/TopBar/Stats
-@onready var coins_label: Label = $SafeMargin/Root/TopBar/Stats/CoinsLabel
-@onready var hp_label: Label = $SafeMargin/Root/TopBar/Stats/HpLabel
-@onready var hearts_label: Label = $SafeMargin/Root/TopBar/Stats/HeartsLabel
-@onready var shield_label: Label = $SafeMargin/Root/TopBar/Stats/ShieldLabel
-@onready var jade_label: Label = $SafeMargin/Root/TopBar/Stats/JadeLabel
-@onready var btn_menu: Button = $SafeMargin/Root/TopBar/BtnMenu
-@onready var boss_bar: ProgressBar = $SafeMargin/Root/TopBar/BossBar
-@onready var boss_label: Label = $SafeMargin/Root/TopBar/BossBar/BossLabel
+@onready var top_hud_panel: PanelContainer = $SafeMargin/Root/TopHudPanel
+@onready var top_bar: HBoxContainer = $SafeMargin/Root/TopHudPanel/TopBar
+@onready var btn_menu: Button = $SafeMargin/Root/TopHudPanel/TopBar/BtnMenu
+@onready var stats_box: HBoxContainer = $SafeMargin/Root/TopHudPanel/TopBar/Stats
+@onready var coins_label: Label = $SafeMargin/Root/TopHudPanel/TopBar/Stats/CoinsLabel
+@onready var hearts_label: Label = $SafeMargin/Root/TopHudPanel/TopBar/Stats/HeartsLabel
+@onready var jade_label: Label = $SafeMargin/Root/TopHudPanel/TopBar/Stats/JadeLabel
+@onready var boss_banner: PanelContainer = $SafeMargin/Root/BossBanner
+@onready var boss_icon: TextureRect = $SafeMargin/Root/BossBanner/HBox/BossIcon
+@onready var boss_bar: ProgressBar = $SafeMargin/Root/BossBanner/HBox/BossBar
+@onready var boss_label: Label = $SafeMargin/Root/BossBanner/HBox/BossBar/BossLabel
 
 @onready var story_banner: PanelContainer = $SafeMargin/Root/StoryBanner
 @onready var story_portrait: TextureRect = $SafeMargin/Root/StoryBanner/HBox/Portrait
@@ -34,15 +35,12 @@ const UI_DIR: String = "res://assets/textures/ui_paper/"
 @onready var btn_jump: TouchScreenButton = $SafeMargin/Root/BottomRight/BtnJump
 @onready var btn_attack: TouchScreenButton = $SafeMargin/Root/BottomRight/BtnAttack
 @onready var btn_swap: TouchScreenButton = $SafeMargin/Root/BottomRight/BtnSwap
-@onready var slot1_btn: Button = $SafeMargin/Root/BottomRight/WeaponSlots/Slot1
-@onready var slot2_btn: Button = $SafeMargin/Root/BottomRight/WeaponSlots/Slot2
 
 var _catalog: Array[WeaponData] = []
 var _story_timer: float = 0.0
 var _cranes_label: Label = null
 var _powerup_label: Label = null
 var _powerup_pill: PanelContainer = null
-var _hp_mini_bar: ProgressBar = null
 var _heart_icons: Array[TextureRect] = []
 var _tex_heart_full: Texture2D = null
 var _tex_heart_empty: Texture2D = null
@@ -58,9 +56,7 @@ func _ready() -> void:
 	_setup_papercraft_touch_buttons()
 
 	GameManager.coins_changed.connect(_on_coins_changed)
-	GameManager.player_hp_changed.connect(_on_player_hp_changed)
 	GameManager.hearts_changed.connect(_on_hearts_changed)
-	GameManager.shield_changed.connect(_on_shield_changed)
 	GameManager.jade_shards_changed.connect(_on_jade_changed)
 	GameManager.weapons_changed.connect(_on_weapons_changed)
 	GameManager.upgrades_changed.connect(_on_upgrades_changed)
@@ -79,14 +75,6 @@ func _ready() -> void:
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
 			story_banner.visible = false
 	)
-	slot1_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click", -5.5)
-		GameManager.select_weapon_slot(0)
-	)
-	slot2_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click", -5.5)
-		GameManager.select_weapon_slot(1)
-	)
 
 	btn_upg_shield.pressed.connect(func(): GameManager.upgrade_shield())
 	btn_next_level.pressed.connect(func():
@@ -97,23 +85,18 @@ func _ready() -> void:
 	_catalog = GameManager.load_all_weapons()
 
 	_on_coins_changed(GameManager.coins)
-	_on_player_hp_changed(GameManager.player_hp, GameManager.get_max_player_hp())
 	_on_hearts_changed(GameManager.player_hearts, GameManager.MAX_HEARTS)
-	_on_shield_changed(GameManager.shield_charges, GameManager.get_max_shield_charges(), GameManager.shield_level)
 	_on_jade_changed(GameManager.jade_shards)
 	_on_cranes_changed(GameManager.current_level_cranes, GameManager.get_total_cranes_collected())
 	_on_weapons_changed(GameManager.weapons, GameManager.active_weapon_index)
 
-	boss_bar.visible = false
+	boss_banner.visible = false
 	story_banner.visible = false
 	victory_panel.visible = false
 
 
 func _load_ui_tex(fname: String) -> Texture2D:
-	var p := UI_DIR + fname
-	if ResourceLoader.exists(p):
-		return load(p) as Texture2D
-	return null
+	return PaperTopHudStyle.load_tex(fname)
 
 
 func _make_paper_box(bg: Color, border: Color, corner: int = 10, border_w: int = 2, pad_x: int = 10, pad_y: int = 5) -> StyleBoxFlat:
@@ -132,133 +115,79 @@ func _make_paper_box(bg: Color, border: Color, corner: int = 10, border_w: int =
 	return sb
 
 
-func _style_paper_button(btn: Button, bg: Color, hover_bg: Color, border: Color, font_col: Color) -> void:
-	if btn == null:
-		return
-	btn.add_theme_stylebox_override("normal", _make_paper_box(bg, border, 10, 2, 10, 5))
-	btn.add_theme_stylebox_override("hover", _make_paper_box(hover_bg, border, 10, 2, 10, 5))
-	btn.add_theme_stylebox_override("pressed", _make_paper_box(bg.darkened(0.14), border, 10, 2, 10, 5))
-	btn.add_theme_stylebox_override("disabled", _make_paper_box(bg.darkened(0.35), border.darkened(0.3), 10, 2, 10, 5))
-	btn.add_theme_color_override("font_color", font_col)
-	btn.add_theme_color_override("font_hover_color", font_col)
-	btn.add_theme_color_override("font_pressed_color", font_col)
-
-
-func _wrap_stat_pill(lbl: Label, icon_file: String, border_col: Color, font_col: Color, add_hp_bar: bool = false, is_hearts: bool = false) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_theme_stylebox_override("panel", _make_paper_box(Color(0.20, 0.12, 0.09, 0.90), border_col, 11, 2, 9, 4))
-
-	var hb := HBoxContainer.new()
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 6)
-	pill.add_child(hb)
-
-	if not icon_file.is_empty():
-		var ic := TextureRect.new()
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.custom_minimum_size = Vector2(22, 22)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.texture = _load_ui_tex(icon_file)
-		hb.add_child(ic)
-
-	if is_hearts:
-		_tex_heart_full = _load_ui_tex("icon_heart.png")
-		_tex_heart_empty = _load_ui_tex("icon_heart_empty.png")
-		_heart_icons.clear()
-		for _i in range(GameManager.MAX_HEARTS):
-			var hic := TextureRect.new()
-			hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hic.custom_minimum_size = Vector2(20, 20)
-			hic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			hic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			hic.texture = _tex_heart_full
-			hb.add_child(hic)
-			_heart_icons.append(hic)
-		if lbl:
-			lbl.visible = false
-	elif add_hp_bar:
-		var vb := VBoxContainer.new()
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 2)
-		hb.add_child(vb)
-
-		_hp_mini_bar = ProgressBar.new()
-		_hp_mini_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hp_mini_bar.custom_minimum_size = Vector2(78, 9)
-		_hp_mini_bar.show_percentage = false
-		_hp_mini_bar.add_theme_stylebox_override("background", _make_paper_box(Color(0.14, 0.06, 0.05, 0.95), Color(0.17, 0.07, 0.03, 1.0), 4, 1, 0, 0))
-		_hp_mini_bar.add_theme_stylebox_override("fill", _make_paper_box(Color(0.92, 0.25, 0.22, 1.0), Color(1.0, 0.65, 0.52, 1.0), 4, 1, 0, 0))
-		vb.add_child(_hp_mini_bar)
-
-		if lbl:
-			if lbl.get_parent() != null:
-				lbl.get_parent().remove_child(lbl)
-			vb.add_child(lbl)
-			lbl.add_theme_font_size_override("font_size", 12)
-			lbl.add_theme_color_override("font_color", font_col)
-			lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.05, 0.02, 1.0))
-			lbl.add_theme_constant_override("outline_size", 3)
-	else:
-		if lbl:
-			if lbl.get_parent() != null:
-				lbl.get_parent().remove_child(lbl)
-			hb.add_child(lbl)
-			lbl.add_theme_font_size_override("font_size", 14)
-			lbl.add_theme_color_override("font_color", font_col)
-			lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.05, 0.02, 1.0))
-			lbl.add_theme_constant_override("outline_size", 3)
-
+func _wrap_hearts_pill(lbl: Label) -> PanelContainer:
+	var built := PaperTopHudStyle.build_stat_pill("", Color(0.95, 0.34, 0.45, 1.0), PaperTopHudStyle.CREAM_TEXT, lbl, 12)
+	var pill := built["panel"] as PanelContainer
+	var hb := built["hbox"] as HBoxContainer
+	hb.add_theme_constant_override("separation", 5)
+	if lbl:
+		lbl.visible = false
+	_tex_heart_full = _load_ui_tex("icon_heart.png")
+	_tex_heart_empty = _load_ui_tex("icon_heart_empty.png")
+	_heart_icons.clear()
+	for _i in range(GameManager.MAX_HEARTS):
+		var hic := TextureRect.new()
+		hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hic.custom_minimum_size = Vector2(24, 24)
+		hic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hic.texture = _tex_heart_full
+		hb.add_child(hic)
+		_heart_icons.append(hic)
 	return pill
 
 
 func _apply_papercraft_hud_theme() -> void:
-	var ink := Color(0.17, 0.07, 0.03, 1.0)
+	var ink := PaperTopHudStyle.INK
 	var cream_border := Color(0.92, 0.78, 0.54, 1.0)
 
-	# Nút Bản đồ phong cách giấy thủ công + icon bản đồ gấp
+	PaperTopHudStyle.style_top_bar_panel(top_hud_panel, 0.0, 0.0)
+
 	if btn_menu:
 		btn_menu.icon = _load_ui_tex("icon_map.png")
 		btn_menu.expand_icon = true
-		btn_menu.custom_minimum_size = Vector2(104, 38)
-		_style_paper_button(btn_menu, Color(0.95, 0.85, 0.66, 0.96), Color(1.0, 0.92, 0.75, 1.0), ink, ink)
+		btn_menu.custom_minimum_size = Vector2(114, 38)
+		PaperTopHudStyle.style_button(btn_menu, "cream", 14)
 
-	# Bọc từng chỉ số trên TopBar thành thẻ huy hiệu giấy có icon minh họa riêng
 	if stats_box:
-		stats_box.add_theme_constant_override("separation", 8)
+		stats_box.add_theme_constant_override("separation", 18)
 		var pills: Array[PanelContainer] = []
-		pills.append(_wrap_stat_pill(coins_label, "icon_coin.png", Color(0.96, 0.78, 0.34, 1.0), Color(1.0, 0.92, 0.55, 1.0)))
-		pills.append(_wrap_stat_pill(hp_label, "icon_hp.png", Color(0.94, 0.44, 0.36, 1.0), Color(1.0, 0.93, 0.86, 1.0), true, false))
-		pills.append(_wrap_stat_pill(hearts_label, "", Color(0.92, 0.36, 0.44, 1.0), Color(1.0, 0.88, 0.90, 1.0), false, true))
-		pills.append(_wrap_stat_pill(shield_label, "icon_shield.png", Color(0.50, 0.86, 0.96, 1.0), Color(0.84, 0.96, 1.0, 1.0)))
-		pills.append(_wrap_stat_pill(jade_label, "icon_jade.png", Color(0.32, 0.86, 0.64, 1.0), Color(0.76, 1.0, 0.88, 1.0)))
+		pills.append(PaperTopHudStyle.build_stat_pill("icon_coin.png", Color(0.96, 0.78, 0.30, 1.0), PaperTopHudStyle.GOLD_TEXT, coins_label, 17)["panel"] as PanelContainer)
+		pills.append(_wrap_hearts_pill(hearts_label))
+		pills.append(PaperTopHudStyle.build_stat_pill("icon_jade.png", Color(0.32, 0.88, 0.62, 1.0), PaperTopHudStyle.JADE_TEXT, jade_label, 17)["panel"] as PanelContainer)
 
 		_cranes_label = Label.new()
-		_cranes_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pills.append(_wrap_stat_pill(_cranes_label, "icon_crane.png", Color(0.96, 0.80, 0.42, 1.0), Color(1.0, 0.93, 0.66, 1.0)))
+		pills.append(PaperTopHudStyle.build_stat_pill("icon_crane.png", Color(0.98, 0.80, 0.38, 1.0), PaperTopHudStyle.GOLD_TEXT, _cranes_label, 17)["panel"] as PanelContainer)
 
 		_powerup_label = Label.new()
-		_powerup_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_powerup_pill = _wrap_stat_pill(_powerup_label, "", Color(0.45, 0.92, 1.0, 1.0), Color(0.72, 0.98, 1.0, 1.0))
+		var p_built := PaperTopHudStyle.build_stat_pill("icon_powerup.png", Color(0.45, 0.92, 1.0, 1.0), Color(0.76, 0.98, 1.0, 1.0), _powerup_label, 15)
+		_powerup_pill = p_built["panel"] as PanelContainer
 		_powerup_pill.visible = false
 		pills.append(_powerup_pill)
 
 		for p in pills:
 			stats_box.add_child(p)
 
-	# Thanh máu Boss, StoryBanner, UpgradeShopPanel & 2 ô vũ khí đồng bộ phong cách giấy
+	# Thanh máu Boss Top-Center + StoryBanner + UpgradeShopPanel & 2 ô vũ khí đồng bộ phong cách giấy
+	if boss_banner:
+		PaperTopHudStyle.style_top_bar_panel(boss_banner, 0.0, 0.0)
+	if boss_icon:
+		boss_icon.texture = _load_ui_tex("icon_boss.png")
 	if boss_bar:
-		boss_bar.add_theme_stylebox_override("background", _make_paper_box(Color(0.18, 0.08, 0.07, 0.94), cream_border, 9, 2, 0, 0))
-		boss_bar.add_theme_stylebox_override("fill", _make_paper_box(Color(0.86, 0.20, 0.22, 1.0), Color(1.0, 0.82, 0.42, 1.0), 8, 1, 0, 0))
+		boss_bar.add_theme_stylebox_override(
+			"background",
+			PaperTopHudStyle.make_9slice("tophud_boss_frame_9slice.png", 20.0, 20.0, 11.0, 11.0, 5.0, 5.0, 4.0, 4.0)
+		)
+		boss_bar.add_theme_stylebox_override(
+			"fill",
+			PaperTopHudStyle.make_9slice("tophud_boss_fill_9slice.png", 12.0, 12.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0)
+		)
 	if boss_label:
-		boss_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84, 1.0))
-		boss_label.add_theme_color_override("font_outline_color", ink)
-		boss_label.add_theme_constant_override("outline_size", 3)
+		PaperTopHudStyle.style_label(boss_label, 14, PaperTopHudStyle.CREAM_TEXT, ink, 3)
 
 	if story_banner:
-		story_banner.add_theme_stylebox_override("panel", _make_paper_box(Color(0.96, 0.88, 0.72, 0.96), ink, 14, 3, 14, 10))
+		PaperTopHudStyle.style_cream_badge(story_banner, 16.0, 10.0)
+		story_banner.mouse_filter = Control.MOUSE_FILTER_STOP
 		if story_speaker:
 			story_speaker.add_theme_color_override("font_color", Color(0.58, 0.18, 0.12, 1.0))
 		if story_text:
@@ -267,78 +196,68 @@ func _apply_papercraft_hud_theme() -> void:
 	if victory_panel:
 		victory_panel.add_theme_stylebox_override("panel", _make_paper_box(Color(0.22, 0.14, 0.11, 0.96), cream_border, 16, 3, 16, 14))
 
-	_style_paper_button(slot1_btn, Color(0.24, 0.15, 0.11, 0.92), Color(0.32, 0.20, 0.14, 0.96), cream_border, Color(1.0, 0.95, 0.84, 1.0))
-	_style_paper_button(slot2_btn, Color(0.24, 0.15, 0.11, 0.92), Color(0.32, 0.20, 0.14, 0.96), cream_border, Color(1.0, 0.95, 0.84, 1.0))
+
+func _apply_touch_btn(btn: TouchScreenButton, normal_file: String, pressed_file: String, pos: Vector2, sc: Vector2, alpha: float = 0.96, hide_lbl: bool = true) -> void:
+	if btn == null:
+		return
+	var t_norm := _load_ui_tex(normal_file)
+	var t_press := _load_ui_tex(pressed_file)
+	if t_norm:
+		btn.texture_normal = t_norm
+		var cs := CircleShape2D.new()
+		cs.radius = t_norm.get_size().x * 0.46
+		btn.shape_centered = true
+		btn.shape = cs
+	if t_press:
+		btn.texture_pressed = t_press
+	btn.position = pos
+	btn.scale = sc
+	btn.modulate = Color(1, 1, 1, alpha)
+	if hide_lbl:
+		var lbl := btn.get_node_or_null("Lbl") as Label
+		if lbl:
+			lbl.visible = false
+
+
+func _set_attack_pressed_visual(is_pressed: bool) -> void:
+	if _attack_weapon_icon:
+		_attack_weapon_icon.position = Vector2(49, 47) if is_pressed else Vector2(46, 40)
+		_attack_weapon_icon.size = Vector2(82, 82) if is_pressed else Vector2(88, 88)
+		_attack_weapon_icon.modulate = Color(0.92, 0.88, 0.84, 1.0) if is_pressed else Color.WHITE
+	if _attack_ribbon_lbl:
+		_attack_ribbon_lbl.position = Vector2(42, 138) if is_pressed else Vector2(42, 136)
 
 
 func _setup_papercraft_touch_buttons() -> void:
-	# Gán bộ nút bấm vẽ tay phong cách cắt giấy Paper City (160x160 & 180x180)
-	var t_left := _load_ui_tex("btn_left.png")
-	var t_right := _load_ui_tex("btn_right.png")
-	var t_jump := _load_ui_tex("btn_jump.png")
-	var t_swap := _load_ui_tex("btn_swap.png")
-	var t_attack := _load_ui_tex("btn_attack.png")
+	# Bố cục 2 ngón cái: Jump phụ bên trái + Đánh tâm ngay đường cảnh chính + Swap ở góc 10h sau Đánh
+	_apply_touch_btn(btn_jump_left, "btn_jump.png", "btn_jump_pressed.png", Vector2(82, 14), Vector2(0.66, 0.66), 0.96)
+	_apply_touch_btn(btn_left, "btn_left.png", "btn_left_pressed.png", Vector2(12, 126), Vector2(0.70, 0.70), 0.96)
+	_apply_touch_btn(btn_right, "btn_right.png", "btn_right_pressed.png", Vector2(146, 126), Vector2(0.70, 0.70), 0.96)
+	_apply_touch_btn(btn_swap, "btn_swap.png", "btn_swap_pressed.png", Vector2(121, 39), Vector2(0.50, 0.50), 0.96)
+	_apply_touch_btn(btn_jump, "btn_jump.png", "btn_jump_pressed.png", Vector2(56, 152), Vector2(0.68, 0.68), 0.96)
+	_apply_touch_btn(btn_attack, "btn_attack.png", "btn_attack_pressed.png", Vector2(160, 48), Vector2(0.80, 0.80), 1.0, false)
 
-	if btn_left and t_left:
-		btn_left.texture_normal = t_left
-		btn_left.modulate = Color(1, 1, 1, 0.96)
-		btn_left.scale = Vector2(0.64, 0.64)
-		var l := btn_left.get_node_or_null("Lbl") as Label
-		if l: l.visible = false
-
-	if btn_right and t_right:
-		btn_right.texture_normal = t_right
-		btn_right.modulate = Color(1, 1, 1, 0.96)
-		btn_right.scale = Vector2(0.64, 0.64)
-		var l := btn_right.get_node_or_null("Lbl") as Label
-		if l: l.visible = false
-
-	if btn_jump_left and t_jump:
-		btn_jump_left.texture_normal = t_jump
-		btn_jump_left.modulate = Color(1, 1, 1, 0.96)
-		btn_jump_left.scale = Vector2(0.64, 0.64)
-		var l := btn_jump_left.get_node_or_null("Lbl") as Label
-		if l: l.visible = false
-
-	if btn_jump and t_jump:
-		btn_jump.texture_normal = t_jump
-		btn_jump.modulate = Color(1, 1, 1, 0.96)
-		btn_jump.scale = Vector2(0.66, 0.66)
-		var l := btn_jump.get_node_or_null("Lbl") as Label
-		if l: l.visible = false
-
-	if btn_swap and t_swap:
-		btn_swap.texture_normal = t_swap
-		btn_swap.modulate = Color(1, 1, 1, 0.96)
-		btn_swap.scale = Vector2(0.44, 0.44)
-		var l := btn_swap.get_node_or_null("Lbl") as Label
-		if l: l.visible = false
-
-	if btn_attack and t_attack:
-		btn_attack.texture_normal = t_attack
-		btn_attack.modulate = Color(1, 1, 1, 1.0)
-		btn_attack.position = Vector2(134, 62)
-		btn_attack.scale = Vector2(0.74, 0.74)
-
+	if btn_attack:
 		# Hình ảnh vũ khí Kiri đang cầm hiển thị trực tiếp ngay trên nút Đánh!
 		_attack_weapon_icon = TextureRect.new()
 		_attack_weapon_icon.name = "ActiveWeaponIcon"
 		_attack_weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_attack_weapon_icon.position = Vector2(46, 40)
-		_attack_weapon_icon.size = Vector2(88, 88)
 		_attack_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_attack_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		btn_attack.add_child(_attack_weapon_icon)
 
 		_attack_ribbon_lbl = btn_attack.get_node_or_null("Lbl") as Label
 		if _attack_ribbon_lbl:
-			_attack_ribbon_lbl.position = Vector2(42, 136)
 			_attack_ribbon_lbl.size = Vector2(96, 26)
 			_attack_ribbon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_attack_ribbon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_attack_ribbon_lbl.add_theme_font_size_override("font_size", 17)
 			_attack_ribbon_lbl.add_theme_color_override("font_color", Color(0.17, 0.07, 0.03, 1.0))
 			_attack_ribbon_lbl.text = "ĐÁNH"
+
+		_set_attack_pressed_visual(false)
+		btn_attack.pressed.connect(func(): _set_attack_pressed_visual(true))
+		btn_attack.released.connect(func(): _set_attack_pressed_visual(false))
 
 
 func _process(delta: float) -> void:
@@ -380,23 +299,11 @@ func _on_coins_changed(total: int) -> void:
 	_refresh_shop_buttons()
 
 
-func _on_player_hp_changed(current_hp: int, max_hp: int) -> void:
-	if hp_label:
-		hp_label.text = "%d/%d" % [current_hp, max_hp]
-	if _hp_mini_bar:
-		_hp_mini_bar.max_value = maxf(1.0, float(max_hp))
-		_hp_mini_bar.value = float(current_hp)
-
-
 func _on_hearts_changed(hearts: int, max_hearts: int) -> void:
 	if hearts_label:
 		hearts_label.text = "%s%s" % ["♥".repeat(hearts), "♡".repeat(maxi(0, max_hearts - hearts))]
 	for i in range(_heart_icons.size()):
 		_heart_icons[i].texture = _tex_heart_full if i < hearts else _tex_heart_empty
-
-
-func _on_shield_changed(charges: int, max_charges: int, shield_lvl: int) -> void:
-	shield_label.text = "Lv.%d (%d/%d)" % [shield_lvl, charges, max_charges]
 
 
 func _on_jade_changed(total: int) -> void:
@@ -444,37 +351,16 @@ func _on_weapons_changed(weapons: Array, active_index: int) -> void:
 		else:
 			_attack_ribbon_lbl.text = "ĐÁNH"
 
-	_update_slot_btn(slot1_btn, weapons, 0, active_index)
-	_update_slot_btn(slot2_btn, weapons, 1, active_index)
-
-
-func _update_slot_btn(btn: Button, weapons: Array, idx: int, active_idx: int) -> void:
-	btn.expand_icon = true
-	if idx >= weapons.size():
-		btn.text = "Trống"
-		btn.icon = null
-		btn.disabled = true
-		btn.modulate = Color(1, 1, 1, 0.45)
-	else:
-		var w: WeaponData = weapons[idx]
-		var lvl := GameManager.get_weapon_level(w.weapon_id)
-		var max_a := w.get_max_ammo(lvl)
-		var ammo_str := "" if max_a <= 0 else " (%d/%d)" % [w.current_ammo, max_a]
-		btn.text = "%s Lv.%d%s" % [w.weapon_name, lvl, ammo_str]
-		btn.icon = w.get_equipment_texture(lvl)
-		btn.disabled = false
-		var is_active := (idx == active_idx)
-		var border := Color(1.0, 0.84, 0.32, 1.0) if is_active else Color(0.75, 0.62, 0.44, 0.85)
-		var bg := Color(0.38, 0.22, 0.14, 0.96) if is_active else Color(0.20, 0.12, 0.09, 0.88)
-		_style_paper_button(btn, bg, bg.lightened(0.12), border, Color(1.0, 0.95, 0.84, 1.0))
-		btn.modulate = Color(1, 1, 1, 1)
-
 
 func _on_boss_hp_changed(current_hp: int, max_hp: int, boss_name: String) -> void:
-	boss_bar.visible = current_hp > 0
+	boss_banner.visible = current_hp > 0
 	boss_bar.max_value = max_hp
 	boss_bar.value = current_hp
-	boss_label.text = boss_name
+	boss_label.text = "%s  (%d / %d)" % [boss_name, current_hp, max_hp]
+	if story_banner:
+		var top_y := 98.0 if boss_banner.visible else 56.0
+		story_banner.offset_top = top_y
+		story_banner.offset_bottom = top_y + 76.0
 
 
 func _on_level_victory(reward_coins: int, dropped_jade: bool, _next_path: String) -> void:

@@ -22,57 +22,79 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
-[node name="TopBar" type="HBoxContainer" parent="SafeMargin/Root"]
+[node name="TopHudPanel" type="PanelContainer" parent="SafeMargin/Root"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 48.0
+offset_bottom = 46.0
 grow_horizontal = 2
-theme_override_constants/separation = 16
 mouse_filter = 2
 
-[node name="BtnMenu" type="Button" parent="SafeMargin/Root/TopBar"]
+[node name="TopBar" type="HBoxContainer" parent="SafeMargin/Root/TopHudPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+mouse_filter = 2
+
+[node name="BtnMenu" type="Button" parent="SafeMargin/Root/TopHudPanel/TopBar"]
 layout_mode = 2
 text = "Bản đồ"
 
-[node name="Stats" type="HBoxContainer" parent="SafeMargin/Root/TopBar"]
+[node name="Stats" type="HBoxContainer" parent="SafeMargin/Root/TopHudPanel/TopBar"]
 layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
 theme_override_constants/separation = 18
 mouse_filter = 2
 
-[node name="CoinsLabel" type="Label" parent="SafeMargin/Root/TopBar/Stats"]
+[node name="CoinsLabel" type="Label" parent="SafeMargin/Root/TopHudPanel/TopBar/Stats"]
 layout_mode = 2
-text = "XU: 0"
+text = "0"
 mouse_filter = 2
 
-[node name="HpLabel" type="Label" parent="SafeMargin/Root/TopBar/Stats"]
+[node name="HeartsLabel" type="Label" parent="SafeMargin/Root/TopHudPanel/TopBar/Stats"]
 layout_mode = 2
-text = "MÁU: 100/100"
+text = "♥♥♥"
 mouse_filter = 2
 
-[node name="HeartsLabel" type="Label" parent="SafeMargin/Root/TopBar/Stats"]
+[node name="JadeLabel" type="Label" parent="SafeMargin/Root/TopHudPanel/TopBar/Stats"]
 layout_mode = 2
-text = "TIM: ♥♥♥"
+text = "0/5"
 mouse_filter = 2
 
-[node name="ShieldLabel" type="Label" parent="SafeMargin/Root/TopBar/Stats"]
-layout_mode = 2
-text = "GIÁP Lv.1 (1/1)"
+[node name="BossBanner" type="PanelContainer" parent="SafeMargin/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -245.0
+offset_top = 52.0
+offset_right = 245.0
+offset_bottom = 90.0
+grow_horizontal = 2
 mouse_filter = 2
 
-[node name="JadeLabel" type="Label" parent="SafeMargin/Root/TopBar/Stats"]
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/Root/BossBanner"]
 layout_mode = 2
-text = "NGỌC: 0/5"
+theme_override_constants/separation = 8
 mouse_filter = 2
 
-[node name="BossBar" type="ProgressBar" parent="SafeMargin/Root/TopBar"]
-custom_minimum_size = Vector2(260, 26)
+[node name="BossIcon" type="TextureRect" parent="SafeMargin/Root/BossBanner/HBox"]
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
-size_flags_horizontal = 10
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="BossBar" type="ProgressBar" parent="SafeMargin/Root/BossBanner/HBox"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 show_percentage = false
 mouse_filter = 2
 
-[node name="BossLabel" type="Label" parent="SafeMargin/Root/TopBar/BossBar"]
+[node name="BossLabel" type="Label" parent="SafeMargin/Root/BossBanner/HBox/BossBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -180,15 +202,15 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_top = -220.0
-offset_right = 240.0
+offset_top = -246.0
+offset_right = 276.0
 grow_vertical = 0
 mouse_filter = 2
 
 [node name="BtnJumpLeft" type="TouchScreenButton" parent="SafeMargin/Root/BottomLeft"]
 modulate = Color(0.32, 0.8, 1, 0.95)
-position = Vector2(63, 12)
-scale = Vector2(0.84, 0.84)
+position = Vector2(82, 14)
+scale = Vector2(0.66, 0.66)
 texture_normal = ExtResource("2_btn")
 passby_press = true
 action = "jump"
@@ -201,8 +223,8 @@ offset_bottom = 72.0
 text = "LÊN"
 
 [node name="BtnLeft" type="TouchScreenButton" parent="SafeMargin/Root/BottomLeft"]
-position = Vector2(8, 108)
-scale = Vector2(0.84, 0.84)
+position = Vector2(12, 126)
+scale = Vector2(0.7, 0.7)
 texture_normal = ExtResource("2_btn")
 passby_press = true
 action = "move_left"
@@ -215,8 +237,8 @@ offset_bottom = 72.0
 text = "TRÁI"
 
 [node name="BtnRight" type="TouchScreenButton" parent="SafeMargin/Root/BottomLeft"]
-position = Vector2(118, 108)
-scale = Vector2(0.84, 0.84)
+position = Vector2(146, 126)
+scale = Vector2(0.7, 0.7)
 texture_normal = ExtResource("2_btn")
 passby_press = true
 action = "move_right"
@@ -235,34 +257,16 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -205.0
+offset_left = -320.0
+offset_top = -276.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="WeaponSlots" type="HBoxContainer" parent="SafeMargin/Root/BottomRight"]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 0.0
-offset_right = 266.0
-offset_bottom = 36.0
-theme_override_constants/separation = 10
-
-[node name="Slot1" type="Button" parent="SafeMargin/Root/BottomRight/WeaponSlots"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Trống"
-
-[node name="Slot2" type="Button" parent="SafeMargin/Root/BottomRight/WeaponSlots"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Trống"
-
 [node name="BtnSwap" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
 modulate = Color(0.95, 0.82, 0.35, 0.95)
-position = Vector2(104, 42)
-scale = Vector2(0.54, 0.54)
+position = Vector2(121, 39)
+scale = Vector2(0.5, 0.5)
 texture_normal = ExtResource("2_btn")
 action = "swap_weapon"
 
@@ -276,8 +280,8 @@ text = "ĐỔI"
 
 [node name="BtnJump" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
 modulate = Color(0.32, 0.8, 1, 0.95)
-position = Vector2(16, 92)
-scale = Vector2(0.82, 0.82)
+position = Vector2(56, 152)
+scale = Vector2(0.68, 0.68)
 texture_normal = ExtResource("2_btn")
 action = "jump"
 
@@ -290,7 +294,8 @@ text = "NHẢY"
 
 [node name="BtnAttack" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
 modulate = Color(1, 0.5, 0.36, 0.95)
-position = Vector2(142, 74)
+position = Vector2(160, 48)
+scale = Vector2(0.8, 0.8)
 texture_normal = ExtResource("2_btn")
 action = "attack"
 

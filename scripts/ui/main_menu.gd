@@ -3,32 +3,49 @@ extends Control
 @export var upgradeable_weapons: Array[WeaponData] = []
 
 @onready var safe_margin: MarginContainer = $SafeMargin
-@onready var hero_preview: TextureRect = $SafeMargin/HBox/LeftCol/HeroPreview
-@onready var jade_preview: TextureRect = $SafeMargin/HBox/LeftCol/JadeRow/JadePreview
-@onready var status_label: Label = $SafeMargin/HBox/LeftCol/StatusLabel
-@onready var chapter_title: Label = $SafeMargin/HBox/RightCol/ChapterHeader/ChapterTitle
-@onready var level_grid: GridContainer = $SafeMargin/HBox/RightCol/LevelGrid
+@onready var top_hud_panel: PanelContainer = $SafeMargin/MainVBox/TopHudPanel
+@onready var brand_badge: PanelContainer = $SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge
+@onready var brand_icon: TextureRect = $SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge/HBox/BrandIcon
+@onready var game_title_lbl: Label = $SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge/HBox/GameTitle
+@onready var progress_badge: PanelContainer = $SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge
+@onready var stage_icon: TextureRect = $SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox/StageIcon
+@onready var progress_lbl: Label = $SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox/ProgressLabel
+@onready var top_stats_box: HBoxContainer = $SafeMargin/MainVBox/TopHudPanel/TopBar/Stats
 
-@onready var btn_upg_shield: Button = $SafeMargin/HBox/LeftCol/ShopBtns/BtnUpgShield
-@onready var weapon_shop_list: VBoxContainer = $SafeMargin/HBox/LeftCol/ShopBtns/WeaponShopScroll/WeaponShopList
-@onready var bottom_actions: HBoxContainer = $SafeMargin/HBox/RightCol/BottomActions
-@onready var btn_watch_intro: Button = $SafeMargin/HBox/RightCol/BottomActions/BtnWatchIntro
-@onready var btn_unlock_all: Button = $SafeMargin/HBox/RightCol/BottomActions/BtnUnlockAll
+@onready var hero_preview: TextureRect = $SafeMargin/MainVBox/HBox/LeftCol/HeroPreview
+@onready var jade_preview: TextureRect = $SafeMargin/MainVBox/HBox/LeftCol/JadeRow/JadePreview
+@onready var chapter_title: Label = $SafeMargin/MainVBox/HBox/RightCol/ChapterHeader/ChapterTitle
+@onready var level_grid: GridContainer = $SafeMargin/MainVBox/HBox/RightCol/LevelGrid
+
+@onready var btn_upg_shield: Button = $SafeMargin/MainVBox/HBox/LeftCol/ShopBtns/BtnUpgShield
+@onready var weapon_shop_list: VBoxContainer = $SafeMargin/MainVBox/HBox/LeftCol/ShopBtns/WeaponShopScroll/WeaponShopList
+@onready var bottom_actions: HBoxContainer = $SafeMargin/MainVBox/HBox/RightCol/BottomActions
+@onready var btn_watch_intro: Button = $SafeMargin/MainVBox/HBox/RightCol/BottomActions/BtnWatchIntro
+@onready var btn_unlock_all: Button = $SafeMargin/MainVBox/HBox/RightCol/BottomActions/BtnUnlockAll
 
 var selected_chapter: int = 1
 var _catalog: Array[WeaponData] = []
 var _btn_boss_rush: Button = null
+var _chapter_btns: Array[Button] = []
+var _coin_lbl: Label = null
+var _shield_lbl: Label = null
+var _jade_lbl: Label = null
+var _cranes_lbl: Label = null
 
 
 func _ready() -> void:
 	_apply_safe_area()
 	get_viewport().size_changed.connect(_apply_safe_area)
 
+	_apply_top_hud_theme()
+
+	_chapter_btns.clear()
 	for i in range(5):
-		var ch_btn := get_node_or_null("SafeMargin/HBox/RightCol/ChapterTabs/Ch%d" % (i + 1)) as Button
+		var ch_btn := get_node_or_null("SafeMargin/MainVBox/HBox/RightCol/ChapterTabs/Ch%d" % (i + 1)) as Button
 		if ch_btn:
 			var ch_num := i + 1
 			ch_btn.pressed.connect(func(): _select_chapter(ch_num))
+			_chapter_btns.append(ch_btn)
 
 	btn_upg_shield.pressed.connect(func():
 		GameManager.upgrade_shield()
@@ -67,15 +84,64 @@ func _apply_safe_area() -> void:
 	safe_margin.add_theme_constant_override("margin_bottom", maxi(20, win.y - safe.end.y))
 
 
+func _apply_top_hud_theme() -> void:
+	PaperTopHudStyle.style_top_bar_panel(top_hud_panel, 0.0, 0.0)
+	PaperTopHudStyle.style_cream_badge(brand_badge, 15.0, 7.0)
+	if brand_icon:
+		brand_icon.texture = PaperTopHudStyle.load_tex("icon_crest.png")
+	if game_title_lbl:
+		PaperTopHudStyle.style_label(game_title_lbl, 16, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+
+	PaperTopHudStyle.style_dark_pill(progress_badge, 14.0, 6.0)
+	if stage_icon:
+		stage_icon.texture = PaperTopHudStyle.load_tex("icon_stage.png")
+	if progress_lbl:
+		PaperTopHudStyle.style_label(progress_lbl, 13, PaperTopHudStyle.CREAM_TEXT)
+
+	if top_stats_box:
+		var specs := [
+			{"id": "coins", "icon": "icon_coin.png", "accent": Color(0.96, 0.78, 0.30, 1.0), "color": PaperTopHudStyle.GOLD_TEXT},
+			{"id": "shield", "icon": "icon_shield.png", "accent": Color(0.42, 0.86, 0.98, 1.0), "color": PaperTopHudStyle.SKY_TEXT},
+			{"id": "jade", "icon": "icon_jade.png", "accent": Color(0.32, 0.88, 0.62, 1.0), "color": PaperTopHudStyle.JADE_TEXT},
+			{"id": "cranes", "icon": "icon_crane.png", "accent": Color(0.98, 0.80, 0.38, 1.0), "color": PaperTopHudStyle.GOLD_TEXT}
+		]
+		for spec in specs:
+			var built := PaperTopHudStyle.build_stat_pill(spec["icon"], spec["accent"], spec["color"], null, 16)
+			top_stats_box.add_child(built["panel"] as PanelContainer)
+			var lbl := built["label"] as Label
+			match spec["id"]:
+				"coins": _coin_lbl = lbl
+				"shield": _shield_lbl = lbl
+				"jade": _jade_lbl = lbl
+				"cranes": _cranes_lbl = lbl
+
+	PaperTopHudStyle.style_label(chapter_title, 20, PaperTopHudStyle.GOLD_TEXT)
+
+
+func _refresh_chapter_tab_styles() -> void:
+	for i in range(_chapter_btns.size()):
+		var active := ((i + 1) == selected_chapter)
+		_chapter_btns[i].custom_minimum_size = Vector2(0, 42)
+		PaperTopHudStyle.style_button(_chapter_btns[i], "red" if active else "cream", 13)
+
+
 func _select_chapter(ch: int) -> void:
 	selected_chapter = ch
 	_refresh_ui()
 
 
 func _refresh_ui() -> void:
-	status_label.text = "XU: %d  |  KHIÊN Lv.%d  |  NGỌC: %d/5  |  HẠC: %d/150" % [
-		GameManager.coins, GameManager.shield_level, GameManager.jade_shards, GameManager.get_total_cranes_collected()
-	]
+	if _coin_lbl:
+		_coin_lbl.text = "%d" % GameManager.coins
+	if _shield_lbl:
+		_shield_lbl.text = "Lv.%d" % GameManager.shield_level
+	if _jade_lbl:
+		_jade_lbl.text = "%d/5" % GameManager.jade_shards
+	if _cranes_lbl:
+		_cranes_lbl.text = "%d/150" % GameManager.get_total_cranes_collected()
+	if progress_lbl:
+		progress_lbl.text = "Ch.%d · Mở %d/%d" % [selected_chapter, GameManager.unlocked_level, GameManager.MAX_LEVELS]
+	_refresh_chapter_tab_styles()
 
 	var outfit_tex := WeaponData.load_equipment_texture("kiri_outfit", GameManager.shield_level)
 	if outfit_tex:

@@ -32,123 +32,182 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="HBox" type="HBoxContainer" parent="SafeMargin"]
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
 layout_mode = 2
-theme_override_constants/separation = 32
+theme_override_constants/separation = 14
 
-[node name="LeftCol" type="VBoxContainer" parent="SafeMargin/HBox"]
+[node name="TopHudPanel" type="PanelContainer" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+mouse_filter = 2
+
+[node name="BrandBadge" type="PanelContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge"]
+layout_mode = 2
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="BrandIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge/HBox"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="GameTitle" type="Label" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "PAPER CITY · KIRI'S ADVENTURE"
+mouse_filter = 2
+
+[node name="ProgressBadge" type="PanelContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge"]
+layout_mode = 2
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="StageIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ProgressLabel" type="Label" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox"]
+layout_mode = 2
+text = "Ch.1 · Mở 50/50"
+mouse_filter = 2
+
+[node name="Spacer" type="Control" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Stats" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 16
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 28
+
+[node name="LeftCol" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox"]
 custom_minimum_size = Vector2(430, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="GameTitle" type="Label" parent="SafeMargin/HBox/LeftCol"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "PAPER CITY: KIRI'S ADVENTURE"
-
-[node name="StatusLabel" type="Label" parent="SafeMargin/HBox/LeftCol"]
-layout_mode = 2
-text = "XU: 0 | KHIÊN Lv.1 | NGỌC: 0/5"
-
-[node name="HeroPreview" type="TextureRect" parent="SafeMargin/HBox/LeftCol"]
+[node name="HeroPreview" type="TextureRect" parent="SafeMargin/MainVBox/HBox/LeftCol"]
 custom_minimum_size = Vector2(140, 140)
 layout_mode = 2
 texture = ExtResource("3_hero")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="JadeRow" type="HBoxContainer" parent="SafeMargin/HBox/LeftCol"]
+[node name="JadeRow" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/LeftCol"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="JadePreview" type="TextureRect" parent="SafeMargin/HBox/LeftCol/JadeRow"]
+[node name="JadePreview" type="TextureRect" parent="SafeMargin/MainVBox/HBox/LeftCol/JadeRow"]
 custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 texture = ExtResource("4_jade")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="JadeHint" type="Label" parent="SafeMargin/HBox/LeftCol/JadeRow"]
+[node name="JadeHint" type="Label" parent="SafeMargin/MainVBox/HBox/LeftCol/JadeRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Hạ Boss Khủng tại Màn 10, 20, 30, 40, 50 để thu đủ 5 Mảnh Ngọc Bội."
 autowrap_mode = 2
 
-[node name="ShopBtns" type="VBoxContainer" parent="SafeMargin/HBox/LeftCol"]
+[node name="ShopBtns" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox/LeftCol"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="BtnUpgShield" type="Button" parent="SafeMargin/HBox/LeftCol/ShopBtns"]
+[node name="BtnUpgShield" type="Button" parent="SafeMargin/MainVBox/HBox/LeftCol/ShopBtns"]
 layout_mode = 2
 text = "Nâng Khiên"
 
-[node name="WeaponShopScroll" type="ScrollContainer" parent="SafeMargin/HBox/LeftCol/ShopBtns"]
+[node name="WeaponShopScroll" type="ScrollContainer" parent="SafeMargin/MainVBox/HBox/LeftCol/ShopBtns"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="WeaponShopList" type="VBoxContainer" parent="SafeMargin/HBox/LeftCol/ShopBtns/WeaponShopScroll"]
+[node name="WeaponShopList" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox/LeftCol/ShopBtns/WeaponShopScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="RightCol" type="VBoxContainer" parent="SafeMargin/HBox"]
+[node name="RightCol" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="ChapterTabs" type="HBoxContainer" parent="SafeMargin/HBox/RightCol"]
+[node name="ChapterTabs" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Ch1" type="Button" parent="SafeMargin/HBox/RightCol/ChapterTabs"]
+[node name="Ch1" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ch.1 Công viên"
 
-[node name="Ch2" type="Button" parent="SafeMargin/HBox/RightCol/ChapterTabs"]
+[node name="Ch2" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ch.2 Phố cổ"
 
-[node name="Ch3" type="Button" parent="SafeMargin/HBox/RightCol/ChapterTabs"]
+[node name="Ch3" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ch.3 Cống ngầm"
 
-[node name="Ch4" type="Button" parent="SafeMargin/HBox/RightCol/ChapterTabs"]
+[node name="Ch4" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ch.4 Cầu vượt"
 
-[node name="Ch5" type="Button" parent="SafeMargin/HBox/RightCol/ChapterTabs"]
+[node name="Ch5" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ch.5 Tháp giấy"
 
-[node name="ChapterHeader" type="HBoxContainer" parent="SafeMargin/HBox/RightCol"]
+[node name="ChapterHeader" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
 layout_mode = 2
 
-[node name="ChapterTitle" type="Label" parent="SafeMargin/HBox/RightCol/ChapterHeader"]
+[node name="ChapterTitle" type="Label" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterHeader"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Chương 1 · Công viên Ngoại ô"
 
-[node name="LevelGrid" type="GridContainer" parent="SafeMargin/HBox/RightCol"]
+[node name="LevelGrid" type="GridContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 5
 
-[node name="BottomActions" type="HBoxContainer" parent="SafeMargin/HBox/RightCol"]
+[node name="BottomActions" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BtnWatchIntro" type="Button" parent="SafeMargin/HBox/RightCol/BottomActions"]
+[node name="BtnWatchIntro" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/BottomActions"]
 layout_mode = 2
 text = "Xem lại cốt truyện"
 
-[node name="BtnUnlockAll" type="Button" parent="SafeMargin/HBox/RightCol/BottomActions"]
+[node name="BtnUnlockAll" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/BottomActions"]
 layout_mode = 2
 text = "Mở khóa test 50 màn (+3.000 Xu)"
