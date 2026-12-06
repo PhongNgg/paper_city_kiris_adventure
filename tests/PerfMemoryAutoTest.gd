@@ -2,6 +2,8 @@ extends Node
 
 const SCENE_STORY_INTRO: String = "res://scenes/ui/story_intro.tscn"
 const SCENE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
+const SCENE_PAPER_FORGE: String = "res://scenes/ui/paper_forge_hub.tscn"
+const SCENE_WORLD_MAP: String = "res://scenes/ui/world_map_transition.tscn"
 const SCENE_GAMEPLAY: String = "res://scenes/levels/level_01_park.tscn"
 
 const LEAK_LOOPS: int = 5
@@ -64,9 +66,11 @@ func _run_all_tests() -> void:
 	_log("=== PERF & MEMORY AUTO-TEST (Paper City: Kiri's Adventure) ===")
 
 	# 0. Warmup + Baseline
-	_log("[Warmup] Nạp 1 vòng StoryIntro -> MainMenu -> Level01Park để ổn định cache...")
+	_log("[Warmup] Nạp 1 vòng StoryIntro -> MainMenu -> PaperForge -> WorldMap -> Level01Park để ổn định cache...")
 	await _load_into_host(SCENE_STORY_INTRO)
 	await _load_into_host(SCENE_MAIN_MENU)
+	await _load_into_host(SCENE_PAPER_FORGE)
+	await _load_into_host(SCENE_WORLD_MAP)
 	await _load_into_host(SCENE_GAMEPLAY)
 	await _clear_host()
 	await _wait_frames(6)
@@ -80,6 +84,8 @@ func _run_all_tests() -> void:
 	for loop_idx in range(LEAK_LOOPS):
 		await _load_into_host(SCENE_STORY_INTRO)
 		await _load_into_host(SCENE_MAIN_MENU)
+		await _load_into_host(SCENE_PAPER_FORGE)
+		await _load_into_host(SCENE_WORLD_MAP)
 		await _load_into_host(SCENE_GAMEPLAY)
 		await _clear_host()
 	await _wait_frames(8)
@@ -94,15 +100,15 @@ func _run_all_tests() -> void:
 		print_orphan_nodes()
 	_record_result("Test 1 (Leak & Orphans)", t1_ok, "orphan_delta=%d (yêu cầu 0) | ram_delta=%.2f MB (yêu cầu <= %.1f MB)" % [orphan_delta, ram_delta, MAX_RAM_DELTA_MB])
 
-	# Test 2: MainMenu / Level Screen (90 frames + đổi chương liên tục)
-	_log("\n[Test 2] Đo FPS & Draw Calls trên MainMenu (%d frames)..." % SAMPLE_FRAMES)
-	var menu := await _load_into_host(SCENE_MAIN_MENU)
+	# Test 2: Paper Forge Hub (90 frames + chuyển 3 Tab liên tục)
+	_log("\n[Test 2] Đo FPS & Draw Calls trên PaperForgeHub (%d frames)..." % SAMPLE_FRAMES)
+	var forge := await _load_into_host(SCENE_PAPER_FORGE)
 	var m2 := await _sample_scene_perf(SAMPLE_FRAMES, func(frame_i: int):
-		if menu and menu.has_method("_select_chapter") and frame_i % 15 == 0:
-			menu._select_chapter(((frame_i / 15) % 5) + 1)
+		if forge and forge.has_method("select_tab") and frame_i % 15 == 0:
+			forge.select_tab((frame_i / 15) % 3)
 	)
 	var t2_ok: bool = (m2["avg_fps"] >= MIN_AVG_FPS) and (m2["max_draw_calls"] <= MAX_DRAW_CALLS)
-	_record_result("Test 2 (MainMenu)", t2_ok, "avg_fps=%.1f (>= %.0f) | max_draw_calls=%d (<= %d)" % [m2["avg_fps"], MIN_AVG_FPS, m2["max_draw_calls"], MAX_DRAW_CALLS])
+	_record_result("Test 2 (PaperForgeHub)", t2_ok, "avg_fps=%.1f (>= %.0f) | max_draw_calls=%d (<= %d)" % [m2["avg_fps"], MIN_AVG_FPS, m2["max_draw_calls"], MAX_DRAW_CALLS])
 
 	# Test 3: Gameplay (Level01Park, 90 frames)
 	_log("\n[Test 3] Đo FPS & Draw Calls trên Gameplay Level01Park (%d frames)..." % SAMPLE_FRAMES)

@@ -130,7 +130,9 @@ func _ready() -> void:
 	_apply_chapter_environment(ch_idx)
 	AudioManager.set_chapter_mood(ch_idx)
 	LevelLayoutBuilder.build_level(self, lvl, ch_idx)
-	var pet_crane := _spawn_pet_crane()
+	var pet_crane: Node3D = null
+	if GameManager.pet_crane_level >= 1:
+		pet_crane = _spawn_pet_crane()
 	if not GameManager.boss_rush_mode:
 		AudioManager.play_stage_bgm()
 
@@ -153,9 +155,20 @@ func _ready() -> void:
 		)
 		return
 
-	# Hạc Giấy đồng hành dẫn chuyện & hướng dẫn cách đánh Boss ngay đầu màn (1 lần/màn)
+	# Hạc Giấy (nếu đã mở) hoặc Ông Cụ Vá Sách dẫn chuyện & mẹo đầu màn
 	if pet_crane and pet_crane.has_method("deliver_level_start_guide"):
 		pet_crane.deliver_level_start_guide(lvl, ch_idx)
+	elif not GameManager.boss_rush_mode:
+		var guide_msg := "Màn %d/50 — Hãy gom Xu mang về Lò Rèn Giấy và thu thập 3 Hạc Giấy Vàng trong màn để hồi đầy máu!" % lvl
+		if GameManager.is_chase_level(lvl):
+			guide_msg = "Màn Rượt Đuổi %d/50! Sóng Giấy Cuốn đang ập tới sau lưng — chạy hết tốc lực và dùng lò xo!" % lvl
+		elif lvl % 10 == 0:
+			guide_msg = "Trận Boss Khủng Chương %d! Hạ gục Boss để đoạt Mảnh Ngọc Bội và lưu toàn bộ Xu về Lò Rèn!" % (ch_idx + 1)
+		GameManager.story_message_requested.emit(
+			"Ông Cụ Vá Sách · %s" % GameManager.CHAPTER_NAMES[ch_idx],
+			guide_msg,
+			"res://assets/textures/npcs/bookbinder/talk_quest_0.png"
+		)
 
 
 func _spawn_pet_crane() -> Node3D:

@@ -12,19 +12,17 @@ signal story_message_requested(speaker: String, text: String, portrait_path: Str
 signal level_victory(reward_coins: int, dropped_jade: bool, next_level_path: String)
 signal cranes_changed(level_cranes_found: int, total_cranes: int)
 signal charms_changed()
+signal challenges_changed()
 signal powerup_changed(active_label: String)
 signal boss_rush_updated(stage_index: int, total_stages: int, elapsed_sec: float)
 
 const SAVE_PATH: String = "user://save_data.json"
 const MAX_WEAPONS: int = 2
-const MAX_CHARMS: int = 1
+const MAX_CHARMS: int = 2
 const MAX_LEVELS: int = 50
 const MAX_HEARTS: int = 3
 const MAX_UPGRADE_LEVEL: int = 5
 const MAX_PET_LEVEL: int = 3
-# Đổi thành false sau khi test xong để khóa lại tiến trình màn chơi và trang bị
-const DEBUG_UNLOCK_ALL_LEVELS: bool = true
-const DEBUG_UNLOCK_ALL_GEAR: bool = true
 const SHIELD_UPGRADE_COSTS: Array[int] = [0, 250, 600, 1100, 1700]
 const PET_UPGRADE_COSTS: Array[int] = [0, 450, 950]
 const WEAPON_UNLOCK_COSTS: Dictionary = {
@@ -43,7 +41,61 @@ const ALL_WEAPON_PATHS: Array[String] = [
 ]
 
 const CHARM_CATALOG: Array[Dictionary] = [
-	{"id": "iron_shield", "name": "Phù Hiệu Khiên", "cost": 700, "desc": "Giảm 25% thời gian hồi giáp & tự hồi Khiên"}
+	{
+		"id": "wind_foot",
+		"name": "Bước Chân Gió",
+		"cost": 400,
+		"icon": "res://assets/textures/items_charms/charms/charm_wind_foot.png",
+		"desc": "+12% tốc độ chạy trên mọi địa hình"
+	},
+	{
+		"id": "spring_pogo",
+		"name": "Bật Nảy Dẻo",
+		"cost": 500,
+		"icon": "res://assets/textures/items_charms/charms/charm_spring_pogo.png",
+		"desc": "+20% lực bật Pogo & sát thương dậm đầu"
+	},
+	{
+		"id": "coin_magnet",
+		"name": "Hút Xu Nhẹ",
+		"cost": 600,
+		"icon": "res://assets/textures/items_charms/charms/charm_coin_magnet.png",
+		"desc": "Tự hút Xu bán kính 3.6m khi Kiri di chuyển"
+	},
+	{
+		"id": "iron_shield",
+		"name": "Khiên Cứng",
+		"cost": 700,
+		"icon": "res://assets/textures/items_charms/charms/charm_iron_shield.png",
+		"desc": "Tự hồi Khiên & giảm 25% thời gian hồi giáp"
+	},
+	{
+		"id": "hawk_eye",
+		"name": "Mắt Diều Hâu",
+		"cost": 900,
+		"icon": "res://assets/textures/items_charms/charms/charm_hawk_eye.png",
+		"desc": "+15% sát thương Phi Tiêu, Cung Tên & Bom Giấy"
+	},
+	{
+		"id": "paper_revival",
+		"name": "Hồi Sinh Giấy",
+		"cost": 1500,
+		"icon": "res://assets/textures/items_charms/charms/charm_paper_revival.png",
+		"desc": "Tự cứu 1 lần/màn khi HP về 0 (hồi 65% HP, không mất Tim)"
+	}
+]
+
+const CHALLENGE_CATALOG: Array[Dictionary] = [
+	{"id": "first_forge", "title": "Người Học Việc Lò Rèn", "desc": "Mua hoặc nâng cấp trang bị lần đầu tại Lò Rèn", "reward": 120, "target": 1, "stat": "forge"},
+	{"id": "ch1_clear", "title": "Hộ Vệ Công Viên", "desc": "Hoàn thành Chương 1 (Màn 10)", "reward": 250, "target": 10, "stat": "level"},
+	{"id": "cranes_10", "title": "Người Gấp Hạc Tỉ Mỉ", "desc": "Thu thập đủ 10 Hạc Giấy Vàng qua các màn", "reward": 200, "target": 10, "stat": "cranes"},
+	{"id": "no_death_3", "title": "Bước Chân Không Vết Xước", "desc": "Hoàn thành 3 màn mà không mất Tim nào", "reward": 300, "target": 3, "stat": "no_death"},
+	{"id": "ch2_clear", "title": "Người Gác Phố Cổ", "desc": "Hoàn thành Chương 2 (Màn 20)", "reward": 350, "target": 20, "stat": "level"},
+	{"id": "arsenal_3", "title": "Kho Vũ Khí Giấy", "desc": "Sở hữu ít nhất 3 loại vũ khí khác nhau", "reward": 250, "target": 3, "stat": "weapons"},
+	{"id": "cranes_30", "title": "Đàn Hạc Của Ông Cụ", "desc": "Thu thập đủ 30 Hạc Giấy Vàng qua các màn", "reward": 400, "target": 30, "stat": "cranes"},
+	{"id": "ch3_clear", "title": "Vượt Đầm Lầy Mực", "desc": "Hoàn thành Chương 3 (Màn 30)", "reward": 450, "target": 30, "stat": "level"},
+	{"id": "ch4_clear", "title": "Ánh Đèn Cầu Vượt", "desc": "Hoàn thành Chương 4 (Màn 40)", "reward": 550, "target": 40, "stat": "level"},
+	{"id": "ch5_clear", "title": "Ánh Sáng Thành Phố Giấy", "desc": "Đánh bại Kiến Trúc Sư Gấp Giấy (Màn 50)", "reward": 800, "target": 50, "stat": "level"}
 ]
 
 const CHAPTER_NAMES: Array[String] = [
@@ -57,10 +109,13 @@ const CHAPTER_NAMES: Array[String] = [
 var coins: int = 0:
 	set(value):
 		coins = max(0, value)
-		coins_changed.emit(coins)
+		coins_changed.emit(get_display_coins())
 
+var run_coins: int = 0
+var in_level_run: bool = false
 var current_level: int = 1
 var unlocked_level: int = 1
+var highest_completed_level: int = 0
 var has_seen_intro: bool = false
 var jade_shards: int = 0:
 	set(value):
@@ -91,16 +146,25 @@ var weapon_levels: Dictionary = {
 	"bomb": 1
 }
 
-var unlocked_weapons: Array[String] = []
-var equipped_weapons: Array[String] = []
+var unlocked_weapons: Array[String] = ["sword"]
+var equipped_weapons: Array[String] = ["sword"]
 
-# --- Mở rộng v1.1: Phù Hiệu Giấy, Pet Hạc Giấy, 3 Hạc Ẩn/Màn, Vật phẩm tạm thời & Boss Rush ---
 var unlocked_charms: Array[String] = []
 var equipped_charms: Array[String] = []
-var pet_crane_level: int = 1 # Hạc Giấy đồng hành dẫn đường & dẫn chuyện mặc định từ đầu game
+var pet_crane_level: int = 0 # 0 = chưa mở; tự mở Lv.1 từ Màn 11 hoặc mua sớm tại Lò Rèn
 var level_cranes_best: Dictionary = {} # key: str(level_num) -> int(0..3)
+var level_best_coins: Dictionary = {} # key: str(level_num) -> int (chống cày Xu lại màn cũ)
+var claimed_challenges: Array[String] = []
+var forge_actions_count: int = 0
+var no_death_clears: int = 0
 var current_level_cranes: int = 0
 var revive_charm_used_this_level: bool = false
+var _died_in_current_run: bool = false
+
+# Dữ liệu chuyển cảnh bản đồ 5 chương sau khi qua màn
+var pending_map_from_level: int = 1
+var pending_map_to_level: int = 1
+var last_victory_committed_coins: int = 0
 
 # Vật phẩm tạm thời đang kích hoạt trong màn
 var powerup_plane_timer: float = 0.0
@@ -123,30 +187,30 @@ var _ammo_regen_timers: Dictionary = {}
 
 func _ready() -> void:
 	load_progress()
-	if DEBUG_UNLOCK_ALL_LEVELS:
-		unlocked_level = MAX_LEVELS
-	if DEBUG_UNLOCK_ALL_GEAR:
-		_apply_debug_unlock_all_gear()
+	_ensure_starter_sword()
+	load_equipped_weapons_for_level(load_all_weapons())
 	shield_charges = get_max_shield_charges()
 	player_hp = get_max_player_hp()
 	player_hearts = MAX_HEARTS
 
 
-func _apply_debug_unlock_all_gear() -> void:
-	shield_level = MAX_UPGRADE_LEVEL
-	unlocked_weapons = ["sword", "staff", "shuriken", "bow", "bomb"]
-	for wid in unlocked_weapons:
-		weapon_levels[wid] = MAX_UPGRADE_LEVEL
+func _ensure_starter_sword() -> void:
+	if not ("sword" in unlocked_weapons):
+		unlocked_weapons.insert(0, "sword")
 	if equipped_weapons.is_empty():
-		equipped_weapons = ["sword", "staff"]
-	for c in CHARM_CATALOG:
-		var cid: String = str(c["id"])
-		if not (cid in unlocked_charms):
-			unlocked_charms.append(cid)
-	if equipped_charms.is_empty():
-		equipped_charms = ["iron_shield"]
-	pet_crane_level = 1
-	coins = maxi(coins, 9999)
+		equipped_weapons.append("sword")
+
+
+func has_save_data() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func has_beaten_game() -> bool:
+	return highest_completed_level >= MAX_LEVELS or jade_shards >= 5
+
+
+func get_display_coins() -> int:
+	return coins + run_coins if in_level_run else coins
 
 
 func get_max_player_hp() -> int:
@@ -168,10 +232,32 @@ func reset_level_run_state() -> void:
 	_emit_powerup_status()
 
 
+func begin_level_run() -> void:
+	in_level_run = true
+	run_coins = 0
+	_died_in_current_run = false
+	coins_changed.emit(get_display_coins())
+
+
+func discard_run_coins(exit_run: bool = false) -> void:
+	run_coins = 0
+	if exit_run:
+		in_level_run = false
+	coins_changed.emit(get_display_coins())
+
+
+func record_player_heart_loss() -> void:
+	_died_in_current_run = true
+
+
+func get_chapter_for_level(lvl: int) -> int:
+	return clampi(((lvl - 1) / 10) + 1, 1, 5)
+
+
 func get_current_chapter() -> int:
 	if boss_rush_mode:
 		return clampi(boss_rush_stage + 1, 1, 5)
-	return clampi(((current_level - 1) / 10) + 1, 1, 5)
+	return get_chapter_for_level(current_level)
 
 
 func is_chase_level(level_num: int = -1) -> bool:
@@ -181,17 +267,62 @@ func is_chase_level(level_num: int = -1) -> bool:
 	return (lvl % 10 == 5)
 
 
+func start_new_game() -> void:
+	boss_rush_mode = false
+	boss_rush_stage = 0
+	boss_rush_elapsed = 0.0
+	in_level_run = false
+	run_coins = 0
+	coins = 0
+	current_level = 1
+	unlocked_level = 1
+	highest_completed_level = 0
+	has_seen_intro = false
+	jade_shards = 0
+	shield_level = 1
+	weapon_levels = {
+		"sword": 1,
+		"staff": 1,
+		"shuriken": 1,
+		"bow": 1,
+		"bomb": 1
+	}
+	unlocked_weapons = ["sword"]
+	equipped_weapons = ["sword"]
+	unlocked_charms = []
+	equipped_charms = []
+	pet_crane_level = 0
+	level_cranes_best.clear()
+	level_best_coins.clear()
+	claimed_challenges.clear()
+	forge_actions_count = 0
+	no_death_clears = 0
+	best_boss_rush_time = 0.0
+	pending_map_from_level = 1
+	pending_map_to_level = 1
+	last_victory_committed_coins = 0
+	player_hearts = MAX_HEARTS
+	reset_player_vitals()
+	reset_level_run_state()
+	load_equipped_weapons_for_level(load_all_weapons())
+	upgrades_changed.emit()
+	charms_changed.emit()
+	challenges_changed.emit()
+	save_progress()
+
+
 func start_level(level_num: int, skip_intro: bool = false) -> void:
 	AudioManager.play_stage_bgm()
 	boss_rush_mode = false
 	boss_rush_stage = 0
 	boss_rush_elapsed = 0.0
-	current_level = clampi(level_num, 1, MAX_LEVELS)
+	current_level = clampi(level_num, 1, unlocked_level)
 	if current_level >= 11 and pet_crane_level <= 0:
 		pet_crane_level = 1
 	player_hearts = MAX_HEARTS
 	reset_player_vitals()
 	reset_level_run_state()
+	begin_level_run()
 	if current_level == 1 and not has_seen_intro and not skip_intro:
 		load_level_async("res://scenes/ui/story_intro.tscn")
 		return
@@ -207,19 +338,23 @@ func start_boss_rush() -> void:
 	player_hearts = MAX_HEARTS
 	reset_player_vitals()
 	reset_level_run_state()
+	begin_level_run()
 	load_level_async("res://scenes/levels/level_01_park.tscn")
 
 
-func unlock_all_levels_for_test() -> void:
-	unlocked_level = MAX_LEVELS
-	_apply_debug_unlock_all_gear()
-	reset_player_vitals()
-	upgrades_changed.emit()
-	charms_changed.emit()
-	save_progress()
+func go_to_paper_forge() -> void:
+	discard_run_coins(true)
+	boss_rush_mode = false
+	AudioManager.play_stage_bgm()
+	load_level_async("res://scenes/ui/paper_forge_hub.tscn")
 
 
-# --- Hệ thống Phù Hiệu Giấy (Origami Charms) ---
+func go_to_world_map_transition() -> void:
+	AudioManager.play_stage_bgm()
+	load_level_async("res://scenes/ui/world_map_transition.tscn")
+
+
+# --- Hệ thống Phù Hiệu Giấy (Origami Charms · tối đa 2 ô) ---
 func is_charm_unlocked(charm_id: String) -> bool:
 	return charm_id in unlocked_charms
 
@@ -248,8 +383,10 @@ func buy_charm(charm_id: String) -> bool:
 	unlocked_charms.append(charm_id)
 	if equipped_charms.size() < MAX_CHARMS:
 		equipped_charms.append(charm_id)
+	forge_actions_count += 1
 	charms_changed.emit()
 	upgrades_changed.emit()
+	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -263,13 +400,13 @@ func toggle_equip_charm(charm_id: String) -> void:
 		if equipped_charms.size() < MAX_CHARMS:
 			equipped_charms.append(charm_id)
 		else:
-			equipped_charms = [charm_id]
+			equipped_charms = [equipped_charms[1], charm_id]
 	charms_changed.emit()
 	upgrades_changed.emit()
 	save_progress()
 
 
-# --- Hệ thống Thú Cưng Hạc Giấy ---
+# --- Hệ thống Thú Cưng Hạc Giấy (0 = chưa mở; 1..3) ---
 func get_pet_upgrade_cost() -> int:
 	if pet_crane_level >= MAX_PET_LEVEL:
 		return -1
@@ -284,20 +421,81 @@ func upgrade_pet_crane() -> bool:
 		return false
 	coins -= cost
 	pet_crane_level = clampi(pet_crane_level + 1, 1, MAX_PET_LEVEL)
+	forge_actions_count += 1
 	upgrades_changed.emit()
+	challenges_changed.emit()
 	save_progress()
 	return true
+
+
+# --- Hệ thống Thử Thách Ông Cụ Vá Sách ---
+func is_challenge_claimed(ch_id: String) -> bool:
+	return ch_id in claimed_challenges
+
+
+func get_challenge_progress(ch_id: String) -> Dictionary:
+	var info: Dictionary = {}
+	for entry in CHALLENGE_CATALOG:
+		if str(entry["id"]) == ch_id:
+			info = entry
+			break
+	if info.is_empty():
+		return {"current": 0, "target": 1, "completed": false, "claimed": false}
+	var target: int = int(info["target"])
+	var current: int = 0
+	match str(info["stat"]):
+		"forge":
+			current = forge_actions_count
+		"level":
+			current = highest_completed_level
+		"cranes":
+			current = get_total_cranes_collected()
+		"no_death":
+			current = no_death_clears
+		"weapons":
+			current = unlocked_weapons.size()
+	return {
+		"current": mini(current, target),
+		"target": target,
+		"completed": current >= target,
+		"claimed": is_challenge_claimed(ch_id)
+	}
+
+
+func get_claimable_challenge_count() -> int:
+	var n := 0
+	for entry in CHALLENGE_CATALOG:
+		var cid := str(entry["id"])
+		var p := get_challenge_progress(cid)
+		if bool(p["completed"]) and not bool(p["claimed"]):
+			n += 1
+	return n
+
+
+func claim_challenge(ch_id: String) -> int:
+	if is_challenge_claimed(ch_id):
+		return 0
+	var p := get_challenge_progress(ch_id)
+	if not bool(p["completed"]):
+		return 0
+	var reward: int = 0
+	for entry in CHALLENGE_CATALOG:
+		if str(entry["id"]) == ch_id:
+			reward = int(entry["reward"])
+			break
+	if reward <= 0:
+		return 0
+	claimed_challenges.append(ch_id)
+	coins += reward
+	challenges_changed.emit()
+	save_progress()
+	return reward
 
 
 # --- Hệ thống 3 Hạc Giấy ẩn mỗi màn (đủ 3 Hạc hồi đầy máu ngay tức thì) ---
 func collect_level_crane() -> void:
 	current_level_cranes = clampi(current_level_cranes + 1, 0, 3)
 	add_coin(25)
-	var key := str(current_level)
-	var prev_best := int(level_cranes_best.get(key, 0))
-	if current_level_cranes > prev_best:
-		level_cranes_best[key] = current_level_cranes
-		save_progress()
 	cranes_changed.emit(current_level_cranes, get_total_cranes_collected())
 	if current_level_cranes >= 3:
 		var max_hp := get_max_player_hp()
@@ -353,6 +551,8 @@ func get_coin_magnet_radius() -> float:
 	if powerup_magnet_timer > 0.0:
 		return 12.0
 	var r := 0.0
+	if is_charm_equipped("coin_magnet"):
+		r = maxf(r, 3.6)
 	if jade_shards >= 2:
 		r = maxf(r, 3.2)
 	return r
@@ -404,7 +604,9 @@ func upgrade_shield() -> bool:
 	shield_level += 1
 	shield_charges = get_max_shield_charges()
 	player_hp = get_max_player_hp()
+	forge_actions_count += 1
 	upgrades_changed.emit()
+	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -447,7 +649,10 @@ func buy_weapon(weapon_res: WeaponData, unlock_cost: int = -1) -> bool:
 	unlocked_weapons.append(wid)
 	if equipped_weapons.size() < MAX_WEAPONS and not is_weapon_equipped(wid):
 		equipped_weapons.append(wid)
+	forge_actions_count += 1
+	load_equipped_weapons_for_level(load_all_weapons())
 	upgrades_changed.emit()
+	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -463,6 +668,30 @@ func unlock_free_weapon(weapon_res: WeaponData) -> void:
 			equipped_weapons.append(wid)
 		else:
 			equipped_weapons[0] = wid
+	load_equipped_weapons_for_level(load_all_weapons())
+	upgrades_changed.emit()
+	save_progress()
+
+
+func equip_weapon_to_slot(weapon_id: String, slot_index: int) -> void:
+	if not is_weapon_unlocked(weapon_id) or (slot_index != 0 and slot_index != 1):
+		return
+	_ensure_starter_sword()
+	if slot_index < equipped_weapons.size() and equipped_weapons[slot_index] == weapon_id:
+		return
+	if equipped_weapons.size() == 1:
+		if slot_index == 0:
+			equipped_weapons[0] = weapon_id
+		elif equipped_weapons[0] != weapon_id:
+			equipped_weapons.append(weapon_id)
+	else:
+		var other := 1 - slot_index
+		if equipped_weapons[other] == weapon_id:
+			var prev := equipped_weapons[slot_index]
+			equipped_weapons[slot_index] = weapon_id
+			equipped_weapons[other] = prev
+		else:
+			equipped_weapons[slot_index] = weapon_id
 	load_equipped_weapons_for_level(load_all_weapons())
 	upgrades_changed.emit()
 	save_progress()
@@ -518,14 +747,19 @@ func upgrade_weapon(weapon_res: WeaponData) -> bool:
 	for w in weapons:
 		if w.weapon_id == weapon_res.weapon_id and w.max_ammo > 0:
 			w.current_ammo = w.get_max_ammo(cur_lvl + 1)
+	forge_actions_count += 1
 	weapons_changed.emit(weapons, active_weapon_index)
 	upgrades_changed.emit()
+	challenges_changed.emit()
 	save_progress()
 	return true
 
 
 func get_stomp_damage() -> int:
-	return 18 + jade_shards * 4
+	var base := 18 + jade_shards * 4
+	if is_charm_equipped("spring_pogo"):
+		base = int(round(float(base) * 1.20))
+	return base
 
 
 func get_active_weapon() -> WeaponData:
@@ -536,7 +770,13 @@ func get_active_weapon() -> WeaponData:
 
 
 func add_coin(amount: int = 1) -> void:
-	coins += amount
+	if amount <= 0:
+		return
+	if in_level_run:
+		run_coins += amount
+		coins_changed.emit(get_display_coins())
+	else:
+		coins += amount
 
 
 func pickup_weapon(new_weapon: WeaponData) -> WeaponData:
@@ -589,40 +829,72 @@ func on_boss_defeated(reward_coins: int, is_major_boss: bool, next_level_path: S
 	if boss_rush_mode:
 		boss_rush_stage += 1
 		if boss_rush_stage < 5:
-			# Hồi 50% máu giữa các Boss trong Boss Rush và gọi Boss tiếp theo
 			player_hp = mini(get_max_player_hp(), player_hp + int(get_max_player_hp() * 0.5))
 			shield_charges = mini(get_max_shield_charges(), shield_charges + 1)
 			add_coin(100)
 			boss_rush_updated.emit(boss_rush_stage, 5, boss_rush_elapsed)
 			return
-		# Thắng toàn bộ 5 Boss Rush!
 		boss_rush_mode = false
 		if best_boss_rush_time <= 0.0 or boss_rush_elapsed < best_boss_rush_time:
 			best_boss_rush_time = boss_rush_elapsed
-		add_coin(500)
+		var rush_committed := run_coins + 500
+		coins += rush_committed
+		last_victory_committed_coins = rush_committed
+		run_coins = 0
+		in_level_run = false
+		coins_changed.emit(get_display_coins())
 		save_progress()
-		level_victory.emit(500, false, next_level_path)
+		level_victory.emit(rush_committed, false, "boss_rush")
 		return
 
-	add_coin(reward_coins)
+	# Chỉ lưu Xu khi vượt màn thành công + giữ kỷ lục cao nhất của màn để tránh cày lặp lại Màn 50
+	var gross := run_coins + maxi(0, reward_coins)
+	if pet_crane_level >= 3:
+		gross = int(round(float(gross) * 1.10))
+	var key := str(current_level)
+	var prev_best := int(level_best_coins.get(key, 0))
+	var net_gain := maxi(0, gross - prev_best)
+	if gross > prev_best:
+		level_best_coins[key] = gross
+
+	coins += net_gain
+	last_victory_committed_coins = net_gain
+	run_coins = 0
+	in_level_run = false
+	coins_changed.emit(get_display_coins())
+
+	var prev_cranes := int(level_cranes_best.get(key, 0))
+	if current_level_cranes > prev_cranes:
+		level_cranes_best[key] = current_level_cranes
+	cranes_changed.emit(current_level_cranes, get_total_cranes_collected())
+
 	var dropped_jade := false
 	if is_major_boss and jade_shards < 5:
 		var chapter := get_current_chapter()
 		if jade_shards < chapter:
 			jade_shards = chapter
 			dropped_jade = true
-	if current_level >= unlocked_level and unlocked_level < MAX_LEVELS:
-		unlocked_level = current_level + 1
+
+	if not _died_in_current_run and current_level > highest_completed_level:
+		no_death_clears += 1
+
+	highest_completed_level = maxi(highest_completed_level, current_level)
+	unlocked_level = clampi(highest_completed_level + 1, 1, MAX_LEVELS)
 	if unlocked_level >= 11 and pet_crane_level <= 0:
 		pet_crane_level = 1
+
+	pending_map_from_level = current_level
+	pending_map_to_level = unlocked_level
+	challenges_changed.emit()
 	save_progress()
-	level_victory.emit(reward_coins, dropped_jade, next_level_path)
+	level_victory.emit(net_gain, dropped_jade, next_level_path)
 
 
 func save_progress() -> void:
 	var data := {
 		"coins": coins,
 		"unlocked_level": unlocked_level,
+		"highest_completed_level": highest_completed_level,
 		"has_seen_intro": has_seen_intro,
 		"jade_shards": jade_shards,
 		"shield_level": shield_level,
@@ -633,6 +905,10 @@ func save_progress() -> void:
 		"equipped_charms": equipped_charms,
 		"pet_crane_level": pet_crane_level,
 		"level_cranes_best": level_cranes_best,
+		"level_best_coins": level_best_coins,
+		"claimed_challenges": claimed_challenges,
+		"forge_actions_count": forge_actions_count,
+		"no_death_clears": no_death_clears,
 		"best_boss_rush_time": best_boss_rush_time
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -650,12 +926,18 @@ func load_progress() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	coins = int(parsed.get("coins", 0))
-	unlocked_level = MAX_LEVELS if DEBUG_UNLOCK_ALL_LEVELS else clampi(int(parsed.get("unlocked_level", 1)), 1, MAX_LEVELS)
+	unlocked_level = clampi(int(parsed.get("unlocked_level", 1)), 1, MAX_LEVELS)
+	highest_completed_level = clampi(int(parsed.get("highest_completed_level", maxi(0, unlocked_level - 1))), 0, MAX_LEVELS)
+	current_level = unlocked_level
 	has_seen_intro = bool(parsed.get("has_seen_intro", false))
 	jade_shards = clampi(int(parsed.get("jade_shards", 0)), 0, 5)
 	shield_level = clampi(int(parsed.get("shield_level", 1)), 1, MAX_UPGRADE_LEVEL)
-	pet_crane_level = maxi(1, clampi(int(parsed.get("pet_crane_level", 1)), 1, MAX_PET_LEVEL))
+	pet_crane_level = clampi(int(parsed.get("pet_crane_level", 0)), 0, MAX_PET_LEVEL)
+	if unlocked_level >= 11 and pet_crane_level <= 0:
+		pet_crane_level = 1
 	best_boss_rush_time = maxf(0.0, float(parsed.get("best_boss_rush_time", 0.0)))
+	forge_actions_count = maxi(0, int(parsed.get("forge_actions_count", 0)))
+	no_death_clears = maxi(0, int(parsed.get("no_death_clears", 0)))
 
 	var saved_wpn = parsed.get("weapon_levels", {})
 	if typeof(saved_wpn) == TYPE_DICTIONARY:
@@ -677,8 +959,7 @@ func load_progress() -> void:
 			var s := str(id_val)
 			if s in unlocked_weapons and not (s in equipped_weapons) and equipped_weapons.size() < MAX_WEAPONS:
 				equipped_weapons.append(s)
-	if equipped_weapons.is_empty() and not unlocked_weapons.is_empty():
-		equipped_weapons.append(unlocked_weapons[0])
+	_ensure_starter_sword()
 
 	unlocked_charms.clear()
 	var saved_charms = parsed.get("unlocked_charms", [])
@@ -702,6 +983,20 @@ func load_progress() -> void:
 		for k in saved_cranes.keys():
 			level_cranes_best[str(k)] = clampi(int(saved_cranes[k]), 0, 3)
 
+	level_best_coins.clear()
+	var saved_best_coins = parsed.get("level_best_coins", {})
+	if typeof(saved_best_coins) == TYPE_DICTIONARY:
+		for k in saved_best_coins.keys():
+			level_best_coins[str(k)] = maxi(0, int(saved_best_coins[k]))
+
+	claimed_challenges.clear()
+	var saved_claims = parsed.get("claimed_challenges", [])
+	if typeof(saved_claims) == TYPE_ARRAY:
+		for cid in saved_claims:
+			var s := str(cid)
+			if not s.is_empty() and not (s in claimed_challenges):
+				claimed_challenges.append(s)
+
 
 func load_level_async(scene_path: String) -> void:
 	if _is_loading or scene_path.is_empty():
@@ -713,7 +1008,6 @@ func load_level_async(scene_path: String) -> void:
 
 
 func _process(delta: float) -> void:
-	# Đếm thời gian Power-ups tạm thời
 	var p_changed := false
 	if powerup_plane_timer > 0.0:
 		var prev_i := int(ceilf(powerup_plane_timer))

@@ -194,10 +194,11 @@ func _handle_movement(delta: float) -> void:
 
 	var input_x := Input.get_axis("move_left", "move_right")
 	var jade_speed_mult := 1.1 if GameManager.jade_shards >= 1 else 1.0
+	var charm_speed_mult := 1.12 if GameManager.is_charm_equipped("wind_foot") else 1.0
 	var mud_mult := 1.0
 	if mud_zones_count > 0:
 		mud_mult = 0.65 if GameManager.jade_shards >= 1 else 0.5
-	var target_vx := input_x * move_speed * jade_speed_mult * mud_mult
+	var target_vx := input_x * move_speed * jade_speed_mult * charm_speed_mult * mud_mult
 
 	var accel := ground_accel if is_on_floor() else air_accel
 	if absf(input_x) < 0.05 and is_on_floor():
@@ -310,6 +311,8 @@ func _perform_attack(is_charged: bool = false) -> void:
 		return
 	attack_cooldown_timer = w.cooldown * (1.25 if is_charged else 1.0)
 	var dmg := w.get_damage(GameManager.get_weapon_level(w.weapon_id))
+	if GameManager.is_charm_equipped("hawk_eye") and (w.kind == WeaponData.WeaponKind.RANGED_SHURIKEN or w.kind == WeaponData.WeaponKind.RANGED_BOW or w.kind == WeaponData.WeaponKind.THROW_BOMB):
+		dmg = int(round(float(dmg) * 1.15))
 	if is_charged:
 		dmg = int(round(float(dmg) * 1.45))
 
@@ -421,7 +424,8 @@ func _try_air_pogo_strike(w: WeaponData, dmg: int) -> bool:
 			pogo_hit = true
 
 	if pogo_hit:
-		velocity.y = maxf(velocity.y, jump_velocity * 0.86)
+		var pogo_mult := 0.86 * (1.20 if GameManager.is_charm_equipped("spring_pogo") else 1.0)
+		velocity.y = maxf(velocity.y, minf(jump_velocity * 1.04, jump_velocity * pogo_mult))
 		jumps_remaining = 1
 		if kiri_rig:
 			kiri_rig.trigger_jump(false)
@@ -493,6 +497,16 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 		velocity.y = 5.5
 
 	if GameManager.player_hp <= 0:
+		if GameManager.is_charm_equipped("paper_revival") and not GameManager.revive_charm_used_this_level:
+			GameManager.revive_charm_used_this_level = true
+			GameManager.player_hp = maxi(1, int(round(float(GameManager.get_max_player_hp()) * 0.65)))
+			invulnerable_timer = 2.2
+			AudioManager.play_sfx("heal", 1.2, 0.03)
+			if get_tree() and get_tree().current_scene:
+				PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.34, 1.0), 22)
+				PaperVFX.spawn_heal_text(get_tree().current_scene, global_position + Vector3(0.0, 1.8, 0.0), "HỒI SINH GIẤY!")
+			return
+		GameManager.record_player_heart_loss()
 		GameManager.player_hearts -= 1
 		if GameManager.player_hearts > 0:
 			_revive_in_place()
@@ -509,6 +523,7 @@ func _revive_in_place() -> void:
 
 
 func _restart_level_from_start() -> void:
+	GameManager.discard_run_coins(false)
 	GameManager.checkpoint_position = Vector3.ZERO
 	GameManager.player_hearts = GameManager.MAX_HEARTS
 	GameManager.reset_player_vitals()

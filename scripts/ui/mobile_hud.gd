@@ -46,6 +46,7 @@ var _tex_heart_full: Texture2D = null
 var _tex_heart_empty: Texture2D = null
 var _attack_weapon_icon: TextureRect = null
 var _attack_ribbon_lbl: Label = null
+var _victory_was_boss_rush: bool = false
 
 
 func _ready() -> void:
@@ -69,22 +70,24 @@ func _ready() -> void:
 
 	btn_menu.pressed.connect(func():
 		AudioManager.play_sfx("ui_click", -5.0)
-		GameManager.load_level_async("res://scenes/ui/main_menu.tscn")
+		GameManager.go_to_paper_forge()
 	)
 	story_banner.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
 			story_banner.visible = false
 	)
 
-	btn_upg_shield.pressed.connect(func(): GameManager.upgrade_shield())
 	btn_next_level.pressed.connect(func():
-		GameManager.start_level(mini(GameManager.current_level + 1, GameManager.MAX_LEVELS))
+		AudioManager.play_sfx("ui_click", -4.0)
+		if _victory_was_boss_rush:
+			GameManager.go_to_paper_forge()
+		else:
+			GameManager.go_to_world_map_transition()
 	)
-	btn_replay.pressed.connect(func(): get_tree().reload_current_scene())
 
 	_catalog = GameManager.load_all_weapons()
 
-	_on_coins_changed(GameManager.coins)
+	_on_coins_changed(GameManager.get_display_coins())
 	_on_hearts_changed(GameManager.player_hearts, GameManager.MAX_HEARTS)
 	_on_jade_changed(GameManager.jade_shards)
 	_on_cranes_changed(GameManager.current_level_cranes, GameManager.get_total_cranes_collected())
@@ -145,8 +148,9 @@ func _apply_papercraft_hud_theme() -> void:
 
 	if btn_menu:
 		btn_menu.icon = _load_ui_tex("icon_map.png")
+		btn_menu.text = "Lò Rèn"
 		btn_menu.expand_icon = true
-		btn_menu.custom_minimum_size = Vector2(114, 38)
+		btn_menu.custom_minimum_size = Vector2(118, 38)
 		PaperTopHudStyle.style_button(btn_menu, "cream", 14)
 
 	if stats_box:
@@ -194,7 +198,28 @@ func _apply_papercraft_hud_theme() -> void:
 			story_text.add_theme_color_override("font_color", ink)
 
 	if victory_panel:
-		victory_panel.add_theme_stylebox_override("panel", _make_paper_box(Color(0.22, 0.14, 0.11, 0.96), cream_border, 16, 3, 16, 14))
+		victory_panel.add_theme_stylebox_override(
+			"panel",
+			PaperTopHudStyle.make_9slice("tophud_bar_9slice.png", 24.0, 24.0, 20.0, 22.0, 22.0, 22.0, 18.0, 18.0)
+		)
+		victory_panel.offset_left = -280.0
+		victory_panel.offset_right = 280.0
+		victory_panel.offset_top = -126.0
+		victory_panel.offset_bottom = 126.0
+	if victory_summary:
+		PaperTopHudStyle.style_label(victory_summary, 18, PaperTopHudStyle.GOLD_TEXT)
+		victory_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if btn_upg_shield:
+		btn_upg_shield.visible = false
+	var weapon_scroll := get_node_or_null("SafeMargin/Root/UpgradeShopPanel/VBox/WeaponScroll") as Control
+	if weapon_scroll:
+		weapon_scroll.visible = false
+	if btn_replay:
+		btn_replay.visible = false
+	if btn_next_level:
+		btn_next_level.custom_minimum_size = Vector2(240, 48)
+		btn_next_level.text = "TIẾP TỤC →"
+		PaperTopHudStyle.style_button(btn_next_level, "red", 18)
 
 
 func _apply_touch_btn(btn: TouchScreenButton, normal_file: String, pressed_file: String, pos: Vector2, sc: Vector2, alpha: float = 0.96, hide_lbl: bool = true) -> void:
@@ -363,117 +388,22 @@ func _on_boss_hp_changed(current_hp: int, max_hp: int, boss_name: String) -> voi
 		story_banner.offset_bottom = top_y + 76.0
 
 
-func _on_level_victory(reward_coins: int, dropped_jade: bool, _next_path: String) -> void:
+func _on_level_victory(reward_coins: int, dropped_jade: bool, next_path: String) -> void:
 	AudioManager.play_sfx("victory", -2.5)
-	var jade_msg := " | +1 MẢNH NGỌC BỘI!" if dropped_jade else ""
+	_victory_was_boss_rush = (next_path == "boss_rush")
+	var jade_msg := "\n+1 MẢNH NGỌC BỘI!" if dropped_jade else ""
 	var crane_msg := " | Hạc Giấy: %d/3" % GameManager.current_level_cranes
-	victory_summary.text = "THẮNG BOSS! +%d Xu%s%s (Tổng Xu: %d)" % [reward_coins, jade_msg, crane_msg, GameManager.coins]
+	var coin_msg := "+%d Xu đã lưu kho" % reward_coins if reward_coins > 0 else "Đã giữ kỷ lục Xu màn này"
+	if _victory_was_boss_rush:
+		victory_summary.text = "VÔ ĐỊCH ĐẤU TRƯỜNG 5 BOSS!\n%s · Tổng Xu: %d" % [coin_msg, GameManager.coins]
+		if btn_next_level:
+			btn_next_level.text = "VỀ LÒ RÈN →"
+	else:
+		victory_summary.text = "HOÀN THÀNH MÀN %d!\n%s%s%s\nTổng Xu: %d" % [GameManager.current_level, coin_msg, crane_msg, jade_msg, GameManager.coins]
+		if btn_next_level:
+			btn_next_level.text = "BẢN ĐỒ & LÒ RÈN →"
 	victory_panel.visible = true
-	_refresh_shop_buttons()
 
 
 func _refresh_shop_buttons() -> void:
-	if not is_node_ready():
-		return
-	var sc := GameManager.get_shield_upgrade_cost()
-	btn_upg_shield.expand_icon = true
-	btn_upg_shield.icon = WeaponData.load_equipment_texture("shield", GameManager.shield_level)
-	btn_upg_shield.text = "Khiên Lv.%d (MAX)" % GameManager.shield_level if sc < 0 else "Nâng Khiên Lv.%d (%d Xu)" % [GameManager.shield_level + 1, sc]
-	btn_upg_shield.disabled = (sc < 0 or GameManager.coins < sc)
-
-	if weapon_list == null:
-		return
-	for child in weapon_list.get_children():
-		child.queue_free()
-
-	for w in _catalog:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-
-		var wid := w.weapon_id
-		var lvl := GameManager.get_weapon_level(wid)
-		var unlocked := GameManager.is_weapon_unlocked(wid)
-		var equipped := GameManager.is_weapon_equipped(wid)
-
-		var icon_rect := TextureRect.new()
-		icon_rect.custom_minimum_size = Vector2(36, 36)
-		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_rect.texture = w.get_equipment_texture(lvl)
-		row.add_child(icon_rect)
-
-		var name_lbl := Label.new()
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.text = "%s (Lv.%d)" % [w.weapon_name, lvl] if unlocked else w.weapon_name
-		row.add_child(name_lbl)
-
-		if not unlocked:
-			var unlock_cost := GameManager.get_weapon_unlock_cost(wid)
-			var btn_buy := Button.new()
-			btn_buy.text = "Mở khóa (%d Xu)" % unlock_cost if unlock_cost > 0 else "Nhận ở Màn 1"
-			btn_buy.disabled = (unlock_cost <= 0 or GameManager.coins < unlock_cost)
-			var w_ref := w
-			btn_buy.pressed.connect(func():
-				if GameManager.buy_weapon(w_ref, unlock_cost):
-					GameManager.load_equipped_weapons_for_level(_catalog)
-			)
-			row.add_child(btn_buy)
-		else:
-			var btn_eq := Button.new()
-			if equipped:
-				var slot_num := GameManager.equipped_weapons.find(wid) + 1
-				btn_eq.text = "Đang trang bị [S%d]" % slot_num
-				btn_eq.modulate = Color(0.55, 1.0, 0.65, 1.0)
-				btn_eq.disabled = (GameManager.equipped_weapons.size() <= 1)
-			else:
-				btn_eq.text = "Lắp vào Slot"
-			btn_eq.pressed.connect(func(): GameManager.toggle_equip_weapon(wid))
-			row.add_child(btn_eq)
-
-			var upg_cost := w.get_upgrade_cost(lvl)
-			var btn_upg := Button.new()
-			btn_upg.text = "MAX" if upg_cost < 0 else "Nâng Lv.%d (%d Xu)" % [lvl + 1, upg_cost]
-			btn_upg.disabled = (upg_cost < 0 or GameManager.coins < upg_cost)
-			var w_ref2 := w
-			btn_upg.pressed.connect(func(): GameManager.upgrade_weapon(w_ref2))
-			row.add_child(btn_upg)
-
-		weapon_list.add_child(row)
-
-	# Đồng hành mặc định: Hạc Giấy Dẫn Đường (không hút xu) & Phù Hiệu Khiên
-	var pet_row := HBoxContainer.new()
-	var pet_lbl := Label.new()
-	pet_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pet_lbl.text = "Hạc Giấy Dẫn Đường (Đồng hành mặc định · Dẫn chuyện & Mẹo Boss)"
-	pet_lbl.modulate = Color(1.0, 0.92, 0.65, 1.0)
-	pet_row.add_child(pet_lbl)
-	weapon_list.add_child(pet_row)
-
-	var charm_hdr := Label.new()
-	charm_hdr.text = "— Phù Hiệu Khiên (Trang bị %d/%d) —" % [GameManager.equipped_charms.size(), GameManager.MAX_CHARMS]
-	charm_hdr.modulate = Color(1.0, 0.86, 0.42, 1.0)
-	weapon_list.add_child(charm_hdr)
-
-	for c in GameManager.CHARM_CATALOG:
-		var cid: String = str(c["id"])
-		var crow := HBoxContainer.new()
-		var clbl := Label.new()
-		clbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		clbl.text = "%s (%s)" % [str(c["name"]), str(c["desc"])]
-		crow.add_child(clbl)
-
-		var cbtn := Button.new()
-		if not GameManager.is_charm_unlocked(cid):
-			var ccost: int = int(c["cost"])
-			cbtn.text = "Mua (%d Xu)" % ccost
-			cbtn.disabled = (GameManager.coins < ccost)
-			cbtn.pressed.connect(func(): GameManager.buy_charm(cid))
-		else:
-			if GameManager.is_charm_equipped(cid):
-				cbtn.text = "Đang gắn"
-				cbtn.modulate = Color(0.55, 1.0, 0.65, 1.0)
-			else:
-				cbtn.text = "Gắn Phù Hiệu"
-			cbtn.pressed.connect(func(): GameManager.toggle_equip_charm(cid))
-		crow.add_child(cbtn)
-		weapon_list.add_child(crow)
+	pass

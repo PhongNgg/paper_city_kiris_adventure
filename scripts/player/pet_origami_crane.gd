@@ -39,6 +39,7 @@ var _shown_pickup_guide: bool = false
 var _shown_counter_guide: bool = false
 var _player_spawn_x: float = 0.0
 var _has_player_moved: bool = false
+var _combat_assist_cd: float = 1.6
 
 
 func _ready() -> void:
@@ -137,7 +138,15 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(target_pos, clampf(delta * 6.5, 0.0, 1.0))
 	scale.x = 1.0 if facing >= 0 else -1.0
 
-	if GameManager.boss_rush_mode or _hint_cooldown > 0.0 or not _has_player_moved:
+	if GameManager.boss_rush_mode:
+		if GameManager.pet_crane_level >= 2 and _has_player_moved:
+			_update_combat_assist(delta)
+		return
+
+	if GameManager.pet_crane_level >= 2 and _has_player_moved:
+		_update_combat_assist(delta)
+
+	if _hint_cooldown > 0.0 or not _has_player_moved:
 		return
 
 	# 1. Hướng dẫn khi gặp quái khắc chế vũ khí (CHỈ 1 LẦN mỗi màn)
@@ -234,3 +243,33 @@ func _try_guide_pickup() -> bool:
 
 	_speak("Hạc Giấy · Gợi Ý Vật Phẩm", tip, best_item, 2.6)
 	return true
+
+
+func _update_combat_assist(delta: float) -> void:
+	_combat_assist_cd = maxf(0.0, _combat_assist_cd - delta)
+	if _combat_assist_cd > 0.0 or _player == null:
+		return
+	var lvl := GameManager.pet_crane_level
+	var max_range := 6.8 if lvl >= 3 else 5.8
+	var assist_dmg := 22 if lvl >= 3 else 14
+	var best_enemy: Node3D = null
+	var best_dist := max_range
+	for node in get_tree().get_nodes_in_group("stompable"):
+		var e3d := node as Node3D
+		if e3d == null or not is_instance_valid(e3d) or e3d.get("is_dead") == true:
+			continue
+		var d := _player.global_position.distance_to(e3d.global_position)
+		if d <= best_dist:
+			best_dist = d
+			best_enemy = e3d
+	if best_enemy == null or not best_enemy.has_method("take_damage"):
+		return
+	_combat_assist_cd = 1.5 if lvl >= 3 else 2.2
+	_guide_target = best_enemy
+	_guide_focus_timer = 0.45
+	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("glow"):
+		_sprite.play("glow")
+	var push_dir := 1.0 if best_enemy.global_position.x >= _player.global_position.x else -1.0
+	best_enemy.take_damage(assist_dmg, Vector3(push_dir * 2.2, 1.5, 0.0))
+	if get_parent():
+		PaperVFX.spawn_confetti(get_parent(), best_enemy.global_position + Vector3(0.0, 0.6, 0.0), Color(1.0, 0.88, 0.35, 1.0), 8)

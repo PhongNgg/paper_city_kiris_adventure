@@ -1,9 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="Resource" path="res://resources/weapons/sword.tres" id="2_sword"]
-[ext_resource type="Texture2D" path="res://assets/textures/upgrades/kiri_outfit/kiri_outfit_lv1.png" id="3_hero"]
-[ext_resource type="Texture2D" path="res://assets/textures/rendered/jade_shards.png" id="4_jade"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_paper/world_map_5_chapters_fhd.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_paper/icon_crest.png" id="3_crest"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -13,16 +12,28 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
-upgradeable_weapons = Array[Resource]([ExtResource("2_sword")])
 
-[node name="BG" type="ColorRect" parent="."]
+[node name="BGArt" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.055, 0.067, 0.09, 1)
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Vignette" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.05, 0.02, 0.56)
+mouse_filter = 2
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -32,182 +43,163 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
+[node name="CenterHBox" type="HBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 34
+
+[node name="LeftShowcase" type="PanelContainer" parent="SafeMargin/CenterHBox"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="ShowcaseBox" type="VBoxContainer" parent="SafeMargin/CenterHBox/LeftShowcase"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StageArea" type="Control" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox"]
+custom_minimum_size = Vector2(390, 290)
+layout_mode = 2
+
+[node name="BookbinderSprite" type="TextureRect" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -236.0
+offset_right = 200.0
+offset_bottom = -8.0
+grow_vertical = 0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="KiriSprite" type="TextureRect" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -250.0
+offset_top = -236.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ShowcaseCaption" type="Label" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox"]
+layout_mode = 2
+text = "Lò Rèn Giấy & Hành Trình 5 Chương"
+horizontal_alignment = 1
+
+[node name="TitleCard" type="PanelContainer" parent="SafeMargin/CenterHBox"]
+custom_minimum_size = Vector2(470, 0)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="TitleVBox" type="VBoxContainer" parent="SafeMargin/CenterHBox/TitleCard"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TopHudPanel" type="PanelContainer" parent="SafeMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="CrestRow" type="HBoxContainer" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
 layout_mode = 2
-mouse_filter = 2
-
-[node name="TopBar" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-mouse_filter = 2
-
-[node name="BrandBadge" type="PanelContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge"]
-layout_mode = 2
-theme_override_constants/separation = 8
-mouse_filter = 2
-
-[node name="BrandIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge/HBox"]
-custom_minimum_size = Vector2(26, 26)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-
-[node name="GameTitle" type="Label" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/BrandBadge/HBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "PAPER CITY · KIRI'S ADVENTURE"
-mouse_filter = 2
-
-[node name="ProgressBadge" type="PanelContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge"]
-layout_mode = 2
-theme_override_constants/separation = 6
-mouse_filter = 2
-
-[node name="StageIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox"]
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-
-[node name="ProgressLabel" type="Label" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox"]
-layout_mode = 2
-text = "Ch.1 · Mở 50/50"
-mouse_filter = 2
-
-[node name="Spacer" type="Control" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Stats" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-theme_override_constants/separation = 16
-mouse_filter = 2
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 28
-
-[node name="LeftCol" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox"]
-custom_minimum_size = Vector2(430, 0)
-layout_mode = 2
+alignment = 1
 theme_override_constants/separation = 10
 
-[node name="HeroPreview" type="TextureRect" parent="SafeMargin/MainVBox/HBox/LeftCol"]
-custom_minimum_size = Vector2(140, 140)
+[node name="CrestIcon" type="TextureRect" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/CrestRow"]
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
-texture = ExtResource("3_hero")
+texture = ExtResource("3_crest")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="JadeRow" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/LeftCol"]
+[node name="MainTitle" type="Label" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+text = "PAPER CITY"
+horizontal_alignment = 1
 
-[node name="JadePreview" type="TextureRect" parent="SafeMargin/MainVBox/HBox/LeftCol/JadeRow"]
-custom_minimum_size = Vector2(96, 96)
+[node name="SubTitle" type="Label" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
 layout_mode = 2
-texture = ExtResource("4_jade")
-expand_mode = 1
-stretch_mode = 5
+text = "KIRI'S ADVENTURE"
+horizontal_alignment = 1
 
-[node name="JadeHint" type="Label" parent="SafeMargin/MainVBox/HBox/LeftCol/JadeRow"]
+[node name="ProgressPill" type="PanelContainer" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Hạ Boss Khủng tại Màn 10, 20, 30, 40, 50 để thu đủ 5 Mảnh Ngọc Bội."
+size_flags_horizontal = 4
+
+[node name="ProgressLbl" type="Label" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/ProgressPill"]
+layout_mode = 2
+text = "Hành trình Cắt Giấy 50 Màn"
+horizontal_alignment = 1
+
+[node name="BtnContinue" type="Button" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
+custom_minimum_size = Vector2(320, 62)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Chơi tiếp (Màn 1)"
+
+[node name="BtnNewGame" type="Button" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Chơi mới"
+
+[node name="ConfirmModal" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.02, 0.01, 0.72)
+
+[node name="Card" type="PanelContainer" parent="ConfirmModal"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -125.0
+offset_right = 230.0
+offset_bottom = 125.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="ConfirmModal/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ConfirmTitle" type="Label" parent="ConfirmModal/Card/VBox"]
+layout_mode = 2
+text = "Bắt đầu hành trình mới?"
+horizontal_alignment = 1
+
+[node name="ConfirmBody" type="Label" parent="ConfirmModal/Card/VBox"]
+layout_mode = 2
+text = "Toàn bộ tiến độ Màn chơi, Xu và Trang bị hiện tại sẽ đặt lại từ Màn 1."
+horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="ShopBtns" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox/LeftCol"]
+[node name="Row" type="HBoxContainer" parent="ConfirmModal/Card/VBox"]
 layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 8
-
-[node name="BtnUpgShield" type="Button" parent="SafeMargin/MainVBox/HBox/LeftCol/ShopBtns"]
-layout_mode = 2
-text = "Nâng Khiên"
-
-[node name="WeaponShopScroll" type="ScrollContainer" parent="SafeMargin/MainVBox/HBox/LeftCol/ShopBtns"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="WeaponShopList" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox/LeftCol/ShopBtns/WeaponShopScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 6
-
-[node name="RightCol" type="VBoxContainer" parent="SafeMargin/MainVBox/HBox"]
-layout_mode = 2
-size_flags_horizontal = 3
+alignment = 1
 theme_override_constants/separation = 16
 
-[node name="ChapterTabs" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
+[node name="BtnConfirmYes" type="Button" parent="ConfirmModal/Card/VBox/Row"]
+custom_minimum_size = Vector2(150, 46)
 layout_mode = 2
-theme_override_constants/separation = 8
+text = "Chơi mới"
 
-[node name="Ch1" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
+[node name="BtnConfirmNo" type="Button" parent="ConfirmModal/Card/VBox/Row"]
+custom_minimum_size = Vector2(140, 46)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Ch.1 Công viên"
-
-[node name="Ch2" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ch.2 Phố cổ"
-
-[node name="Ch3" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ch.3 Cống ngầm"
-
-[node name="Ch4" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ch.4 Cầu vượt"
-
-[node name="Ch5" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ch.5 Tháp giấy"
-
-[node name="ChapterHeader" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
-layout_mode = 2
-
-[node name="ChapterTitle" type="Label" parent="SafeMargin/MainVBox/HBox/RightCol/ChapterHeader"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Chương 1 · Công viên Ngoại ô"
-
-[node name="LevelGrid" type="GridContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-columns = 5
-
-[node name="BottomActions" type="HBoxContainer" parent="SafeMargin/MainVBox/HBox/RightCol"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BtnWatchIntro" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/BottomActions"]
-layout_mode = 2
-text = "Xem lại cốt truyện"
-
-[node name="BtnUnlockAll" type="Button" parent="SafeMargin/MainVBox/HBox/RightCol/BottomActions"]
-layout_mode = 2
-text = "Mở khóa test 50 màn (+3.000 Xu)"
+text = "Hủy"

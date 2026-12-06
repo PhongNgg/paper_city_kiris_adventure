@@ -57,11 +57,14 @@ func _run_all_50_levels() -> void:
 	if AudioManager.TARGET_VOLUME_DB > -14.0:
 		_failures.append("Âm lượng BGM quá lớn (%s dB)" % str(AudioManager.TARGET_VOLUME_DB))
 	var saved_jade := GameManager.jade_shards
+	var saved_charms := GameManager.equipped_charms.duplicate()
 	GameManager.jade_shards = 0
+	GameManager.equipped_charms = []
 	GameManager.powerup_magnet_timer = 0.0
 	if GameManager.get_coin_magnet_radius() > 0.0:
 		_failures.append("Hạc Giấy vẫn còn hút xu (radius=%.2f)" % GameManager.get_coin_magnet_radius())
 	GameManager.jade_shards = saved_jade
+	GameManager.equipped_charms = saved_charms
 
 	GameManager.current_level = 1
 	GameManager.reset_level_run_state()
