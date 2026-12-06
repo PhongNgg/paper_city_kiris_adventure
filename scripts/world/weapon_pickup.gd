@@ -10,7 +10,6 @@ var _base_y: float = 0.0
 func _ready() -> void:
 	add_to_group("guide_pickup")
 	body_entered.connect(_on_body_entered)
-	body_exited.connect(_on_body_exited)
 	if sprite:
 		_base_y = sprite.position.y
 	_refresh_visual()
@@ -46,24 +45,3 @@ func _on_body_entered(body: Node3D) -> void:
 		GameManager.unlock_free_weapon(weapon_data)
 		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.4, 0), weapon_data.accent_color, 16)
 		queue_free()
-
-func _on_body_exited(_body: Node3D) -> void:
-	pass
-
-func collect_by(player: Node3D) -> void:
-	if weapon_data == null:
-		return
-	var dropped := GameManager.pickup_weapon(weapon_data)
-	if dropped != null:
-		weapon_data = dropped
-		_refresh_visual()
-	else:
-		player.unregister_nearby_pickup(self)
-		queue_free()
-
-func get_prompt_label() -> String:
-	if weapon_data == null:
-		return "Nhặt"
-	if GameManager.weapons.size() >= GameManager.MAX_WEAPONS:
-		return "Đổi: " + weapon_data.weapon_name
-	return "Nhặt: " + weapon_data.weapon_name

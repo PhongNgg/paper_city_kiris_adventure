@@ -1,14 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/mobile_hud.gd" id="1_hud"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_circle_btn.svg" id="2_btn"]
-[ext_resource type="Resource" path="res://resources/weapons/sword.tres" id="3_sword"]
-[ext_resource type="Resource" path="res://resources/weapons/shuriken.tres" id="4_shuriken"]
-[ext_resource type="Resource" path="res://resources/weapons/bomb.tres" id="5_bomb"]
 
 [node name="MobileHUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
-upgradeable_weapons = Array[Resource]([ExtResource("3_sword"), ExtResource("4_shuriken"), ExtResource("5_bomb")])
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 anchors_preset = 15
@@ -170,19 +165,6 @@ layout_mode = 2
 horizontal_alignment = 1
 text = "THẮNG BOSS!"
 
-[node name="BtnUpgShield" type="Button" parent="SafeMargin/Root/UpgradeShopPanel/VBox"]
-layout_mode = 2
-text = "Nâng Khiên"
-
-[node name="WeaponScroll" type="ScrollContainer" parent="SafeMargin/Root/UpgradeShopPanel/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="WeaponList" type="VBoxContainer" parent="SafeMargin/Root/UpgradeShopPanel/VBox/WeaponScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
 [node name="Footer" type="HBoxContainer" parent="SafeMargin/Root/UpgradeShopPanel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -191,11 +173,6 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Màn tiếp theo"
-
-[node name="BtnReplay" type="Button" parent="SafeMargin/Root/UpgradeShopPanel/VBox/Footer"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Chơi lại"
 
 [node name="BottomLeft" type="Control" parent="SafeMargin/Root"]
 layout_mode = 1
@@ -211,44 +188,20 @@ mouse_filter = 2
 modulate = Color(0.32, 0.8, 1, 0.95)
 position = Vector2(82, 14)
 scale = Vector2(0.66, 0.66)
-texture_normal = ExtResource("2_btn")
 passby_press = true
 action = "jump"
-
-[node name="Lbl" type="Label" parent="SafeMargin/Root/BottomLeft/BtnJumpLeft"]
-offset_left = 36.0
-offset_top = 44.0
-offset_right = 80.0
-offset_bottom = 72.0
-text = "LÊN"
 
 [node name="BtnLeft" type="TouchScreenButton" parent="SafeMargin/Root/BottomLeft"]
 position = Vector2(12, 126)
 scale = Vector2(0.7, 0.7)
-texture_normal = ExtResource("2_btn")
 passby_press = true
 action = "move_left"
-
-[node name="Lbl" type="Label" parent="SafeMargin/Root/BottomLeft/BtnLeft"]
-offset_left = 34.0
-offset_top = 44.0
-offset_right = 82.0
-offset_bottom = 72.0
-text = "TRÁI"
 
 [node name="BtnRight" type="TouchScreenButton" parent="SafeMargin/Root/BottomLeft"]
 position = Vector2(146, 126)
 scale = Vector2(0.7, 0.7)
-texture_normal = ExtResource("2_btn")
 passby_press = true
 action = "move_right"
-
-[node name="Lbl" type="Label" parent="SafeMargin/Root/BottomLeft/BtnRight"]
-offset_left = 32.0
-offset_top = 44.0
-offset_right = 84.0
-offset_bottom = 72.0
-text = "PHẢI"
 
 [node name="BottomRight" type="Control" parent="SafeMargin/Root"]
 layout_mode = 1
@@ -267,36 +220,18 @@ mouse_filter = 2
 modulate = Color(0.95, 0.82, 0.35, 0.95)
 position = Vector2(121, 39)
 scale = Vector2(0.5, 0.5)
-texture_normal = ExtResource("2_btn")
 action = "swap_weapon"
-
-[node name="Lbl" type="Label" parent="SafeMargin/Root/BottomRight/BtnSwap"]
-offset_left = 34.0
-offset_top = 42.0
-offset_right = 84.0
-offset_bottom = 72.0
-theme_override_font_sizes/font_size = 20
-text = "ĐỔI"
 
 [node name="BtnJump" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
 modulate = Color(0.32, 0.8, 1, 0.95)
 position = Vector2(56, 152)
 scale = Vector2(0.68, 0.68)
-texture_normal = ExtResource("2_btn")
 action = "jump"
-
-[node name="Lbl" type="Label" parent="SafeMargin/Root/BottomRight/BtnJump"]
-offset_left = 34.0
-offset_top = 44.0
-offset_right = 82.0
-offset_bottom = 72.0
-text = "NHẢY"
 
 [node name="BtnAttack" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
 modulate = Color(1, 0.5, 0.36, 0.95)
 position = Vector2(160, 48)
 scale = Vector2(0.8, 0.8)
-texture_normal = ExtResource("2_btn")
 action = "attack"
 
 [node name="Lbl" type="Label" parent="SafeMargin/Root/BottomRight/BtnAttack"]

@@ -8,7 +8,6 @@ const CREAM_TEXT: Color = Color(1.0, 0.96, 0.86, 1.0)
 const GOLD_TEXT: Color = Color(1.0, 0.91, 0.52, 1.0)
 const SKY_TEXT: Color = Color(0.76, 0.96, 1.0, 1.0)
 const JADE_TEXT: Color = Color(0.68, 1.0, 0.84, 1.0)
-const HP_TEXT: Color = Color(1.0, 0.92, 0.86, 1.0)
 
 static var _tex_cache: Dictionary = {}
 
@@ -88,16 +87,59 @@ static func style_dark_pill(panel: PanelContainer, pad_x: float = 14.0, pad_y: f
 	)
 
 
-static func style_button(btn: Button, variant: String = "cream", font_size: int = 14) -> void:
+static func get_touch_scale(viewport_node: Node) -> float:
+	if viewport_node == null or not viewport_node.is_inside_tree():
+		return 1.0
+	var v := viewport_node.get_viewport()
+	if v == null:
+		return 1.0
+	var vp := v.get_visible_rect().size
+	var base := clampf(vp.y / 720.0, 0.90, 1.25)
+	var dpi := DisplayServer.screen_get_dpi()
+	if OS.has_feature("mobile") or dpi >= 280:
+		base *= (1.12 if dpi >= 380 else 1.06)
+	return clampf(base, 0.95, 1.28)
+
+
+static func apply_safe_area(
+	margin: MarginContainer,
+	base_left: int = 24,
+	base_top: int = 18,
+	base_right: int = 24,
+	base_bottom: int = 18,
+	wide_extra_ratio: float = 0.0
+) -> void:
+	if margin == null:
+		return
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	var win: Vector2i = DisplayServer.window_get_size()
+	var vp_size := margin.get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		vp_size = Vector2(1280.0, 720.0)
+	var sx := vp_size.x / float(maxi(1, win.x))
+	var sy := vp_size.y / float(maxi(1, win.y))
+	var safe_left := int(round(float(maxi(0, safe.position.x)) * sx))
+	var safe_top := int(round(float(maxi(0, safe.position.y)) * sy))
+	var safe_right := int(round(float(maxi(0, win.x - safe.end.x)) * sx))
+	var safe_bottom := int(round(float(maxi(0, win.y - safe.end.y)) * sy))
+	var extra_wide := int(clampf((vp_size.x - 1280.0) * wide_extra_ratio, 0.0, 96.0))
+
+	margin.add_theme_constant_override("margin_left", maxi(base_left, safe_left) + extra_wide)
+	margin.add_theme_constant_override("margin_top", maxi(base_top, safe_top))
+	margin.add_theme_constant_override("margin_right", maxi(base_right, safe_right) + extra_wide)
+	margin.add_theme_constant_override("margin_bottom", maxi(base_bottom, safe_bottom))
+
+
+static func style_button(btn: Button, variant: String = "cream", font_size: int = 17) -> void:
 	if btn == null:
 		return
-	btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 38.0)
+	btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 48.0)
 	btn.add_theme_font_size_override("font_size", font_size)
 	if variant == "red":
-		var n := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 7.0, 9.0)
-		var h := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 7.0, 9.0, Color(1.12, 1.08, 1.05, 1.0))
-		var p := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 8.0, 8.0, Color(0.84, 0.80, 0.78, 1.0))
-		var d := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 7.0, 9.0, Color(0.65, 0.60, 0.58, 0.85))
+		var n := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 9.0, 10.0)
+		var h := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 9.0, 10.0, Color(1.12, 1.08, 1.05, 1.0))
+		var p := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 10.0, 9.0, Color(0.84, 0.80, 0.78, 1.0))
+		var d := make_9slice("tophud_btn_red_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 9.0, 10.0, Color(0.65, 0.60, 0.58, 0.85))
 		btn.add_theme_stylebox_override("normal", n)
 		btn.add_theme_stylebox_override("hover", h)
 		btn.add_theme_stylebox_override("focus", h)
@@ -111,10 +153,10 @@ static func style_button(btn: Button, variant: String = "cream", font_size: int 
 		btn.add_theme_color_override("font_outline_color", INK)
 		btn.add_theme_constant_override("outline_size", 3)
 	else:
-		var n := make_9slice("tophud_btn_cream_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 7.0, 9.0)
-		var h := make_9slice("tophud_btn_cream_hover_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 7.0, 9.0)
-		var p := make_9slice("tophud_btn_cream_pressed_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 8.0, 8.0)
-		var d := make_9slice("tophud_btn_cream_9slice.png", 14.0, 14.0, 12.0, 14.0, 15.0, 15.0, 7.0, 9.0, Color(0.68, 0.62, 0.54, 0.85))
+		var n := make_9slice("tophud_btn_cream_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 9.0, 10.0)
+		var h := make_9slice("tophud_btn_cream_hover_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 9.0, 10.0)
+		var p := make_9slice("tophud_btn_cream_pressed_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 10.0, 9.0)
+		var d := make_9slice("tophud_btn_cream_9slice.png", 14.0, 14.0, 12.0, 14.0, 18.0, 18.0, 9.0, 10.0, Color(0.68, 0.62, 0.54, 0.85))
 		btn.add_theme_stylebox_override("normal", n)
 		btn.add_theme_stylebox_override("hover", h)
 		btn.add_theme_stylebox_override("focus", h)
@@ -145,10 +187,9 @@ static func style_label(lbl: Label, font_size: int, font_col: Color, outline_col
 
 static func build_stat_pill(
 	icon_file: String,
-	_accent_col: Color,
 	font_col: Color,
 	existing_label: Label = null,
-	font_size: int = 17
+	font_size: int = 22
 ) -> Dictionary:
 	var pill := PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,13 +203,13 @@ static func build_stat_pill(
 	var hb := HBoxContainer.new()
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 6)
+	hb.add_theme_constant_override("separation", 8)
 	pill.add_child(hb)
 
 	if not icon_file.is_empty():
 		var ic := TextureRect.new()
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.custom_minimum_size = Vector2(26, 26)
+		ic.custom_minimum_size = Vector2(32, 32)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.texture = load_tex(icon_file)

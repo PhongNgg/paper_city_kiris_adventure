@@ -41,7 +41,6 @@ var _current_track: String = "" # "stage" hoặc "boss"
 var _fade_tween: Tween = null
 var _chapter_idx: int = 0
 var _boss_phase: int = 1
-var is_muted: bool = false
 
 
 func _ready() -> void:
@@ -76,7 +75,7 @@ func _create_bgm_player(node_name: String, path: String) -> AudioStreamPlayer:
 				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		p.stream = stream
 	p.finished.connect(func():
-		if p.stream != null and not is_muted:
+		if p.stream != null:
 			if (node_name == "BgmStagePlayer" and _current_track == "stage") or (node_name == "BgmBossPlayer" and _current_track == "boss"):
 				p.play()
 	)
@@ -108,7 +107,7 @@ func play_boss_bgm() -> void:
 
 
 func play_sfx(sfx_name: String, volume_db: float = 0.0, pitch_jitter: float = 0.05) -> void:
-	if is_muted or DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless":
 		return
 	var stream := _sfx_bank.get(sfx_name) as AudioStream
 	if stream == null or _sfx_pool.is_empty():
@@ -127,19 +126,11 @@ func play_sfx(sfx_name: String, volume_db: float = 0.0, pitch_jitter: float = 0.
 	voice.play()
 
 
-func set_muted(muted: bool) -> void:
-	is_muted = muted
-	if _stage_player:
-		_stage_player.volume_db = SILENT_DB if is_muted else (TARGET_VOLUME_DB if _current_track == "stage" else SILENT_DB)
-	if _boss_player:
-		_boss_player.volume_db = SILENT_DB if is_muted else (TARGET_VOLUME_DB if _current_track == "boss" else SILENT_DB)
-
-
 func _switch_track(target: String) -> void:
 	if _current_track == target:
 		var active := _boss_player if target == "boss" else _stage_player
 		if active and active.stream != null and not active.playing:
-			active.volume_db = SILENT_DB if is_muted else TARGET_VOLUME_DB
+			active.volume_db = TARGET_VOLUME_DB
 			active.play()
 		return
 
@@ -154,11 +145,6 @@ func _switch_track(target: String) -> void:
 
 	if _fade_tween and _fade_tween.is_valid():
 		_fade_tween.kill()
-
-	if is_muted:
-		if outgoing and outgoing.playing:
-			outgoing.stop()
-		return
 
 	_fade_tween = create_tween().set_parallel(true)
 	if incoming:

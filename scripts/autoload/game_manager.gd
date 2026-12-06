@@ -12,7 +12,6 @@ signal story_message_requested(speaker: String, text: String, portrait_path: Str
 signal level_victory(reward_coins: int, dropped_jade: bool, next_level_path: String)
 signal cranes_changed(level_cranes_found: int, total_cranes: int)
 signal charms_changed()
-signal challenges_changed()
 signal powerup_changed(active_label: String)
 signal boss_rush_updated(stage_index: int, total_stages: int, elapsed_sec: float)
 
@@ -164,7 +163,6 @@ var _died_in_current_run: bool = false
 # Dữ liệu chuyển cảnh bản đồ 5 chương sau khi qua màn
 var pending_map_from_level: int = 1
 var pending_map_to_level: int = 1
-var last_victory_committed_coins: int = 0
 
 # Vật phẩm tạm thời đang kích hoạt trong màn
 var powerup_plane_timer: float = 0.0
@@ -300,14 +298,12 @@ func start_new_game() -> void:
 	best_boss_rush_time = 0.0
 	pending_map_from_level = 1
 	pending_map_to_level = 1
-	last_victory_committed_coins = 0
 	player_hearts = MAX_HEARTS
 	reset_player_vitals()
 	reset_level_run_state()
 	load_equipped_weapons_for_level(load_all_weapons())
 	upgrades_changed.emit()
 	charms_changed.emit()
-	challenges_changed.emit()
 	save_progress()
 
 
@@ -386,7 +382,6 @@ func buy_charm(charm_id: String) -> bool:
 	forge_actions_count += 1
 	charms_changed.emit()
 	upgrades_changed.emit()
-	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -423,7 +418,6 @@ func upgrade_pet_crane() -> bool:
 	pet_crane_level = clampi(pet_crane_level + 1, 1, MAX_PET_LEVEL)
 	forge_actions_count += 1
 	upgrades_changed.emit()
-	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -487,7 +481,6 @@ func claim_challenge(ch_id: String) -> int:
 		return 0
 	claimed_challenges.append(ch_id)
 	coins += reward
-	challenges_changed.emit()
 	save_progress()
 	return reward
 
@@ -514,10 +507,6 @@ func collect_level_crane() -> void:
 			"Tuyệt vời! Đủ 3 Hạc Giấy Vàng — Kiri được hồi đầy máu ngay tức thì!",
 			"res://assets/textures/companions/origami_crane/fly_0.png"
 		)
-
-
-func get_level_cranes_best(level_num: int) -> int:
-	return int(level_cranes_best.get(str(level_num), 0))
 
 
 func get_total_cranes_collected() -> int:
@@ -590,6 +579,27 @@ func get_max_shield_charges() -> int:
 	return shield_level
 
 
+func get_shield_refund_amount() -> int:
+	var total := 0
+	for i in range(1, shield_level):
+		if i < SHIELD_UPGRADE_COSTS.size():
+			total += SHIELD_UPGRADE_COSTS[i]
+	return total
+
+
+func refund_shield_upgrades() -> int:
+	var refund := get_shield_refund_amount()
+	if refund <= 0:
+		return 0
+	shield_level = 1
+	shield_charges = get_max_shield_charges()
+	player_hp = get_max_player_hp()
+	coins += refund
+	upgrades_changed.emit()
+	save_progress()
+	return refund
+
+
 func get_shield_upgrade_cost() -> int:
 	if shield_level >= MAX_UPGRADE_LEVEL:
 		return -1
@@ -606,7 +616,6 @@ func upgrade_shield() -> bool:
 	player_hp = get_max_player_hp()
 	forge_actions_count += 1
 	upgrades_changed.emit()
-	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -652,7 +661,6 @@ func buy_weapon(weapon_res: WeaponData, unlock_cost: int = -1) -> bool:
 	forge_actions_count += 1
 	load_equipped_weapons_for_level(load_all_weapons())
 	upgrades_changed.emit()
-	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -697,24 +705,6 @@ func equip_weapon_to_slot(weapon_id: String, slot_index: int) -> void:
 	save_progress()
 
 
-func toggle_equip_weapon(weapon_id: String) -> void:
-	if not is_weapon_unlocked(weapon_id):
-		return
-	if is_weapon_equipped(weapon_id):
-		if equipped_weapons.size() <= 1:
-			return
-		equipped_weapons.erase(weapon_id)
-	else:
-		if equipped_weapons.size() < MAX_WEAPONS:
-			equipped_weapons.append(weapon_id)
-		else:
-			equipped_weapons[0] = equipped_weapons[1]
-			equipped_weapons[1] = weapon_id
-	load_equipped_weapons_for_level(load_all_weapons())
-	upgrades_changed.emit()
-	save_progress()
-
-
 func load_equipped_weapons_for_level(catalog: Array[WeaponData]) -> void:
 	weapons.clear()
 	var by_id: Dictionary = {}
@@ -735,6 +725,34 @@ func load_equipped_weapons_for_level(catalog: Array[WeaponData]) -> void:
 	weapons_changed.emit(weapons, active_weapon_index)
 
 
+func get_weapon_refund_amount(weapon_res: WeaponData) -> int:
+	if weapon_res == null:
+		return 0
+	var lvl := get_weapon_level(weapon_res.weapon_id)
+	var total := 0
+	for i in range(1, lvl):
+		var c := weapon_res.get_upgrade_cost(i)
+		if c > 0:
+			total += c
+	return total
+
+
+func refund_weapon_upgrades(weapon_res: WeaponData) -> int:
+	var refund := get_weapon_refund_amount(weapon_res)
+	if refund <= 0 or weapon_res == null:
+		return 0
+	var wid := weapon_res.weapon_id
+	weapon_levels[wid] = 1
+	for w in weapons:
+		if w.weapon_id == wid and w.max_ammo > 0:
+			w.current_ammo = w.get_max_ammo(1)
+	coins += refund
+	weapons_changed.emit(weapons, active_weapon_index)
+	upgrades_changed.emit()
+	save_progress()
+	return refund
+
+
 func upgrade_weapon(weapon_res: WeaponData) -> bool:
 	if weapon_res == null:
 		return false
@@ -750,7 +768,6 @@ func upgrade_weapon(weapon_res: WeaponData) -> bool:
 	forge_actions_count += 1
 	weapons_changed.emit(weapons, active_weapon_index)
 	upgrades_changed.emit()
-	challenges_changed.emit()
 	save_progress()
 	return true
 
@@ -777,32 +794,6 @@ func add_coin(amount: int = 1) -> void:
 		coins_changed.emit(get_display_coins())
 	else:
 		coins += amount
-
-
-func pickup_weapon(new_weapon: WeaponData) -> WeaponData:
-	if new_weapon == null:
-		return null
-	var copy := new_weapon.duplicate() as WeaponData
-	var lvl := get_weapon_level(copy.weapon_id)
-	if copy.max_ammo > 0:
-		copy.current_ammo = copy.get_max_ammo(lvl)
-
-	if weapons.size() < MAX_WEAPONS:
-		weapons.append(copy)
-		active_weapon_index = weapons.size() - 1
-		weapons_changed.emit(weapons, active_weapon_index)
-		return null
-	else:
-		var dropped: WeaponData = weapons[active_weapon_index]
-		weapons[active_weapon_index] = copy
-		weapons_changed.emit(weapons, active_weapon_index)
-		return dropped
-
-
-func select_weapon_slot(slot_index: int) -> void:
-	if slot_index >= 0 and slot_index < weapons.size():
-		active_weapon_index = slot_index
-		weapons_changed.emit(weapons, active_weapon_index)
 
 
 func swap_weapon() -> void:
@@ -839,7 +830,6 @@ func on_boss_defeated(reward_coins: int, is_major_boss: bool, next_level_path: S
 			best_boss_rush_time = boss_rush_elapsed
 		var rush_committed := run_coins + 500
 		coins += rush_committed
-		last_victory_committed_coins = rush_committed
 		run_coins = 0
 		in_level_run = false
 		coins_changed.emit(get_display_coins())
@@ -858,7 +848,6 @@ func on_boss_defeated(reward_coins: int, is_major_boss: bool, next_level_path: S
 		level_best_coins[key] = gross
 
 	coins += net_gain
-	last_victory_committed_coins = net_gain
 	run_coins = 0
 	in_level_run = false
 	coins_changed.emit(get_display_coins())
@@ -885,7 +874,6 @@ func on_boss_defeated(reward_coins: int, is_major_boss: bool, next_level_path: S
 
 	pending_map_from_level = current_level
 	pending_map_to_level = unlocked_level
-	challenges_changed.emit()
 	save_progress()
 	level_victory.emit(net_gain, dropped_jade, next_level_path)
 

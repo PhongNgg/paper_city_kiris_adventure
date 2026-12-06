@@ -59,7 +59,6 @@ var dir: int = -1
 var state_timer: float = 1.1
 var gravity: float = 30.0
 var battle_active: bool = false
-var enraged: bool = false
 var phase: int = 1 # 1 (>65%), 2 (30-65%), 3 (<=30% Major Boss)
 var _attacks_since_stagger: int = 0
 var _leap_launched: bool = false
@@ -679,7 +678,6 @@ func take_damage(amount: int, _knockback: Vector3 = Vector3.ZERO) -> void:
 	# Chuyển Pha 2 (<= 65% HP) và Pha 3 (<= 30% HP với Boss Khủng)
 	if phase == 1 and hp > 0 and hp <= int(max_hp * 0.65):
 		phase = 2
-		enraged = true
 		AudioManager.set_boss_phase(2)
 		AudioManager.play_sfx("boss_roar", 2.4, 0.04)
 		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0, 1.2, 0), Color(1.0, 0.35, 0.25, 1.0), 26)

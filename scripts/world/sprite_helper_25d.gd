@@ -24,15 +24,7 @@ static func create_animated_sprite(anim_specs: Dictionary, pixel_size: float = 0
 		var count: int = int(cfg.get("count", 4))
 		var fps: float = float(cfg.get("fps", 8.0))
 		var loop: bool = bool(cfg.get("loop", true))
-		sf.add_animation(anim_name)
-		sf.set_animation_speed(anim_name, fps)
-		sf.set_animation_loop(anim_name, loop)
-		for i in range(count):
-			var p := "%s%s_%d.png" % [folder, prefix, i]
-			if ResourceLoader.exists(p):
-				var tex := load(p) as Texture2D
-				if tex:
-					sf.add_frame(anim_name, tex)
+		add_folder_anim(sf, anim_name, folder, prefix, count, fps, loop)
 		if first_anim.is_empty():
 			first_anim = anim_name
 
@@ -55,3 +47,27 @@ static func create_static_sprite(tex_path: String, pixel_size: float = 0.0046, y
 	if ResourceLoader.exists(tex_path):
 		spr.texture = load(tex_path) as Texture2D
 	return spr
+
+
+static func add_folder_anim(sf: SpriteFrames, anim_name: String, folder: String, prefix: String, count: int, fps: float, loop: bool) -> void:
+	sf.add_animation(anim_name)
+	sf.set_animation_speed(anim_name, fps)
+	sf.set_animation_loop(anim_name, loop)
+	for i in range(count):
+		var p := "%s%s_%d.png" % [folder, prefix, i]
+		if ResourceLoader.exists(p):
+			var tex := load(p) as Texture2D
+			if tex:
+				sf.add_frame(anim_name, tex)
+
+
+static func play_safe(anim_sprite: AnimatedSprite3D, anim_name: String, force_restart: bool = false) -> void:
+	if anim_sprite == null or anim_sprite.sprite_frames == null:
+		return
+	var target := anim_name
+	if not anim_sprite.sprite_frames.has_animation(target):
+		target = "attack" if (anim_name == "attack" and anim_sprite.sprite_frames.has_animation("attack")) else "walk"
+	if not anim_sprite.sprite_frames.has_animation(target):
+		return
+	if force_restart or anim_sprite.animation != target or not anim_sprite.is_playing():
+		anim_sprite.play(target)

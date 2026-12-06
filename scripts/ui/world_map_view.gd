@@ -1,15 +1,39 @@
 class_name WorldMapView
 extends Control
 
-const MAP_TEX_PATH: String = "res://assets/textures/ui_paper/world_map_5_chapters_fhd.png"
-const FOG_SHADER_PATH: String = "res://assets/shaders/world_map_fog.gdshader"
+const MAP_TEX_PATH: String = "res://assets/textures/ui/world_map_5_chapters_fhd.png"
+const FOG_SHADER_PATH: String = "res://resources/shaders/world_map_chapter_fog.gdshader"
 
-const CHAPTER_ANCHORS: Array[Vector2] = [
-	Vector2(0.12, 0.62),
-	Vector2(0.31, 0.46),
-	Vector2(0.50, 0.60),
-	Vector2(0.70, 0.42),
-	Vector2(0.88, 0.52)
+const CHAPTER_ROAD_ANCHORS: Array[Vector2] = [
+	Vector2(0.15, 0.785),
+	Vector2(0.33, 0.556),
+	Vector2(0.49, 0.468),
+	Vector2(0.70, 0.577),
+	Vector2(0.90, 0.838)
+]
+
+const CHAPTER_BADGE_ANCHORS: Array[Vector2] = [
+	Vector2(0.15, 0.88),
+	Vector2(0.34, 0.42),
+	Vector2(0.51, 0.60),
+	Vector2(0.70, 0.44),
+	Vector2(0.88, 0.92)
+]
+
+const ROAD_POLYLINE: Array[Vector2] = [
+	Vector2(0.15, 0.785),
+	Vector2(0.22, 0.752),
+	Vector2(0.28, 0.663),
+	Vector2(0.33, 0.556),
+	Vector2(0.40, 0.485),
+	Vector2(0.49, 0.468),
+	Vector2(0.58, 0.485),
+	Vector2(0.65, 0.525),
+	Vector2(0.70, 0.577),
+	Vector2(0.74, 0.673),
+	Vector2(0.80, 0.789),
+	Vector2(0.86, 0.825),
+	Vector2(0.90, 0.838)
 ]
 
 const CHAPTER_SHORT_NAMES: Array[String] = [
@@ -33,7 +57,7 @@ var _idle_frames: Array[Texture2D] = []
 var _run_frames: Array[Texture2D] = []
 var _anim_timer: float = 0.0
 var _is_walking: bool = false
-var _current_uv: Vector2 = CHAPTER_ANCHORS[0]
+var _current_uv: Vector2 = CHAPTER_ROAD_ANCHORS[0]
 var _highest_completed: int = 0
 var _unlocked_lvl: int = 1
 var _advance_tween: Tween = null
@@ -61,10 +85,11 @@ func _build_layers() -> void:
 	if ResourceLoader.exists(FOG_SHADER_PATH):
 		_shader_mat = ShaderMaterial.new()
 		_shader_mat.shader = load(FOG_SHADER_PATH) as Shader
-		_shader_mat.set_shader_parameter("reveal_x", 0.22)
-		_shader_mat.set_shader_parameter("feather", 0.14)
-		_shader_mat.set_shader_parameter("dark_amount", 0.68)
-		_shader_mat.set_shader_parameter("edge_glow", 0.55)
+		_shader_mat.set_shader_parameter("unlocked_chapter", 1)
+		_shader_mat.set_shader_parameter("current_chapter", 1)
+		_shader_mat.set_shader_parameter("locked_brightness", 0.36)
+		_shader_mat.set_shader_parameter("locked_desaturate", 0.55)
+		_shader_mat.set_shader_parameter("edge_softness", 0.08)
 		_map_tex_rect.material = _shader_mat
 	add_child(_map_tex_rect)
 
@@ -85,7 +110,7 @@ func _build_layers() -> void:
 	for i in range(5):
 		var badge := PanelContainer.new()
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		PaperTopHudStyle.style_dark_pill(badge, 10.0, 4.0)
+		PaperTopHudStyle.style_dark_pill(badge, 14.0, 5.0)
 		var hb := HBoxContainer.new()
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_theme_constant_override("separation", 4)
@@ -94,7 +119,7 @@ func _build_layers() -> void:
 		var lbl := Label.new()
 		lbl.name = "Lbl"
 		lbl.text = CHAPTER_SHORT_NAMES[i]
-		PaperTopHudStyle.style_label(lbl, 12, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
+		PaperTopHudStyle.style_label(lbl, 15, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
 		hb.add_child(lbl)
 
 		_landmarks_layer.add_child(badge)
@@ -102,7 +127,7 @@ func _build_layers() -> void:
 
 	_kiri_shadow = Panel.new()
 	_kiri_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_kiri_shadow.size = Vector2(54, 14)
+	_kiri_shadow.size = Vector2(56, 14)
 	var sh_sb := StyleBoxFlat.new()
 	sh_sb.bg_color = Color(0.08, 0.03, 0.01, 0.55)
 	sh_sb.set_corner_radius_all(8)
@@ -124,8 +149,8 @@ func _build_layers() -> void:
 
 	_kiri_marker = TextureRect.new()
 	_kiri_marker.name = "KiriPin"
-	_kiri_marker.custom_minimum_size = Vector2(96, 64)
-	_kiri_marker.size = Vector2(96, 64)
+	_kiri_marker.custom_minimum_size = Vector2(118, 78)
+	_kiri_marker.size = Vector2(118, 78)
 	_kiri_marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_kiri_marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_kiri_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,18 +179,12 @@ func _load_kiri_frames() -> void:
 
 func get_level_uv(lvl: int) -> Vector2:
 	var clamped := clampi(lvl, 1, 50)
-	var t := (float(clamped - 1) / 49.0) * 4.0
-	var seg := clampi(int(floor(t)), 0, 3)
-	var frac := clampf(t - float(seg), 0.0, 1.0)
-	var p := CHAPTER_ANCHORS[seg].lerp(CHAPTER_ANCHORS[seg + 1], frac)
-	p.y -= sin(frac * PI) * 0.025
-	return p
-
-
-func _get_reveal_for_level(lvl: int, highest_done: int) -> float:
-	if highest_done >= 50:
-		return 1.25
-	return get_level_uv(lvl).x + 0.08
+	var t := clampf(float(clamped - 1) / 49.0, 0.0, 1.0)
+	var max_seg := ROAD_POLYLINE.size() - 1
+	var seg_f := t * float(max_seg)
+	var idx := clampi(int(floor(seg_f)), 0, max_seg - 1)
+	var frac := clampf(seg_f - float(idx), 0.0, 1.0)
+	return ROAD_POLYLINE[idx].lerp(ROAD_POLYLINE[idx + 1], frac)
 
 
 func show_static_progress(unlocked_lvl: int, highest_completed: int) -> void:
@@ -177,8 +196,12 @@ func show_static_progress(unlocked_lvl: int, highest_completed: int) -> void:
 	_highest_completed = clampi(highest_completed, 0, 50)
 	_current_uv = get_level_uv(_unlocked_lvl)
 	_load_kiri_frames()
+
+	var ch := 5 if _highest_completed >= 50 else GameManager.get_chapter_for_level(_unlocked_lvl)
 	if _shader_mat:
-		_shader_mat.set_shader_parameter("reveal_x", _get_reveal_for_level(_unlocked_lvl, _highest_completed))
+		_shader_mat.set_shader_parameter("unlocked_chapter", ch)
+		_shader_mat.set_shader_parameter("current_chapter", ch)
+		_shader_mat.set_shader_parameter("edge_softness", 0.08)
 	_refresh_badge_states()
 	_layout_markers()
 
@@ -192,15 +215,17 @@ func play_level_advance(from_lvl: int, to_lvl: int, duration: float = 2.0, on_fi
 	_unlocked_lvl = end_lvl
 	_highest_completed = clampi(GameManager.highest_completed_level, 0, 50)
 
-	var from_uv := get_level_uv(start_lvl)
-	var from_reveal := _get_reveal_for_level(start_lvl, maxi(0, start_lvl - 1))
-	var to_reveal := _get_reveal_for_level(end_lvl, _highest_completed)
+	var from_ch := GameManager.get_chapter_for_level(start_lvl)
+	var to_ch := 5 if _highest_completed >= 50 else GameManager.get_chapter_for_level(end_lvl)
+	var switched_ch := false
 
-	_current_uv = from_uv
+	_current_uv = get_level_uv(start_lvl)
 	_is_walking = true
 	_sparkles.emitting = true
 	if _shader_mat:
-		_shader_mat.set_shader_parameter("reveal_x", from_reveal)
+		_shader_mat.set_shader_parameter("unlocked_chapter", from_ch)
+		_shader_mat.set_shader_parameter("current_chapter", from_ch)
+		_shader_mat.set_shader_parameter("edge_softness", 0.08)
 	_refresh_badge_states()
 	_layout_markers()
 
@@ -213,19 +238,26 @@ func play_level_advance(from_lvl: int, to_lvl: int, duration: float = 2.0, on_fi
 			var upper := clampi(lower + 1, 1, 50)
 			var f := lvl_f - float(lower)
 			_current_uv = get_level_uv(lower).lerp(get_level_uv(upper), f)
+			if not switched_ch and t >= 0.45 and _shader_mat:
+				switched_ch = true
+				_shader_mat.set_shader_parameter("unlocked_chapter", to_ch)
+				_shader_mat.set_shader_parameter("current_chapter", to_ch)
 			_layout_markers(),
 		0.0, 1.0, duration
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_advance_tween.tween_method(
-		func(rx: float):
+		func(s: float):
 			if _shader_mat:
-				_shader_mat.set_shader_parameter("reveal_x", rx),
-		from_reveal, to_reveal, duration
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				_shader_mat.set_shader_parameter("edge_softness", s),
+		0.13, 0.08, duration
+	)
 
 	_advance_tween.chain().tween_callback(func():
 		_is_walking = false
 		_sparkles.emitting = false
+		if _shader_mat:
+			_shader_mat.set_shader_parameter("unlocked_chapter", to_ch)
+			_shader_mat.set_shader_parameter("current_chapter", to_ch)
 		if on_finished.is_valid():
 			on_finished.call()
 	)
@@ -240,22 +272,22 @@ func _refresh_badge_states() -> void:
 		var cleared := (_highest_completed >= ch_num * 10)
 		var current := (ch_num == active_ch and not cleared)
 		if cleared:
-			PaperTopHudStyle.style_cream_badge(badge, 14.0, 5.0)
+			PaperTopHudStyle.style_cream_badge(badge, 16.0, 6.0)
 			if lbl:
 				lbl.text = "%s ✓" % CHAPTER_SHORT_NAMES[i]
-				PaperTopHudStyle.style_label(lbl, 12, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+				PaperTopHudStyle.style_label(lbl, 15, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 			badge.modulate = Color.WHITE
 		elif current:
-			PaperTopHudStyle.style_dark_pill(badge, 14.0, 5.0)
+			PaperTopHudStyle.style_dark_pill(badge, 16.0, 6.0)
 			if lbl:
 				lbl.text = CHAPTER_SHORT_NAMES[i]
-				PaperTopHudStyle.style_label(lbl, 12, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 2)
+				PaperTopHudStyle.style_label(lbl, 15, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 2)
 			badge.modulate = Color.WHITE
 		else:
-			PaperTopHudStyle.style_dark_pill(badge, 14.0, 5.0)
+			PaperTopHudStyle.style_dark_pill(badge, 16.0, 6.0)
 			if lbl:
 				lbl.text = CHAPTER_SHORT_NAMES[i]
-				PaperTopHudStyle.style_label(lbl, 12, Color(0.92, 0.86, 0.76, 0.96), PaperTopHudStyle.INK, 2)
+				PaperTopHudStyle.style_label(lbl, 15, Color(0.92, 0.86, 0.76, 0.96), PaperTopHudStyle.INK, 2)
 			badge.modulate = Color.WHITE
 		badge.reset_size()
 
@@ -268,18 +300,18 @@ func _layout_markers() -> void:
 		_path_drawer.queue_redraw()
 	for i in range(_chapter_badges.size()):
 		var b := _chapter_badges[i]
-		var anchor := CHAPTER_ANCHORS[i] * sz
+		var anchor := CHAPTER_BADGE_ANCHORS[i] * sz
 		var b_sz := b.get_combined_minimum_size()
 		b.position = Vector2(
 			clampf(anchor.x - b_sz.x * 0.5, 8.0, sz.x - b_sz.x - 8.0),
-			clampf(anchor.y + 22.0, 8.0, sz.y - b_sz.y - 8.0)
+			clampf(anchor.y - b_sz.y * 0.5, 8.0, sz.y - b_sz.y - 8.0)
 		)
 	var k_pos := _current_uv * sz
 	if _kiri_shadow:
-		_kiri_shadow.position = k_pos + Vector2(-27.0, -4.0)
+		_kiri_shadow.position = k_pos + Vector2(-28.0, -4.0)
 	if _kiri_marker:
 		var bob := sin(_anim_timer * (10.0 if _is_walking else 4.0)) * (3.0 if _is_walking else 2.5)
-		_kiri_marker.position = k_pos + Vector2(-48.0, -60.0 + bob)
+		_kiri_marker.position = k_pos + Vector2(-59.0, -72.0 + bob)
 	if _sparkles:
 		_sparkles.position = k_pos + Vector2(0.0, -24.0)
 
@@ -290,18 +322,12 @@ func _on_path_draw() -> void:
 	var sz := size
 	if sz.x <= 10.0 or sz.y <= 10.0:
 		return
-	for lvl in range(1, 50):
-		var a := get_level_uv(lvl) * sz
-		var b := get_level_uv(lvl + 1) * sz
-		var lit := (lvl <= _unlocked_lvl)
-		var col := Color(0.98, 0.86, 0.44, 0.92) if lit else Color(0.32, 0.24, 0.18, 0.55)
-		if lvl % 2 == 1:
-			_path_drawer.draw_line(a, b, Color(0.16, 0.06, 0.02, 0.65), 5.0, true)
-			_path_drawer.draw_line(a, b, col, 2.8, true)
+	var active_ch := GameManager.get_chapter_for_level(_unlocked_lvl)
 	for i in range(5):
-		var p := CHAPTER_ANCHORS[i] * sz
+		var p := CHAPTER_ROAD_ANCHORS[i] * sz
 		var cleared := (_highest_completed >= (i + 1) * 10)
-		var dot_col := Color(0.98, 0.82, 0.34, 1.0) if cleared else Color(0.95, 0.90, 0.80, 0.92)
+		var is_cur := ((i + 1) == active_ch)
+		var dot_col := Color(0.98, 0.82, 0.34, 1.0) if (cleared or is_cur) else Color(0.75, 0.70, 0.64, 0.90)
 		_path_drawer.draw_circle(p, 9.0, PaperTopHudStyle.INK)
 		_path_drawer.draw_circle(p, 6.0, dot_col)
 
@@ -316,4 +342,4 @@ func _process(delta: float) -> void:
 			_kiri_marker.texture = frames[idx]
 		var k_pos := _current_uv * size
 		var bob := sin(_anim_timer * (10.0 if _is_walking else 4.0)) * (3.0 if _is_walking else 2.5)
-		_kiri_marker.position = k_pos + Vector2(-48.0, -60.0 + bob)
+		_kiri_marker.position = k_pos + Vector2(-59.0, -72.0 + bob)

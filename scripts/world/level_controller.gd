@@ -158,7 +158,7 @@ func _ready() -> void:
 	# Hạc Giấy (nếu đã mở) hoặc Ông Cụ Vá Sách dẫn chuyện & mẹo đầu màn
 	if pet_crane and pet_crane.has_method("deliver_level_start_guide"):
 		pet_crane.deliver_level_start_guide(lvl, ch_idx)
-	elif not GameManager.boss_rush_mode:
+	else:
 		var guide_msg := "Màn %d/50 — Hãy gom Xu mang về Lò Rèn Giấy và thu thập 3 Hạc Giấy Vàng trong màn để hồi đầy máu!" % lvl
 		if GameManager.is_chase_level(lvl):
 			guide_msg = "Màn Rượt Đuổi %d/50! Sóng Giấy Cuốn đang ập tới sau lưng — chạy hết tốc lực và dùng lò xo!" % lvl

@@ -1,24 +1,15 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/level_controller.gd" id="0_ctrl"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_pl"]
 [ext_resource type="PackedScene" path="res://scenes/ui/mobile_hud.tscn" id="2_hud"]
 [ext_resource type="Script" path="res://scripts/world/hazard_zone.gd" id="3_haz"]
-[ext_resource type="Script" path="res://scripts/world/coin_3d.gd" id="4_coin"]
-[ext_resource type="Script" path="res://scripts/world/weapon_pickup.gd" id="5_wpn"]
-[ext_resource type="Resource" path="res://resources/weapons/sword.tres" id="6_sword"]
-[ext_resource type="Resource" path="res://resources/weapons/shuriken.tres" id="7_shuriken"]
-[ext_resource type="Script" path="res://scripts/enemies/enemy_crocodile.gd" id="8_croc"]
 [ext_resource type="Script" path="res://scripts/enemies/boss_armored_crocodile.gd" id="9_boss"]
-[ext_resource type="Script" path="res://scripts/enemies/enemy_spider.gd" id="10_spider"]
-[ext_resource type="Texture2D" path="res://assets/textures/coin_paper.svg" id="14_coin_tex"]
-[ext_resource type="Texture2D" path="res://assets/textures/environments/props/obstacle_spikes.png" id="15_spikes_tex"]
-[ext_resource type="Texture2D" path="res://assets/textures/environments/props/obstacle_mud.png" id="16_mud_tex"]
 [ext_resource type="Texture2D" path="res://assets/textures/environments/props/mg_tree.png" id="17_tree_tex"]
 [ext_resource type="Texture2D" path="res://assets/textures/environments/backdrops/ch1_park_backdrop.png" id="19_skyline_tex"]
 [ext_resource type="Texture2D" path="res://assets/textures/environments/props/fg_grass.png" id="20_grass_tex"]
 [ext_resource type="Texture2D" path="res://assets/textures/environments/props/fg_lamp.png" id="21_lamp_tex"]
-[ext_resource type="Texture2D" path="res://assets/textures/environments/props/wall_brick.png" id="22_brick_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/obstacles/themed/ch1/wall.png" id="22_brick_tex"]
 [ext_resource type="Texture2D" path="res://assets/textures/environments/grounds/ground_ch1_park.png" id="23_ground_tex"]
 [ext_resource type="Script" path="res://scripts/world/camera_25d.gd" id="24_cam"]
 [ext_resource type="SpriteFrames" path="res://resources/boss_ch1_croc_frames.tres" id="25_boss_frames"]
@@ -49,32 +40,14 @@ size = Vector3(260, 2, 1.8)
 albedo_texture = ExtResource("23_ground_tex")
 uv1_scale = Vector3(31, 1, 1)
 
-[sub_resource type="BoxShape3D" id="BoxShape_wall_low"]
-size = Vector3(1.5, 1.4, 1.1)
-
-[sub_resource type="BoxShape3D" id="BoxShape_wall_high"]
-size = Vector3(1.8, 3.1, 1.1)
-
 [sub_resource type="BoxShape3D" id="BoxShape_arena_wall"]
 size = Vector3(1.8, 6.0, 1.1)
 
 [sub_resource type="BoxShape3D" id="BoxShape_zone"]
 size = Vector3(2.4, 0.6, 1.2)
 
-[sub_resource type="BoxShape3D" id="BoxShape_spikes"]
-size = Vector3(1.9, 0.72, 1.0)
-
-[sub_resource type="SphereShape3D" id="SphereShape_pick"]
-radius = 0.75
-
-[sub_resource type="BoxShape3D" id="BoxShape_croc"]
-size = Vector3(1.4, 0.85, 0.8)
-
 [sub_resource type="BoxShape3D" id="BoxShape_boss"]
 size = Vector3(2.4, 1.6, 1.0)
-
-[sub_resource type="BoxShape3D" id="BoxShape_spider"]
-size = Vector3(1.0, 1.0, 0.8)
 
 [node name="Level01Park" type="Node3D"]
 script = ExtResource("0_ctrl")

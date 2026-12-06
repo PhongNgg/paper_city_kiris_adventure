@@ -28,7 +28,6 @@ var _player: Node3D = null
 var _sprite: AnimatedSprite3D = null
 var _alert_badge: Label3D = null
 var _time_acc: float = 0.0
-var _level_elapsed: float = 0.0
 var _hint_cooldown: float = 0.0
 var _guide_target: Node3D = null
 var _guide_focus_timer: float = 0.0
@@ -112,7 +111,6 @@ func _process(delta: float) -> void:
 		_has_player_moved = true
 
 	_time_acc += delta
-	_level_elapsed += delta
 	_hint_cooldown = maxf(0.0, _hint_cooldown - delta)
 
 	var facing := 1
@@ -138,15 +136,10 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(target_pos, clampf(delta * 6.5, 0.0, 1.0))
 	scale.x = 1.0 if facing >= 0 else -1.0
 
-	if GameManager.boss_rush_mode:
-		if GameManager.pet_crane_level >= 2 and _has_player_moved:
-			_update_combat_assist(delta)
-		return
-
 	if GameManager.pet_crane_level >= 2 and _has_player_moved:
 		_update_combat_assist(delta)
 
-	if _hint_cooldown > 0.0 or not _has_player_moved:
+	if GameManager.boss_rush_mode or _hint_cooldown > 0.0 or not _has_player_moved:
 		return
 
 	# 1. Hướng dẫn khi gặp quái khắc chế vũ khí (CHỈ 1 LẦN mỗi màn)

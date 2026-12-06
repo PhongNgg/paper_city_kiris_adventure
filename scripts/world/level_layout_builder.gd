@@ -2,9 +2,6 @@ class_name LevelLayoutBuilder
 extends RefCounted
 
 const THEMED_BASE: String = "res://assets/textures/obstacles/themed"
-const TEX_BRICK_FALLBACK: String = "res://assets/textures/environments/props/wall_brick.png"
-const TEX_SPIKES_FALLBACK: String = "res://assets/textures/environments/props/obstacle_spikes.png"
-const TEX_MUD_FALLBACK: String = "res://assets/textures/environments/props/obstacle_mud.png"
 const TEX_COIN: String = "res://assets/textures/coin_paper.svg"
 
 const SCRIPT_HAZARD: String = "res://scripts/world/hazard_zone.gd"
@@ -23,24 +20,6 @@ const SCRIPT_SLIME_ENEMY: String = "res://scripts/enemies/enemy_paper_slime.gd"
 const SCRIPT_SNIPER_ENEMY: String = "res://scripts/enemies/enemy_turret_sniper.gd"
 
 const WPN_SWORD: String = "res://resources/weapons/sword.tres"
-const WPN_SHURIKEN: String = "res://resources/weapons/shuriken.tres"
-const WPN_BOMB: String = "res://resources/weapons/bomb.tres"
-
-const STATIC_REPLACE_NODES: Array[String] = [
-	"LowWall",
-	"HighWall",
-	"SpikesPit",
-	"MudPit",
-	"PickupSword",
-	"PickupShuriken",
-	"EnemyCrocodile1",
-	"EnemyCrocodile2",
-	"EnemyCrocodile",
-	"EnemyCrocodile3",
-	"EnemySpider1",
-	"EnemySpider",
-	"EnemySpider2"
-]
 
 enum SetPiece {
 	WALL_HOP,
@@ -60,27 +39,17 @@ enum SetPiece {
 }
 
 
-static func _load_themed_tex(ch_idx: int, name_key: String, fallback_path: String) -> Texture2D:
+static func _load_themed_tex(ch_idx: int, name_key: String) -> Texture2D:
 	var ch := clampi(ch_idx + 1, 1, 5)
 	var path := "%s/ch%d/%s.png" % [THEMED_BASE, ch, name_key]
 	if ResourceLoader.exists(path):
-		var tex := load(path) as Texture2D
-		if tex:
-			return tex
-	if fallback_path.is_empty():
-		return null
-	return load(fallback_path) as Texture2D
+		return load(path) as Texture2D
+	return null
 
 
 static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void:
 	if level_root == null:
 		return
-
-	for node_name in STATIC_REPLACE_NODES:
-		var old_node := level_root.get_node_or_null(node_name)
-		if old_node:
-			level_root.remove_child(old_node)
-			old_node.free()
 
 	var old_dyn := level_root.get_node_or_null("DynamicLevelContent")
 	if old_dyn:
@@ -104,12 +73,12 @@ static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void
 
 	var assets := {
 		"ch_idx": ch_idx,
-		"wall": _load_themed_tex(ch_idx, "wall", TEX_BRICK_FALLBACK),
-		"platform": _load_themed_tex(ch_idx, "platform", TEX_BRICK_FALLBACK),
-		"support": _load_themed_tex(ch_idx, "support", ""),
-		"support_cable": _load_themed_tex(ch_idx, "support_cable", ""),
-		"spikes": _load_themed_tex(ch_idx, "spikes", TEX_SPIKES_FALLBACK),
-		"mud": _load_themed_tex(ch_idx, "slow", TEX_MUD_FALLBACK),
+		"wall": _load_themed_tex(ch_idx, "wall"),
+		"platform": _load_themed_tex(ch_idx, "platform"),
+		"support": _load_themed_tex(ch_idx, "support"),
+		"support_cable": _load_themed_tex(ch_idx, "support_cable"),
+		"spikes": _load_themed_tex(ch_idx, "spikes"),
+		"mud": _load_themed_tex(ch_idx, "slow"),
 		"coin": load(TEX_COIN) as Texture2D,
 		"hazard_script": load(SCRIPT_HAZARD) as Script,
 		"coin_script": load(SCRIPT_COIN) as Script,

@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/paper_forge_hub.gd" id="1_hub"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_paper/paper_forge_workshop_bg.png" id="2_wsbg"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/paper_forge_workshop_fhd.png" id="2_wsbg"]
 
 [node name="PaperForgeHub" type="Control"]
 layout_mode = 3
@@ -12,98 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_hub")
 
-[node name="BG" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.10, 0.05, 0.03, 1)
-
-[node name="SafeMargin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TopHudPanel" type="PanelContainer" parent="SafeMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 46)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="TopBar" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BtnHome" type="Button" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-custom_minimum_size = Vector2(46, 38)
-layout_mode = 2
-text = "←"
-
-[node name="ProgressBadge" type="PanelContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge"]
-layout_mode = 2
-theme_override_constants/separation = 6
-mouse_filter = 2
-
-[node name="StageIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox"]
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-
-[node name="ProgressLabel" type="Label" parent="SafeMargin/MainVBox/TopHudPanel/TopBar/ProgressBadge/HBox"]
-layout_mode = 2
-text = "Màn 1/50 · Chương 1"
-mouse_filter = 2
-
-[node name="Spacer" type="Control" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Stats" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-layout_mode = 2
-theme_override_constants/separation = 14
-mouse_filter = 2
-
-[node name="BtnMap" type="Button" parent="SafeMargin/MainVBox/TopHudPanel/TopBar"]
-custom_minimum_size = Vector2(118, 38)
-layout_mode = 2
-text = "Bản Đồ"
-
-[node name="BodyHBox" type="HBoxContainer" parent="SafeMargin/MainVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 16
-
-[node name="LeftStageCol" type="VBoxContainer" parent="SafeMargin/MainVBox/BodyHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.42
-theme_override_constants/separation = 8
-
-[node name="StageCard" type="PanelContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol"]
-layout_mode = 2
-size_flags_vertical = 3
-clip_contents = true
-
-[node name="StageArea" type="Control" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard"]
-layout_mode = 2
-clip_contents = true
-
-[node name="WorkshopBG" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
+[node name="WorkshopBG" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -115,221 +24,433 @@ expand_mode = 1
 stretch_mode = 6
 mouse_filter = 2
 
-[node name="WarmTint" type="ColorRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
+[node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.12, 0.05, 0.02, 0.16)
+
+[node name="RootControl" type="Control" parent="SafeMargin"]
+layout_mode = 2
 mouse_filter = 2
 
-[node name="ArmorBadge" type="PanelContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
+[node name="LeftStage" type="Control" parent="SafeMargin/RootControl"]
 layout_mode = 1
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 210.0
-offset_bottom = 48.0
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 0.49
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea/ArmorBadge"]
+[node name="BookbinderSprite" type="TextureRect" parent="SafeMargin/RootControl/LeftStage"]
+layout_mode = 1
+anchor_left = 0.58
+anchor_top = 0.52
+anchor_right = 0.96
+anchor_bottom = 0.87
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KiriSprite" type="TextureRect" parent="SafeMargin/RootControl/LeftStage"]
+layout_mode = 1
+anchor_left = 0.08
+anchor_top = 0.57
+anchor_right = 0.54
+anchor_bottom = 0.96
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(140, 140)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="PetCraneSprite" type="TextureRect" parent="SafeMargin/RootControl/LeftStage"]
+visible = false
+layout_mode = 1
+anchor_left = 0.06
+anchor_top = 0.51
+anchor_right = 0.23
+anchor_bottom = 0.64
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="BookbinderBubble" type="PanelContainer" parent="SafeMargin/RootControl/LeftStage"]
+visible = false
+layout_mode = 1
+offset_left = 16.0
+offset_top = 82.0
+offset_right = 360.0
+offset_bottom = 176.0
+
+[node name="BubbleLbl" type="Label" parent="SafeMargin/RootControl/LeftStage/BookbinderBubble"]
 layout_mode = 2
-theme_override_constants/separation = 6
+text = "Cháu cứ chọn vũ khí để ta rèn nhé!"
+autowrap_mode = 2
 
-[node name="OutfitIcon" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea/ArmorBadge/HBox"]
-custom_minimum_size = Vector2(28, 28)
+[node name="ArmorTag" type="PanelContainer" parent="SafeMargin/RootControl/LeftStage"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -66.0
+offset_right = 324.0
+offset_bottom = -8.0
+grow_vertical = 0
+
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/RootControl/LeftStage/ArmorTag"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OutfitIcon" type="TextureRect" parent="SafeMargin/RootControl/LeftStage/ArmorTag/HBox"]
+custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ArmorLbl" type="Label" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea/ArmorBadge/HBox"]
+[node name="ArmorLbl" type="Label" parent="SafeMargin/RootControl/LeftStage/ArmorTag/HBox"]
 layout_mode = 2
 text = "Giáp Lv.1 · HP 100"
 
-[node name="BookbinderBubble" type="PanelContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
-visible = false
+[node name="TopLeftRibbon" type="PanelContainer" parent="SafeMargin/RootControl"]
+custom_minimum_size = Vector2(540, 76)
 layout_mode = 1
-offset_left = 10.0
-offset_top = 54.0
-offset_right = 248.0
-offset_bottom = 122.0
+offset_right = 588.0
+offset_bottom = 76.0
 
-[node name="BubbleLbl" type="Label" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea/BookbinderBubble"]
+[node name="TopLeftHBox" type="HBoxContainer" parent="SafeMargin/RootControl/TopLeftRibbon"]
 layout_mode = 2
-text = "Cháu cứ chọn vũ khí để ta mài sắc giấy nhé!"
-autowrap_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
 
-[node name="NpcShadow" type="Panel" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 34.0
-offset_top = -36.0
-offset_right = 152.0
-offset_bottom = -18.0
-grow_vertical = 0
-mouse_filter = 2
+[node name="BtnHome" type="Button" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
+custom_minimum_size = Vector2(48, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "←"
 
-[node name="BookbinderSprite" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = -246.0
-offset_right = 190.0
-offset_bottom = -20.0
-grow_vertical = 0
+[node name="CoinRow" type="HBoxContainer" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CoinIcon" type="TextureRect" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/CoinRow"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="KiriShadow" type="Panel" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -210.0
-offset_top = -36.0
-offset_right = -78.0
-offset_bottom = -16.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
+[node name="CoinLbl" type="Label" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/CoinRow"]
+layout_mode = 2
+text = "0"
 
-[node name="KiriSprite" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -290.0
-offset_top = -268.0
-offset_right = -4.0
-offset_bottom = -16.0
-grow_horizontal = 0
-grow_vertical = 0
-pivot_offset = Vector2(143, 126)
+[node name="JadeRow" type="HBoxContainer" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="JadeIcon" type="TextureRect" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/JadeRow"]
+custom_minimum_size = Vector2(24, 32)
+layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
 
-[node name="PetCraneSprite" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/StageCard/StageArea"]
-visible = false
+[node name="JadeLbl" type="Label" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/JadeRow"]
+layout_mode = 2
+text = "0/5"
+
+[node name="StageRow" type="HBoxContainer" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StageIcon" type="TextureRect" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/StageRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StageLbl" type="Label" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/StageRow"]
+layout_mode = 2
+text = "Màn 1/50"
+
+[node name="BtnMap" type="TextureButton" parent="SafeMargin/RootControl"]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -255.0
-offset_top = 102.0
-offset_right = -155.0
-offset_bottom = 188.0
+offset_left = -88.0
+offset_top = -2.0
+offset_right = -4.0
+offset_bottom = 78.0
 grow_horizontal = 0
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="RightLedgerCol" type="VBoxContainer" parent="SafeMargin/RootControl"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 0.485
+anchor_right = 0.995
+anchor_bottom = 1.0
+offset_top = 42.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_constants/separation = -8
+
+[node name="TabRow" type="HBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TabWeapons" type="TextureButton" parent="SafeMargin/RootControl/RightLedgerCol/TabRow"]
+custom_minimum_size = Vector2(80, 66)
+layout_mode = 2
+size_flags_vertical = 8
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TabCharms" type="TextureButton" parent="SafeMargin/RootControl/RightLedgerCol/TabRow"]
+custom_minimum_size = Vector2(80, 66)
+layout_mode = 2
+size_flags_vertical = 8
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TabJade" type="TextureButton" parent="SafeMargin/RootControl/RightLedgerCol/TabRow"]
+custom_minimum_size = Vector2(80, 66)
+layout_mode = 2
+size_flags_vertical = 8
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="JadeTabIcon" type="TextureRect" parent="SafeMargin/RootControl/RightLedgerCol/TabRow/TabJade"]
+layout_mode = 1
+anchor_left = 0.22
+anchor_top = 0.24
+anchor_right = 0.78
+anchor_bottom = 0.74
+grow_horizontal = 2
+grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
-[node name="LoadoutRow" type="HBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Slot1Pill" type="PanelContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow/Slot1Pill"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow/Slot1Pill/HBox"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Lbl" type="Label" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow/Slot1Pill/HBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ô 1: Kiếm Giấy Lv.1"
-
-[node name="Slot2Pill" type="PanelContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow/Slot2Pill"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow/Slot2Pill/HBox"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Lbl" type="Label" parent="SafeMargin/MainVBox/BodyHBox/LeftStageCol/LoadoutRow/Slot2Pill/HBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ô 2: Trống"
-
-[node name="RightPrepCol" type="VBoxContainer" parent="SafeMargin/MainVBox/BodyHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.58
-theme_override_constants/separation = 10
-
-[node name="TabRow" type="HBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="TabWeapons" type="Button" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/TabRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Vũ Khí & Khiên"
-
-[node name="TabCharms" type="Button" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/TabRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Phù Hiệu & Pet"
-
-[node name="TabJade" type="Button" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/TabRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ngọc & Thử Thách"
-
-[node name="TabPanel" type="PanelContainer" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="TabScroll" type="ScrollContainer" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/TabPanel"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="TabContent" type="VBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/TabPanel/TabScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="LaunchRow" type="HBoxContainer" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BtnBossRush" type="Button" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/LaunchRow"]
+[node name="JadeBadge" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol/TabRow/TabJade"]
 visible = false
-custom_minimum_size = Vector2(210, 56)
-layout_mode = 2
-text = "Đấu Trường 5 Boss"
+layout_mode = 1
+anchor_left = 0.62
+anchor_top = 0.04
+anchor_right = 0.98
+anchor_bottom = 0.42
+grow_horizontal = 0
+mouse_filter = 2
 
-[node name="BtnLaunch" type="Button" parent="SafeMargin/MainVBox/BodyHBox/RightPrepCol/LaunchRow"]
-custom_minimum_size = Vector2(0, 56)
+[node name="BadgeLbl" type="Label" parent="SafeMargin/RootControl/RightLedgerCol/TabRow/TabJade/JadeBadge"]
+layout_mode = 2
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="TabSpacer" type="Control" parent="SafeMargin/RootControl/RightLedgerCol/TabRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "VÀO MÀN 1 →"
+
+[node name="LedgerSheet" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LedgerVBox" type="VBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="UpperContent" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GridTab0" type="GridContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/UpperContent"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="TabScroll" type="ScrollContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/UpperContent"]
+visible = false
+clip_contents = true
+layout_mode = 2
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 1
+
+[node name="ScrollList" type="VBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/UpperContent/TabScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Divider" type="ColorRect" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.68, 0.55, 0.40, 0.72)
+
+[node name="LowerTray" type="HBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox"]
+custom_minimum_size = Vector2(0, 108)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="EquippedCol" type="VBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/EquippedCol"]
+layout_mode = 2
+text = "Vũ Khí Mang Theo"
+
+[node name="SlotsRow" type="HBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/EquippedCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Slot1Panel" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/EquippedCol/SlotsRow"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+
+[node name="Slot1Btn" type="Button" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/EquippedCol/SlotsRow/Slot1Panel"]
+layout_mode = 2
+flat = true
+expand_icon = true
+
+[node name="Slot2Panel" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/EquippedCol/SlotsRow"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+
+[node name="Slot2Btn" type="Button" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/EquippedCol/SlotsRow/Slot2Panel"]
+layout_mode = 2
+flat = true
+expand_icon = true
+
+[node name="CharmsCol" type="VBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol"]
+layout_mode = 2
+text = "Phù Hiệu"
+horizontal_alignment = 1
+
+[node name="CirclesRow" type="HBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Charm1Wrap" type="Control" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol/CirclesRow"]
+custom_minimum_size = Vector2(66, 66)
+layout_mode = 2
+
+[node name="Bg" type="TextureRect" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol/CirclesRow/Charm1Wrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Charm1Btn" type="Button" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol/CirclesRow/Charm1Wrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+flat = true
+expand_icon = true
+
+[node name="Charm2Wrap" type="Control" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol/CirclesRow"]
+custom_minimum_size = Vector2(66, 66)
+layout_mode = 2
+
+[node name="Bg" type="TextureRect" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol/CirclesRow/Charm2Wrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Charm2Btn" type="Button" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/CharmsCol/CirclesRow/Charm2Wrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+flat = true
+expand_icon = true
+
+[node name="TraySpacer" type="Control" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RefundCol" type="VBoxContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="BtnRefund" type="TextureButton" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/RefundCol"]
+custom_minimum_size = Vector2(58, 58)
+layout_mode = 2
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="RefundLbl" type="Label" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/RefundCol"]
+layout_mode = 2
+text = "Hoàn Xu"
+horizontal_alignment = 1
+
+[node name="BtnBossRush" type="Button" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray"]
+visible = false
+custom_minimum_size = Vector2(88, 74)
+layout_mode = 2
+size_flags_vertical = 4
+text = "5 Boss"
+
+[node name="BtnLaunch" type="TextureButton" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray"]
+custom_minimum_size = Vector2(134, 92)
+layout_mode = 2
+size_flags_vertical = 4
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="LaunchLbl" type="Label" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/BtnLaunch"]
+layout_mode = 1
+anchor_top = 0.60
+anchor_right = 1.0
+anchor_bottom = 0.87
+grow_horizontal = 2
+grow_vertical = 2
+text = "Màn 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="WorldMapModal" type="ColorRect" parent="."]
 visible = false
@@ -366,7 +487,7 @@ size_flags_horizontal = 3
 text = "Bản Đồ Hành Trình 5 Chương"
 
 [node name="BtnCloseMap" type="Button" parent="WorldMapModal/ModalFrame/ModalVBox/ModalTop"]
-custom_minimum_size = Vector2(110, 38)
+custom_minimum_size = Vector2(130, 46)
 layout_mode = 2
 text = "Đóng"
 

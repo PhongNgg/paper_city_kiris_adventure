@@ -73,37 +73,17 @@ func _setup_animations() -> void:
 		var ch_sf := load(CHAPTER_FRAMES[ch_idx]) as SpriteFrames
 		if ch_sf:
 			anim_sprite.sprite_frames = ch_sf
-			_play_safe("walk")
+			SpriteHelper25D.play_safe(anim_sprite, "walk")
 			return
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
-	_add_anim(sf, "walk", 9.0, true)
-	_add_anim(sf, "attack", 12.0, true)
-	_add_anim(sf, "hurt", 12.0, false)
-	_add_anim(sf, "die", 12.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "walk", FRAME_DIR, "walk", 4, 9.0, true)
+	SpriteHelper25D.add_folder_anim(sf, "attack", FRAME_DIR, "attack", 4, 12.0, true)
+	SpriteHelper25D.add_folder_anim(sf, "hurt", FRAME_DIR, "hurt", 4, 12.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "die", FRAME_DIR, "die", 4, 12.0, false)
 	anim_sprite.sprite_frames = sf
 	anim_sprite.play("walk")
-
-func _play_safe(anim_name: String, force_restart: bool = false) -> void:
-	if anim_sprite == null or anim_sprite.sprite_frames == null:
-		return
-	var target := anim_name
-	if not anim_sprite.sprite_frames.has_animation(target):
-		target = "attack" if (anim_name == "attack" and anim_sprite.sprite_frames.has_animation("attack")) else "walk"
-	if not anim_sprite.sprite_frames.has_animation(target):
-		return
-	if force_restart or anim_sprite.animation != target or not anim_sprite.is_playing():
-		anim_sprite.play(target)
-
-func _add_anim(sf: SpriteFrames, anim_name: String, fps: float, loop: bool) -> void:
-	sf.add_animation(anim_name)
-	sf.set_animation_speed(anim_name, fps)
-	sf.set_animation_loop(anim_name, loop)
-	for i in range(4):
-		var tex := load("%s%s_%d.png" % [FRAME_DIR, anim_name, i]) as Texture2D
-		if tex:
-			sf.add_frame(anim_name, tex)
 
 func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
@@ -174,11 +154,11 @@ func _physics_process(delta: float) -> void:
 		if player:
 			anim_sprite.flip_h = (player.global_position.x < global_position.x)
 		if hurt_timer > 0.0:
-			_play_safe("hurt")
+			SpriteHelper25D.play_safe(anim_sprite, "hurt")
 		elif state in [SpiderState.DIVE_TELEGRAPH, SpiderState.DIVE, SpiderState.DIVE_HOLD, SpiderState.SPIT_TELEGRAPH]:
-			_play_safe("attack")
+			SpriteHelper25D.play_safe(anim_sprite, "attack")
 		else:
-			_play_safe("walk")
+			SpriteHelper25D.play_safe(anim_sprite, "walk")
 
 	# Damage player on contact (collider half-width 0.50 + player radius 0.38 = 0.88m)
 	if player and hurt_timer <= 0.0:
@@ -222,7 +202,7 @@ func take_damage(amount: int, _knockback: Vector3 = Vector3.ZERO) -> void:
 		_hp_bar.set_hp(hp, max_hp)
 	hurt_timer = 0.28
 	if anim_sprite:
-		_play_safe("hurt", true)
+		SpriteHelper25D.play_safe(anim_sprite, "hurt", true)
 		anim_sprite.modulate = Color(2.0, 1.5, 1.5, 1.0)
 		get_tree().create_timer(0.1).timeout.connect(func():
 			if is_instance_valid(anim_sprite):

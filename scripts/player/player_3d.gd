@@ -25,7 +25,6 @@ extends CharacterBody3D
 
 const KiriRigScript = preload("res://scripts/player/kiri_sprite_25d.gd")
 
-@onready var visual_pivot: Node3D = $VisualPivot
 @onready var kiri_rig: KiriRigScript = $VisualPivot/KiriRig
 @onready var combat_pivot: Node3D = $CombatPivot
 @onready var melee_area: Area3D = $CombatPivot/MeleeArea
@@ -530,12 +529,6 @@ func _restart_level_from_start() -> void:
 	GameManager.reset_level_run_state()
 	if get_tree():
 		get_tree().call_deferred("reload_current_scene")
-
-
-func respawn_at_checkpoint() -> void:
-	velocity = Vector3.ZERO
-	global_position = GameManager.checkpoint_position
-	GameManager.reset_player_vitals()
 
 
 func set_in_mud(entered: bool) -> void:

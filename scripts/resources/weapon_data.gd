@@ -43,9 +43,6 @@ func get_upgrade_cost(current_lvl: int) -> int:
 		return -1
 	return upgrade_costs[current_lvl - 1]
 
-static func get_tier_suffix(lvl: int) -> String:
-	return "lv%d" % clampi(lvl, 1, 5)
-
 static func get_upgrade_texture_path(item_id: String, lvl: int) -> String:
 	var clamped := clampi(lvl, 1, 5)
 	return "res://assets/textures/upgrades/%s/%s_lv%d.png" % [item_id, item_id, clamped]
@@ -54,10 +51,6 @@ static func load_equipment_texture(item_id: String, lvl: int) -> Texture2D:
 	var upgrade_path := get_upgrade_texture_path(item_id, lvl)
 	if ResourceLoader.exists(upgrade_path):
 		return load(upgrade_path) as Texture2D
-	var fallback_tier := "lv5" if lvl >= 5 else ("lv3" if lvl >= 3 else "lv1")
-	var fallback_path := "res://assets/textures/equipment/%s_%s.png" % [item_id, fallback_tier]
-	if ResourceLoader.exists(fallback_path):
-		return load(fallback_path) as Texture2D
 	return null
 
 func get_equipment_texture(lvl: int) -> Texture2D:
@@ -65,17 +58,14 @@ func get_equipment_texture(lvl: int) -> Texture2D:
 
 func get_projectile_texture(lvl: int) -> Texture2D:
 	var clamped := clampi(lvl, 1, 5)
-	var proj_key := weapon_id
+	var proj_key := ""
 	match kind:
 		WeaponKind.RANGED_BOW:
 			proj_key = "arrow"
 		WeaponKind.MELEE_SWORD:
 			proj_key = "sword_wave"
-		WeaponKind.RANGED_SHURIKEN:
-			proj_key = "shuriken"
-		WeaponKind.THROW_BOMB:
-			proj_key = "bomb"
-	var proj_path := "res://assets/textures/projectiles/%s/%s_lv%d.png" % [proj_key, proj_key, clamped]
-	if ResourceLoader.exists(proj_path):
-		return load(proj_path) as Texture2D
+	if not proj_key.is_empty():
+		var proj_path := "res://assets/textures/projectiles/%s/%s_lv%d.png" % [proj_key, proj_key, clamped]
+		if ResourceLoader.exists(proj_path):
+			return load(proj_path) as Texture2D
 	return get_equipment_texture(clamped)

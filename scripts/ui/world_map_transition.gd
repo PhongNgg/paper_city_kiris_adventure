@@ -37,10 +37,10 @@ func _ready() -> void:
 			banner_lbl.text = "CHÚC MỪNG! KIRI ĐÃ GIẢI CỨU THÀNH PHỐ GIẤY · MỞ ĐẤU TRƯỜNG 5 BOSS!"
 		else:
 			banner_lbl.text = "Màn %d Hoàn Thành!  →  Màn %d/50 · %s" % [from_lvl, to_lvl, GameManager.CHAPTER_NAMES[ch - 1]]
-		PaperTopHudStyle.style_label(banner_lbl, 20, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 4)
+		PaperTopHudStyle.style_label(banner_lbl, 24, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 4)
 
 	if hint_lbl:
-		PaperTopHudStyle.style_label(hint_lbl, 14, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
+		PaperTopHudStyle.style_label(hint_lbl, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
 
 	_map_view.play_level_advance(from_lvl, to_lvl, 2.0, _go_hub)
 
@@ -64,11 +64,4 @@ func _go_hub() -> void:
 
 
 func _apply_safe_area() -> void:
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var win: Vector2i = DisplayServer.window_get_size()
-	if win.x <= 0 or win.y <= 0:
-		return
-	safe_margin.add_theme_constant_override("margin_left", maxi(24, safe.position.x))
-	safe_margin.add_theme_constant_override("margin_top", maxi(18, safe.position.y))
-	safe_margin.add_theme_constant_override("margin_right", maxi(24, win.x - safe.end.x))
-	safe_margin.add_theme_constant_override("margin_bottom", maxi(18, win.y - safe.end.y))
+	PaperTopHudStyle.apply_safe_area(safe_margin, 24, 18, 24, 18, 0.06)

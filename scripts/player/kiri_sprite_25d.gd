@@ -7,7 +7,6 @@ extends Node3D
 
 signal footstep_triggered(world_pos: Vector3)
 
-const FRAME_DIR: String = "res://assets/textures/animations/"
 const KIRI_WEAPONS_DIR: String = "res://assets/textures/kiri_weapons/"
 const KIRI_SKILLS_DIR: String = "res://assets/textures/kiri_skills/"
 const PIXEL_SIZE: float = 0.0086 # 174px uniform body height -> ~1.50m world height
@@ -16,11 +15,9 @@ const FOOT_OFFSET_PX: float = 106.0 # 256/2 - 22px baseline pad -> boots rest cl
 var anim_pivot: Node3D
 var flip_pivot: Node3D
 var sprite: AnimatedSprite3D
-var shield_sprite: Sprite3D
 var _base_frames: SpriteFrames
 var _weapon_frames_cache: Dictionary = {}
 
-var _facing_dir: int = 1
 var _last_run_frame: int = -1
 var _idle_time: float = 0.0
 
@@ -34,15 +31,11 @@ var _hurt_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _attack_duration: float = 0.26
 var _attack_kind: int = -1
-var _attack_combo: int = 0
 var _skill_anim: String = ""
 var _skill_timer: float = 0.0
 
 var _shield_level: int = 1
 var _shield_charges: int = 1
-var _use_unarmed_anim: bool = true
-var _active_weapon_id: String = ""
-var _active_weapon_level: int = 1
 
 
 func _ready() -> void:
@@ -73,15 +66,6 @@ func _build_sprite_rig() -> void:
 	sprite.play("idle")
 	flip_pivot.add_child(sprite)
 
-	shield_sprite = Sprite3D.new()
-	shield_sprite.name = "ActiveShieldSprite"
-	shield_sprite.pixel_size = 0.0024
-	shield_sprite.shaded = true
-	shield_sprite.double_sided = true
-	shield_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	shield_sprite.visible = false
-	flip_pivot.add_child(shield_sprite)
-
 
 func _build_weapon_sprite_frames(weapon_id: String, level: int) -> SpriteFrames:
 	var sf := SpriteFrames.new()
@@ -89,30 +73,18 @@ func _build_weapon_sprite_frames(weapon_id: String, level: int) -> SpriteFrames:
 		sf.remove_animation("default")
 
 	var folder := "%s%s/lv%d/" % [KIRI_WEAPONS_DIR, weapon_id, clampi(level, 1, 5)]
-	_add_folder_anim(sf, "run", folder, "run", 8, 14.5, true)
-	_add_folder_anim(sf, "idle", folder, "idle", 2, 4.5, true)
-	_add_folder_anim(sf, "jump", folder, "jump", 2, 8.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "run", folder, "run", 8, 14.5, true)
+	SpriteHelper25D.add_folder_anim(sf, "idle", folder, "idle", 2, 4.5, true)
+	SpriteHelper25D.add_folder_anim(sf, "jump", folder, "jump", 2, 8.0, false)
 	var atk_count := 6 if ResourceLoader.exists(folder + "attack_5.png") else 4
-	_add_folder_anim(sf, "attack", folder, "attack", atk_count, 22.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "attack", folder, "attack", atk_count, 22.0, false)
 
 	# 4 contextual skill animations
-	_add_folder_anim(sf, "pogo", KIRI_SKILLS_DIR + "pogo/", "pogo", 4, 14.0, false)
-	_add_folder_anim(sf, "charge", KIRI_SKILLS_DIR + "charge/", "charge", 4, 12.0, false)
-	_add_folder_anim(sf, "paper_dash", KIRI_SKILLS_DIR + "paper_dash/", "paper_dash", 4, 16.0, false)
-	_add_folder_anim(sf, "double_jump", folder, "double_jump", 2, 10.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "pogo", KIRI_SKILLS_DIR + "pogo/", "pogo", 4, 14.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "charge", KIRI_SKILLS_DIR + "charge/", "charge", 4, 12.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "paper_dash", KIRI_SKILLS_DIR + "paper_dash/", "paper_dash", 4, 16.0, false)
+	SpriteHelper25D.add_folder_anim(sf, "double_jump", folder, "double_jump", 2, 10.0, false)
 	return sf
-
-
-func _add_folder_anim(sf: SpriteFrames, anim_name: String, folder: String, prefix: String, count: int, fps: float, loop: bool) -> void:
-	sf.add_animation(anim_name)
-	sf.set_animation_speed(anim_name, fps)
-	sf.set_animation_loop(anim_name, loop)
-	for i in range(count):
-		var path := "%s%s_%d.png" % [folder, prefix, i]
-		if ResourceLoader.exists(path):
-			var tex := load(path) as Texture2D
-			if tex:
-				sf.add_frame(anim_name, tex)
 
 
 func set_equipment(active_weapon: WeaponData, weapon_level: int, shield_level: int, shield_charges: int) -> void:
@@ -120,9 +92,6 @@ func set_equipment(active_weapon: WeaponData, weapon_level: int, shield_level: i
 	_shield_charges = shield_charges
 	var new_id := active_weapon.weapon_id if active_weapon != null else "sword"
 	var clamped_lvl := clampi(weapon_level, 1, 5)
-	_active_weapon_id = new_id
-	_active_weapon_level = clamped_lvl
-	_use_unarmed_anim = (active_weapon == null)
 
 	if sprite:
 		var cache_key := "%s_lv%d" % [new_id, clamped_lvl]
@@ -133,10 +102,6 @@ func set_equipment(active_weapon: WeaponData, weapon_level: int, shield_level: i
 			sprite.sprite_frames = target_frames
 			if target_frames.has_animation("idle"):
 				sprite.play("idle")
-
-	if shield_sprite:
-		# Giáp và khiên tiến hóa Lv.1-Lv.5 đã vẽ liền trực tiếp trên sprite Kiri
-		shield_sprite.visible = false
 
 
 func trigger_jump(is_double_jump: bool) -> void:
@@ -167,7 +132,6 @@ func trigger_attack(weapon_kind: int, duration: float = 0.22) -> void:
 	_attack_timer = _attack_duration
 	_squash = -0.07
 	_squash_vel = 0.0
-	_attack_combo = (_attack_combo + 1) % 3
 
 	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation("attack"):
 		sprite.play("attack")
@@ -191,7 +155,6 @@ func update_animation(
 	if sprite == null:
 		return
 
-	_facing_dir = facing_dir
 	_idle_time += delta
 	sprite.flip_h = (facing_dir < 0)
 
@@ -221,11 +184,10 @@ func update_animation(
 	elif on_floor and horiz_speed > 0.35:
 		lean_z = -0.04 * dir_f * clampf(horiz_speed / 5.8, 0.0, 1.0)
 
-	var stride_bob := 0.0
 	anim_pivot.scale = Vector3(1.0 + _squash * 0.40 + breath_x, 1.0 - _squash * 0.50 + breath_y, 1.0)
 	anim_pivot.rotation.z = lerpf(anim_pivot.rotation.z, lean_z, minf(1.0, 16.0 * delta))
 	anim_pivot.position.x = lerpf(anim_pivot.position.x, lunge_x, minf(1.0, 18.0 * delta))
-	anim_pivot.position.y = lerpf(anim_pivot.position.y, stride_bob, minf(1.0, 20.0 * delta))
+	anim_pivot.position.y = lerpf(anim_pivot.position.y, 0.0, minf(1.0, 20.0 * delta))
 
 	if _double_jump_spin > 0.001:
 		var step := minf(_double_jump_spin, delta * 24.0)

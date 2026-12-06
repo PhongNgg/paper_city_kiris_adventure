@@ -70,18 +70,18 @@ func _apply_papercraft_theme() -> void:
 	if confirm_card:
 		confirm_card.add_theme_stylebox_override("panel", frame_sb.duplicate())
 
-	PaperTopHudStyle.style_dark_pill(progress_pill, 16.0, 7.0)
-	PaperTopHudStyle.style_label(main_title, 38, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 5)
-	PaperTopHudStyle.style_label(sub_title, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
-	PaperTopHudStyle.style_label(progress_lbl, 14, PaperTopHudStyle.SKY_TEXT, PaperTopHudStyle.INK, 2)
-	PaperTopHudStyle.style_label(showcase_caption, 15, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
+	PaperTopHudStyle.style_dark_pill(progress_pill, 18.0, 8.0)
+	PaperTopHudStyle.style_label(main_title, 46, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 5)
+	PaperTopHudStyle.style_label(sub_title, 22, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
+	PaperTopHudStyle.style_label(progress_lbl, 17, PaperTopHudStyle.SKY_TEXT, PaperTopHudStyle.INK, 2)
+	PaperTopHudStyle.style_label(showcase_caption, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
 
 	if confirm_title:
-		PaperTopHudStyle.style_label(confirm_title, 22, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 4)
+		PaperTopHudStyle.style_label(confirm_title, 26, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 4)
 	if confirm_body:
-		PaperTopHudStyle.style_label(confirm_body, 15, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
-	PaperTopHudStyle.style_button(btn_confirm_yes, "red", 16)
-	PaperTopHudStyle.style_button(btn_confirm_no, "cream", 16)
+		PaperTopHudStyle.style_label(confirm_body, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
+	PaperTopHudStyle.style_button(btn_confirm_yes, "red", 20)
+	PaperTopHudStyle.style_button(btn_confirm_no, "cream", 20)
 
 
 func _refresh_buttons() -> void:
@@ -93,12 +93,12 @@ func _refresh_buttons() -> void:
 	if has_save:
 		var ch := GameManager.get_chapter_for_level(next_lvl)
 		progress_lbl.text = "Màn %d/50 · Chương %d · %d/5 Ngọc · %d Xu" % [next_lvl, ch, GameManager.jade_shards, GameManager.coins]
-		PaperTopHudStyle.style_button(btn_continue, "red", 20)
-		PaperTopHudStyle.style_button(btn_new_game, "cream", 18)
+		PaperTopHudStyle.style_button(btn_continue, "red", 24)
+		PaperTopHudStyle.style_button(btn_new_game, "cream", 22)
 	else:
 		progress_lbl.text = "Hành trình Cắt Giấy 50 Màn · 5 Chương"
-		PaperTopHudStyle.style_button(btn_continue, "cream", 19)
-		PaperTopHudStyle.style_button(btn_new_game, "red", 20)
+		PaperTopHudStyle.style_button(btn_continue, "cream", 22)
+		PaperTopHudStyle.style_button(btn_new_game, "red", 24)
 
 
 func _load_showcase_frames() -> void:
@@ -131,11 +131,4 @@ func _process(delta: float) -> void:
 
 
 func _apply_safe_area() -> void:
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var win: Vector2i = DisplayServer.window_get_size()
-	if win.x <= 0 or win.y <= 0:
-		return
-	safe_margin.add_theme_constant_override("margin_left", maxi(24, safe.position.x))
-	safe_margin.add_theme_constant_override("margin_top", maxi(20, safe.position.y))
-	safe_margin.add_theme_constant_override("margin_right", maxi(24, win.x - safe.end.x))
-	safe_margin.add_theme_constant_override("margin_bottom", maxi(20, win.y - safe.end.y))
+	PaperTopHudStyle.apply_safe_area(safe_margin, 28, 22, 28, 22, 0.12)

@@ -50,10 +50,10 @@ func _apply_top_hud_theme() -> void:
 	if story_icon:
 		story_icon.texture = PaperTopHudStyle.load_tex("icon_story.png")
 	if story_title:
-		PaperTopHudStyle.style_label(story_title, 15, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+		PaperTopHudStyle.style_label(story_title, 18, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 
-	PaperTopHudStyle.style_dark_pill(step_badge, 16.0, 6.0)
-	PaperTopHudStyle.style_label(step_label, 14, PaperTopHudStyle.GOLD_TEXT)
+	PaperTopHudStyle.style_dark_pill(step_badge, 18.0, 7.0)
+	PaperTopHudStyle.style_label(step_label, 17, PaperTopHudStyle.GOLD_TEXT)
 
 	_step_pips.clear()
 	if step_dots:
@@ -65,26 +65,21 @@ func _apply_top_hud_theme() -> void:
 	if btn_skip:
 		btn_skip.icon = PaperTopHudStyle.load_tex("icon_skip.png")
 		btn_skip.expand_icon = true
-		PaperTopHudStyle.style_button(btn_skip, "red", 14)
+		PaperTopHudStyle.style_button(btn_skip, "red", 17)
 
 	if card_panel:
 		card_panel.add_theme_stylebox_override(
 			"panel",
-			PaperTopHudStyle.make_9slice("tophud_bar_9slice.png", 28.0, 28.0, 22.0, 24.0, 24.0, 24.0, 20.0, 22.0)
+			PaperTopHudStyle.make_9slice("tophud_bar_9slice.png", 28.0, 28.0, 22.0, 24.0, 26.0, 26.0, 22.0, 24.0)
 		)
-	PaperTopHudStyle.style_label(title_label, 28, PaperTopHudStyle.GOLD_TEXT)
-	PaperTopHudStyle.style_label(body_label, 18, PaperTopHudStyle.CREAM_TEXT)
-	PaperTopHudStyle.style_button(btn_next, "cream", 16)
+	PaperTopHudStyle.style_label(title_label, 32, PaperTopHudStyle.GOLD_TEXT)
+	PaperTopHudStyle.style_label(body_label, 22, PaperTopHudStyle.CREAM_TEXT)
+	if btn_next:
+		btn_next.custom_minimum_size = Vector2(260, 56)
+		PaperTopHudStyle.style_button(btn_next, "cream", 20)
 
 func _apply_safe_area() -> void:
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var win: Vector2i = DisplayServer.window_get_size()
-	if win.x <= 0 or win.y <= 0:
-		return
-	safe_margin.add_theme_constant_override("margin_left", maxi(28, safe.position.x))
-	safe_margin.add_theme_constant_override("margin_top", maxi(24, safe.position.y))
-	safe_margin.add_theme_constant_override("margin_right", maxi(28, win.x - safe.end.x))
-	safe_margin.add_theme_constant_override("margin_bottom", maxi(24, win.y - safe.end.y))
+	PaperTopHudStyle.apply_safe_area(safe_margin, 28, 22, 28, 22, 0.08)
 
 func _show_slide(idx: int) -> void:
 	current_slide = idx
