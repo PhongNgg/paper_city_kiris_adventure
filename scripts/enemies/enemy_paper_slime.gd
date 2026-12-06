@@ -5,8 +5,11 @@ extends CharacterBody3D
 @export var hp: int = 50
 @export var contact_damage: int = 12
 @export var coin_drop: int = 6
+@export var patrol_range: float = 3.2
+@export var aggro_range: float = 10.5
 
 var max_hp: int = 50
+var spawn_x: float = 0.0
 var dir: int = -1
 var gravity: float = 30.0
 var hop_timer: float = 1.1
@@ -18,6 +21,7 @@ var _hp_bar: HealthBar3D = null
 
 func _ready() -> void:
 	add_to_group("stompable")
+	spawn_x = global_position.x
 	var lvl := GameManager.current_level
 	max_hp = (20 + lvl) if is_mini else (46 + lvl * 3)
 	hp = max_hp
@@ -81,8 +85,12 @@ func _physics_process(delta: float) -> void:
 			else:
 				_sprite.scale = Vector3.ONE
 		if hop_timer <= 0.0:
-			if player:
+			if player and absf(player.global_position.x - global_position.x) <= aggro_range:
 				dir = 1 if player.global_position.x >= global_position.x else -1
+			elif global_position.x <= spawn_x - patrol_range:
+				dir = 1
+			elif global_position.x >= spawn_x + patrol_range:
+				dir = -1
 			velocity.x = float(dir) * (3.2 if is_mini else 2.6)
 			velocity.y = 7.4 if is_mini else 6.6
 			hop_timer = 1.05 if is_mini else 1.55

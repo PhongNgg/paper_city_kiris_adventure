@@ -37,6 +37,8 @@ var _guide_focus_timer: float = 0.0
 var _shown_start_guide: bool = false
 var _shown_pickup_guide: bool = false
 var _shown_counter_guide: bool = false
+var _player_spawn_x: float = 0.0
+var _has_player_moved: bool = false
 
 
 func _ready() -> void:
@@ -102,7 +104,11 @@ func _process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
 			return
+		_player_spawn_x = _player.global_position.x
 		global_position = _player.global_position + Vector3(-1.1, 1.85, 0.2)
+
+	if not _has_player_moved and absf(_player.global_position.x - _player_spawn_x) >= 1.2:
+		_has_player_moved = true
 
 	_time_acc += delta
 	_level_elapsed += delta
@@ -131,7 +137,7 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(target_pos, clampf(delta * 6.5, 0.0, 1.0))
 	scale.x = 1.0 if facing >= 0 else -1.0
 
-	if GameManager.boss_rush_mode or _hint_cooldown > 0.0:
+	if GameManager.boss_rush_mode or _hint_cooldown > 0.0 or not _has_player_moved:
 		return
 
 	# 1. Hướng dẫn khi gặp quái khắc chế vũ khí (CHỈ 1 LẦN mỗi màn)
