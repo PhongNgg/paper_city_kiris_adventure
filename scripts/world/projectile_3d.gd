@@ -117,6 +117,7 @@ func _explode_aoe() -> void:
 	if _exploded:
 		return
 	_exploded = true
+	AudioManager.play_sfx("bomb_explode", 2.0, 0.08)
 	var radius := aoe_radius if aoe_radius > 0.0 else 2.4
 	if is_inside_tree() and get_tree() != null:
 		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.2, 0), Color(1.0, 0.45, 0.18, 1.0), 20)

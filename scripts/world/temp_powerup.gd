@@ -9,6 +9,7 @@ var _picked: bool = false
 
 
 func _ready() -> void:
+	add_to_group("guide_pickup")
 	_base_y = position.y
 	body_entered.connect(_on_body_entered)
 	_build_visual()
@@ -59,7 +60,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if _picked or body == null or not body.is_in_group("player"):
 		return
 	_picked = true
-	AudioManager.play_sfx("powerup", -3.5)
+	AudioManager.play_sfx("powerup", 0.5)
 	GameManager.activate_powerup(powerup_kind)
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position, Color(0.45, 0.92, 1.0, 1.0), 18)
+	PaperVFX.spawn_confetti(get_parent() if get_parent() else get_tree().current_scene, global_position, Color(0.45, 0.92, 1.0, 1.0), 18)
 	queue_free()

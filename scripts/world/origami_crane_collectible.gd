@@ -7,6 +7,7 @@ var _collected: bool = false
 
 
 func _ready() -> void:
+	add_to_group("guide_pickup")
 	_base_y = position.y
 	body_entered.connect(_on_body_entered)
 	_build_visual()
@@ -34,7 +35,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if _collected or body == null or not body.is_in_group("player"):
 		return
 	_collected = true
-	AudioManager.play_sfx("crane", -3.0)
+	AudioManager.play_sfx("crane", 0.5)
 	GameManager.collect_level_crane()
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position, Color(1.0, 0.88, 0.25, 1.0), 22)
+	PaperVFX.spawn_confetti(get_parent() if get_parent() else get_tree().current_scene, global_position, Color(1.0, 0.88, 0.25, 1.0), 22)
 	queue_free()

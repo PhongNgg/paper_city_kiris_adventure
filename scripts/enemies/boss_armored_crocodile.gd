@@ -108,7 +108,7 @@ func activate_boss() -> void:
 	battle_active = true
 	GameManager.boss_hp_changed.emit(hp, max_hp, boss_name)
 	AudioManager.play_boss_bgm()
-	AudioManager.play_sfx("boss_enrage", -3.5)
+	AudioManager.play_sfx("boss_roar", 2.0, 0.04)
 	var p_path := portrait_path
 	if p_path.is_empty() and anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 		var tex := anim_sprite.sprite_frames.get_frame_texture("idle", 0)
@@ -192,7 +192,10 @@ func _physics_process(delta: float) -> void:
 				next_attack = _pick_next_attack(player)
 				state = BossState.TELEGRAPH
 				state_timer = 0.54 if phase == 1 else (0.42 if phase == 2 else 0.35)
-				AudioManager.play_sfx("boss_telegraph", -4.5)
+				if next_attack in [BossAttack.CHARGE, BossAttack.LEAP_SLAM, BossAttack.SUBMERGE_ERUPT]:
+					AudioManager.play_sfx("boss_growl", 1.2, 0.06)
+				else:
+					AudioManager.play_sfx("boss_telegraph", 0.5, 0.05)
 				if player and next_attack in [BossAttack.LEAP_SLAM, BossAttack.SUBMERGE_ERUPT, BossAttack.WEB_AMBUSH]:
 					_spawn_warning_marker(player.global_position.x, Color(1.0, 0.32, 0.26, 1.0), state_timer + 0.25, 2.2)
 
@@ -214,7 +217,7 @@ func _physics_process(delta: float) -> void:
 			_play_anim("attack")
 			var hit_edge := is_on_wall() or (dir < 0 and global_position.x <= arena_min_x + 0.15) or (dir > 0 and global_position.x >= arena_max_x - 0.15)
 			if hit_edge or state_timer <= 0.0:
-				AudioManager.play_sfx("boss_slam", -4.0)
+				AudioManager.play_sfx("boss_slam", 2.2, 0.05)
 				PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 0.9, 0.0), Color(0.98, 0.68, 0.32, 1.0), 14)
 				# Ch.1 Cá Sấu / Ch.4 Robot húc tường rung rơi mảnh đá/tia điện từ trên xuống!
 				if hit_edge and (boss_chapter_index == 0 or boss_chapter_index == 3) and phase >= 2:
@@ -224,6 +227,7 @@ func _physics_process(delta: float) -> void:
 					_face_player(player)
 					if hit_edge:
 						dir = 1 if global_position.x <= arena_min_x + 1.0 else -1
+					AudioManager.play_sfx("boss_attack", 1.5, 0.06)
 					state_timer = 1.35
 				else:
 					velocity.x = 0.0
@@ -238,10 +242,10 @@ func _physics_process(delta: float) -> void:
 				var dx := _target_x - global_position.x
 				velocity.x = clampf(dx * 1.1, -9.2, 9.2)
 				velocity.y = 14.4 if phase >= 2 else 13.0
-				AudioManager.play_sfx("jump", -3.0)
+				AudioManager.play_sfx("boss_jump", 1.2, 0.05)
 			elif is_on_floor() and velocity.y <= 0.0:
 				velocity.x = 0.0
-				AudioManager.play_sfx("boss_slam", -2.5)
+				AudioManager.play_sfx("boss_slam", 2.5, 0.05)
 				_spawn_slam_shockwaves()
 				if phase >= 2 and boss_chapter_index == 0:
 					_fire_boss_volley(player)
@@ -275,12 +279,13 @@ func _physics_process(delta: float) -> void:
 				if state_timer <= 0.0:
 					_sub_phase = 2
 					velocity.y = -18.5
+					AudioManager.play_sfx("boss_attack", 1.6, 0.05)
 					state_timer = 1.0
 			else:
 				velocity.y -= gravity * delta
 				if is_on_floor() or state_timer <= 0.0:
 					velocity = Vector3.ZERO
-					AudioManager.play_sfx("boss_slam", -3.0)
+					AudioManager.play_sfx("boss_slam", 2.2, 0.05)
 					_spawn_slam_shockwaves()
 					_fire_boss_volley(player)
 					_enter_post_attack(false)
@@ -309,7 +314,8 @@ func _physics_process(delta: float) -> void:
 						anim_sprite.modulate = _get_phase_tint()
 						anim_sprite.scale = Vector3(1.18, 1.18, 1.0) if is_major_boss else Vector3.ONE
 					velocity.y = 8.5
-					AudioManager.play_sfx("boss_slam", -2.5)
+					AudioManager.play_sfx("boss_slam", 2.2, 0.05)
+					AudioManager.play_sfx("boss_roar", 1.0, 0.08)
 					_spawn_slam_shockwaves()
 					_fire_boss_volley(player)
 					if phase >= 2:
@@ -407,6 +413,7 @@ func _physics_process(delta: float) -> void:
 		if absf(dx) < 1.85 and absf(dy) < 1.35 and not is_stomping:
 			var dmg := heavy_damage if state in [BossState.CHARGE, BossState.LEAP_SLAM, BossState.WEB_AMBUSH] else contact_damage
 			var kb_dir := 1.0 if dx >= 0.0 else -1.0
+			AudioManager.play_sfx("boss_attack", 1.4, 0.06)
 			player.take_damage(dmg, Vector3(kb_dir * 6.5, 5.8, 0.0))
 
 
@@ -416,6 +423,7 @@ func _start_attack_state(atk: BossAttack, player: Node3D) -> void:
 		BossAttack.CHARGE:
 			state = BossState.CHARGE
 			_charges_left = 3 if (phase >= 3 and boss_chapter_index == 0) else (2 if (phase >= 2 or is_major_boss) else 1)
+			AudioManager.play_sfx("boss_attack", 1.8, 0.06)
 			state_timer = 1.55
 		BossAttack.LEAP_SLAM:
 			state = BossState.LEAP_SLAM
@@ -423,14 +431,17 @@ func _start_attack_state(atk: BossAttack, player: Node3D) -> void:
 			state_timer = 2.1
 		BossAttack.VOLLEY:
 			state = BossState.VOLLEY_CAST
+			AudioManager.play_sfx("boss_attack", 1.0, 0.06)
 			_fire_boss_volley(player)
 			state_timer = 0.45 if phase >= 2 else 0.62
 		BossAttack.METEOR_RAIN:
 			state = BossState.METEOR_CAST
+			AudioManager.play_sfx("boss_growl", 1.2, 0.06)
 			_spawn_sky_barrage(player)
 			state_timer = 0.50 if phase >= 2 else 0.68
 		BossAttack.WEB_AMBUSH:
 			state = BossState.WEB_AMBUSH
+			AudioManager.play_sfx("boss_jump", 1.0, 0.05)
 			state_timer = 0.52
 		BossAttack.SUBMERGE_ERUPT:
 			state = BossState.SUBMERGE_ERUPT
@@ -670,12 +681,12 @@ func take_damage(amount: int, _knockback: Vector3 = Vector3.ZERO) -> void:
 		phase = 2
 		enraged = true
 		AudioManager.set_boss_phase(2)
-		AudioManager.play_sfx("boss_enrage", -2.5)
+		AudioManager.play_sfx("boss_roar", 2.4, 0.04)
 		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0, 1.2, 0), Color(1.0, 0.35, 0.25, 1.0), 26)
 	elif phase == 2 and is_major_boss and hp > 0 and hp <= int(max_hp * 0.30):
 		phase = 3
 		AudioManager.set_boss_phase(3)
-		AudioManager.play_sfx("boss_enrage", -2.0)
+		AudioManager.play_sfx("boss_roar", 2.8, 0.03)
 		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0, 1.3, 0), Color(1.0, 0.82, 0.22, 1.0), 34)
 
 	if anim_sprite:

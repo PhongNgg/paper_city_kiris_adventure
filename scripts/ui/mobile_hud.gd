@@ -372,7 +372,7 @@ func _show_story(speaker: String, msg: String, portrait_path: String = "") -> vo
 	else:
 		story_portrait.visible = false
 	story_banner.visible = true
-	_story_timer = 4.5
+	_story_timer = 5.4
 
 
 func _on_coins_changed(total: int) -> void:
@@ -554,18 +554,13 @@ func _refresh_shop_buttons() -> void:
 
 		weapon_list.add_child(row)
 
-	# Mục trong Shop: Pet Chim Hạc Giấy & Phù Hiệu Khiên
+	# Đồng hành mặc định: Hạc Giấy Dẫn Đường (không hút xu) & Phù Hiệu Khiên
 	var pet_row := HBoxContainer.new()
 	var pet_lbl := Label.new()
 	pet_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pet_lbl.text = "Pet Chim Hạc Giấy (Lv.%d/3)" % GameManager.pet_crane_level
+	pet_lbl.text = "Hạc Giấy Dẫn Đường (Đồng hành mặc định · Dẫn chuyện & Mẹo Boss)"
+	pet_lbl.modulate = Color(1.0, 0.92, 0.65, 1.0)
 	pet_row.add_child(pet_lbl)
-	var pet_cost := GameManager.get_pet_upgrade_cost()
-	var btn_pet := Button.new()
-	btn_pet.text = "MAX" if pet_cost < 0 else ("Mở Pet (%d Xu)" % pet_cost if GameManager.pet_crane_level == 0 else "Nâng Lv.%d (%d Xu)" % [GameManager.pet_crane_level + 1, pet_cost])
-	btn_pet.disabled = (pet_cost < 0 or GameManager.coins < pet_cost)
-	btn_pet.pressed.connect(func(): GameManager.upgrade_pet_crane())
-	pet_row.add_child(btn_pet)
 	weapon_list.add_child(pet_row)
 
 	var charm_hdr := Label.new()

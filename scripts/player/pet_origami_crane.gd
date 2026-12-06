@@ -1,34 +1,103 @@
 class_name PetOrigamiCrane
 extends Node3D
 
+## Hạc Giấy Đồng Hành (không hút xu, không tự đánh quái):
+## - Dẫn chuyện & hướng dẫn cách đánh Boss ngay đầu màn (1 lần/màn)
+## - Hướng dẫn nhặt vật phẩm/Hạc Giấy Vàng khi Kiri lại gần (1 lần/màn)
+## - Hướng dẫn khi gặp quái khắc chế vũ khí (chỉ 1 lần/màn)
+
+const CRANE_PORTRAIT: String = "res://assets/textures/companions/origami_crane/fly_0.png"
+
+const CHAPTER_STORY_AND_BOSS_GUIDES: Array[String] = [
+	"Công viên Ngoại ô đang bị xé rời! Cuối màn có Cá Sấu Thiết Giáp — nhảy né sóng đất khi nó dậm và đánh mạnh lúc nó choáng ánh vàng!",
+	"Phố cổ Bìa cứng đã bị tơ nhện giăng kín! Nhện Chúa cuối màn hay nhảy lên trần lao xuống — né vòng đỏ rồi dùng Cung hoặc Phi Tiêu bắn hạ!",
+	"Mực đen tràn khắp Cống ngầm! Quái Vật Bùn Giấy sẽ lặn rồi trồi lên dưới chân — di chuyển khỏi vòng xanh ngọc và tránh đứng lâu trong vũng bùn!",
+	"Cầu vượt Đêm Neon đầy tia laser! Robot Carton cuối màn bắn laser cao-thấp xen kẽ — nhảy nhịp nhàng và dùng Bom hoặc Gậy phá giáp!",
+	"Đỉnh Tháp Trung tâm đã ở ngay trước mắt! Kiến Trúc Sư hay dịch chuyển ra sau lưng tung quạt sao — lướt né rồi phản công khi hắn hở sườn!"
+]
+
+const BOSS_SHORT_TIPS: Array[String] = [
+	"Mẹo Boss: Nhảy qua sóng dậm đất của Cá Sấu và dồn sát thương khi nó choáng ánh vàng!",
+	"Mẹo Boss: Chú ý vòng cảnh báo đỏ khi Nhện Chúa nhảy lên trần lao xuống!",
+	"Mẹo Boss: Quái Vật Bùn sẽ lặn dưới đất rồi trồi lên — đừng đứng yên tại chỗ!",
+	"Mẹo Boss: Robot Carton bắn tia laser cao-thấp luân phiên, hãy nhảy nhịp nhàng để né!",
+	"Mẹo Boss: Kiến Trúc Sư dịch chuyển ra sau lưng Kiri — quan sát vòng sao vàng và phản đòn!"
+]
+
 var _player: Node3D = null
-var _wing_l: MeshInstance3D = null
-var _wing_r: MeshInstance3D = null
-var _body_mesh: MeshInstance3D = null
+var _sprite: AnimatedSprite3D = null
+var _alert_badge: Label3D = null
 var _time_acc: float = 0.0
-var _attack_cd: float = 1.6
-var _secret_alert_cd: float = 0.0
+var _level_elapsed: float = 0.0
+var _hint_cooldown: float = 0.0
+var _guide_target: Node3D = null
+var _guide_focus_timer: float = 0.0
+
+# Cờ đảm bảo mỗi loại hướng dẫn chỉ kích hoạt ĐÚNG 1 LẦN trong mỗi màn chơi
+var _shown_start_guide: bool = false
+var _shown_pickup_guide: bool = false
+var _shown_counter_guide: bool = false
 
 
 func _ready() -> void:
-	_build_origami_mesh()
+	_build_origami_visual()
 
 
-func _build_origami_mesh() -> void:
-	var spr := SpriteHelper25D.create_animated_sprite({
+func _build_origami_visual() -> void:
+	_sprite = SpriteHelper25D.create_animated_sprite({
 		"fly": {"folder": "res://assets/textures/companions/origami_crane/", "prefix": "fly", "count": 4, "fps": 10.0, "loop": true},
-		"glow": {"folder": "res://assets/textures/companions/origami_crane/", "prefix": "glow_pickup", "count": 4, "fps": 8.0, "loop": true}
+		"glow": {"folder": "res://assets/textures/companions/origami_crane/", "prefix": "glow_pickup", "count": 4, "fps": 9.0, "loop": true}
 	}, 0.0036, 0.0, "fly")
-	spr.name = "CraneSprite"
-	add_child(spr)
+	_sprite.name = "CraneSprite"
+	add_child(_sprite)
+
+	_alert_badge = Label3D.new()
+	_alert_badge.name = "GuideBadge"
+	_alert_badge.text = "!"
+	_alert_badge.font_size = 42
+	_alert_badge.pixel_size = 0.0055
+	_alert_badge.position = Vector3(0.0, 0.52, 0.08)
+	_alert_badge.shaded = false
+	_alert_badge.no_depth_test = true
+	_alert_badge.modulate = Color(1.0, 0.90, 0.25, 1.0)
+	_alert_badge.outline_size = 8
+	_alert_badge.outline_modulate = Color(0.24, 0.08, 0.03, 1.0)
+	_alert_badge.visible = false
+	add_child(_alert_badge)
+
+
+func deliver_level_start_guide(lvl: int, ch_idx: int) -> void:
+	if _shown_start_guide:
+		return
+	_shown_start_guide = true
+	var idx := clampi(ch_idx, 0, CHAPTER_STORY_AND_BOSS_GUIDES.size() - 1)
+	var speaker := "Hạc Giấy · %s" % GameManager.CHAPTER_NAMES[idx]
+	var msg: String = ""
+	if GameManager.is_chase_level(lvl):
+		msg = "Màn Rượt Đuổi %d/50! Sóng Giấy Cuốn đang ập tới sau lưng — chạy hết tốc lực, dùng lò xo và gom đủ 3 Hạc để hồi đầy máu!" % lvl
+	elif lvl % 10 == 1:
+		msg = CHAPTER_STORY_AND_BOSS_GUIDES[idx]
+	else:
+		msg = "Màn %d/50 — %s (Nhặt đủ 3 Hạc Giấy Vàng để hồi đầy máu ngay tức thì!)" % [lvl, BOSS_SHORT_TIPS[idx]]
+	_speak(speaker, msg, null, 2.2)
+	_hint_cooldown = 4.6
+
+
+func _speak(speaker: String, msg: String, target: Node3D = null, focus_sec: float = 2.6) -> void:
+	_guide_target = target
+	_guide_focus_timer = focus_sec
+	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("glow"):
+		_sprite.play("glow")
+	if _alert_badge:
+		_alert_badge.visible = true
+	if get_parent():
+		PaperVFX.spawn_confetti(get_parent(), global_position + Vector3(0.0, 0.2, 0.0), Color(1.0, 0.92, 0.35, 1.0), 8)
+	AudioManager.play_sfx("crane_guide", -1.0, 0.04)
+	GameManager.story_message_requested.emit(speaker, msg, CRANE_PORTRAIT)
 
 
 func _process(delta: float) -> void:
-	if GameManager.pet_crane_level <= 0:
-		visible = false
-		return
 	visible = true
-
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
@@ -36,48 +105,126 @@ func _process(delta: float) -> void:
 		global_position = _player.global_position + Vector3(-1.1, 1.85, 0.2)
 
 	_time_acc += delta
+	_level_elapsed += delta
+	_hint_cooldown = maxf(0.0, _hint_cooldown - delta)
+
 	var facing := 1
 	if _player.get("facing_dir") != null:
 		facing = int(_player.get("facing_dir"))
 
-	var hover_offset := Vector3(-float(facing) * 1.15, 1.75 + sin(_time_acc * 4.2) * 0.18, 0.22)
-	var target_pos := _player.global_position + hover_offset
+	var target_pos := _player.global_position + Vector3(-float(facing) * 1.15, 1.78 + sin(_time_acc * 4.2) * 0.16, 0.22)
+	if _guide_focus_timer > 0.0:
+		_guide_focus_timer -= delta
+		if _guide_target != null and is_instance_valid(_guide_target):
+			target_pos = _guide_target.global_position + Vector3(0.0, 1.35 + sin(_time_acc * 6.0) * 0.18, 0.25)
+			facing = 1 if _guide_target.global_position.x >= global_position.x else -1
+		if _alert_badge:
+			_alert_badge.visible = true
+			_alert_badge.position.y = 0.52 + sin(_time_acc * 9.0) * 0.06
+		if _guide_focus_timer <= 0.0:
+			_guide_target = null
+			if _alert_badge:
+				_alert_badge.visible = false
+			if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("fly"):
+				_sprite.play("fly")
+
 	global_position = global_position.lerp(target_pos, clampf(delta * 6.5, 0.0, 1.0))
 	scale.x = 1.0 if facing >= 0 else -1.0
 
-	# Vỗ cánh mềm mại
-	var flap := sin(_time_acc * 11.0) * 0.55
-	if _wing_l:
-		_wing_l.rotation.x = flap
-	if _wing_r:
-		_wing_r.rotation.x = -flap
+	if GameManager.boss_rush_mode or _hint_cooldown > 0.0:
+		return
 
-	# Phát sáng báo tường bìa nứt bí mật gần Kiri
-	_secret_alert_cd = maxf(0.0, _secret_alert_cd - delta)
-	if _secret_alert_cd <= 0.0:
-		for wall in get_tree().get_nodes_in_group("cracked_wall"):
-			var w3d := wall as Node3D
-			if w3d and absf(w3d.global_position.x - global_position.x) <= 7.0:
-				PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.25, 0.0), Color(1.0, 0.92, 0.35, 1.0), 6)
-				_secret_alert_cd = 2.4
-				break
+	# 1. Hướng dẫn khi gặp quái khắc chế vũ khí (CHỈ 1 LẦN mỗi màn)
+	if not _shown_counter_guide and _try_guide_counter_enemy():
+		return
 
-	# Pet Lv.2+ tự mổ hỗ trợ quái gần mỗi 2.8s
-	if GameManager.pet_crane_level >= 2:
-		_attack_cd -= delta
-		if _attack_cd <= 0.0:
-			var best_enemy: Node3D = null
-			var best_dist := 5.8
-			for enemy in get_tree().get_nodes_in_group("stompable"):
-				var e3d := enemy as Node3D
-				if e3d == null or not e3d.has_method("take_damage"):
-					continue
-				var d := global_position.distance_to(e3d.global_position + Vector3(0.0, 0.6, 0.0))
-				if d < best_dist:
-					best_dist = d
-					best_enemy = e3d
-			if best_enemy:
-				var dmg := 8 + GameManager.pet_crane_level * 4
-				best_enemy.take_damage(dmg, Vector3(float(facing) * 2.0, 1.5, 0.0))
-				PaperVFX.spawn_confetti(get_tree().current_scene, best_enemy.global_position + Vector3(0.0, 0.8, 0.0), Color(1.0, 0.88, 0.28, 1.0), 8)
-				_attack_cd = 2.8 if GameManager.pet_crane_level == 2 else 2.1
+	# 2. Hướng dẫn nhặt vật phẩm / Hạc Giấy Vàng (CHỈ 1 LẦN mỗi màn)
+	if not _shown_pickup_guide and _try_guide_pickup():
+		return
+
+
+func _try_guide_counter_enemy() -> bool:
+	var best_enemy: Node3D = null
+	var best_priority := -1
+	var best_dist := 8.8
+
+	for node in get_tree().get_nodes_in_group("stompable"):
+		var e3d := node as Node3D
+		if e3d == null or not is_instance_valid(e3d):
+			continue
+		if e3d.get("is_dead") == true:
+			continue
+		var dx := absf(e3d.global_position.x - _player.global_position.x)
+		if dx > 8.8 or dx < 1.2:
+			continue
+
+		var prio := -1
+		if e3d is EnemyShieldBearer:
+			prio = 4
+		elif e3d is EnemyPaperWasp:
+			prio = 3
+		elif e3d is EnemyTurretSniper:
+			prio = 2
+		elif e3d is EnemyPaperSlime:
+			prio = 1
+		if prio < 0:
+			continue
+
+		if prio > best_priority or (prio == best_priority and dx < best_dist):
+			best_priority = prio
+			best_dist = dx
+			best_enemy = e3d
+
+	if best_enemy == null:
+		return false
+
+	_shown_counter_guide = true
+	_hint_cooldown = 5.0
+	var tip := ""
+	if best_enemy is EnemyShieldBearer:
+		tip = "Lính Khiên Bìa chặn Kiếm & Phi Tiêu ở mặt trước! Hãy dùng Gậy, Bom, đòn Tụ lực hoặc nhảy ra sau lưng để phá khiên!"
+	elif best_enemy is EnemyPaperWasp:
+		tip = "Ong Giấy bay trên cao khắc chế đòn cận chiến! Đổi sang Cung hoặc Phi Tiêu để bắn hạ từ xa nhé!"
+	elif best_enemy is EnemyTurretSniper:
+		tip = "Ụ Pháo Giấy có tia ngắm đỏ rất xa! Dùng Cung, Phi Tiêu hoặc Bom ném từ xa để phá trước khi nó bắn!"
+	elif best_enemy is EnemyPaperSlime:
+		tip = "Slime Giấy sẽ tách đôi khi vỡ! Dùng Bom nổ diện rộng hoặc Gậy quét để hạ gọn cả đàn!"
+
+	_speak("Hạc Giấy · Khắc Chế Vũ Khí", tip, best_enemy, 2.8)
+	return true
+
+
+func _try_guide_pickup() -> bool:
+	var best_item: Node3D = null
+	var best_dist := 7.6
+	for node in get_tree().get_nodes_in_group("guide_pickup"):
+		var n3d := node as Node3D
+		if n3d == null or not is_instance_valid(n3d):
+			continue
+		var dx := absf(n3d.global_position.x - _player.global_position.x)
+		if dx <= best_dist:
+			best_dist = dx
+			best_item = n3d
+
+	if best_item == null:
+		return false
+
+	_shown_pickup_guide = true
+	_hint_cooldown = 4.8
+	var tip := "Phía trước có vật phẩm hữu ích! Hãy lại gần để nhặt lấy sức mạnh!"
+	if best_item is OrigamiCraneCollectible:
+		tip = "Kia có Hạc Giấy Vàng! Thu thập đủ 3 Hạc trong màn sẽ hồi đầy máu ngay tức thì cho Kiri!"
+	elif best_item is TempPowerup:
+		var kind := str(best_item.get("powerup_kind"))
+		match kind:
+			"paper_plane":
+				tip = "Vật phẩm Máy Bay Giấy phía trước! Nhặt rồi giữ nút Nhảy trên không để lướt êm qua bẫy!"
+			"gold_magnet":
+				tip = "Vật phẩm Nam Châm Vàng phía trước! Lại gần nhặt để hút toàn bộ xu xung quanh!"
+			"cardboard_bubble":
+				tip = "Bong Bóng Bìa phía trước! Nhặt ngay để chặn 100% sát thương đòn đánh tiếp theo!"
+	else:
+		tip = "Có trang bị giấy phía trước kìa! Tiến lại gần để nhặt ngay nhé!"
+
+	_speak("Hạc Giấy · Gợi Ý Vật Phẩm", tip, best_item, 2.6)
+	return true

@@ -8,6 +8,7 @@ var _bob_time: float = 0.0
 var _base_y: float = 0.0
 
 func _ready() -> void:
+	add_to_group("guide_pickup")
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if sprite:

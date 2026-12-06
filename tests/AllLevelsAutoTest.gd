@@ -49,6 +49,30 @@ func _run_all_50_levels() -> void:
 	var base_orphans: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_log("[Baseline] Orphans=%d — Bắt đầu kiểm tra 50 màn (5 Chương)..." % base_orphans)
 
+	# Kiểm tra Audio (BGM nhỏ hơn SFX + đủ SFX vũ khí/Boss), bỏ hút xu từ Hạc, hồi máu ngay khi đủ 3 Hạc
+	var req_sfx := ["sword", "staff", "shuriken", "bow", "bomb_throw", "bomb_explode", "boss_roar", "boss_growl", "boss_attack", "boss_slam", "heal", "crane_guide"]
+	for s_name in req_sfx:
+		if not AudioManager._sfx_bank.has(s_name):
+			_failures.append("Thiếu SFX bắt buộc: %s" % s_name)
+	if AudioManager.TARGET_VOLUME_DB > -14.0:
+		_failures.append("Âm lượng BGM quá lớn (%s dB)" % str(AudioManager.TARGET_VOLUME_DB))
+	var saved_jade := GameManager.jade_shards
+	GameManager.jade_shards = 0
+	GameManager.powerup_magnet_timer = 0.0
+	if GameManager.get_coin_magnet_radius() > 0.0:
+		_failures.append("Hạc Giấy vẫn còn hút xu (radius=%.2f)" % GameManager.get_coin_magnet_radius())
+	GameManager.jade_shards = saved_jade
+
+	GameManager.current_level = 1
+	GameManager.reset_level_run_state()
+	GameManager.player_hp = 25
+	GameManager.collect_level_crane()
+	GameManager.collect_level_crane()
+	GameManager.collect_level_crane()
+	if GameManager.player_hp != GameManager.get_max_player_hp():
+		_failures.append("Đủ 3 Hạc chưa hồi đầy máu ngay lập tức (%d/%d)" % [GameManager.player_hp, GameManager.get_max_player_hp()])
+	GameManager.reset_level_run_state()
+
 	for lvl in range(1, GameManager.MAX_LEVELS + 1):
 		var errs := await _verify_single_level(packed, lvl)
 		if errs.is_empty():
@@ -71,7 +95,7 @@ func _run_all_50_levels() -> void:
 		_failures.append("Phát hiện %d orphan nodes sau 50 màn!" % orphan_delta)
 		print_orphan_nodes()
 
-	var all_ok := (_failed_levels == 0 and orphan_delta == 0 and _distinct_layouts >= 40)
+	var all_ok := (_failed_levels == 0 and orphan_delta == 0 and _distinct_layouts >= 40 and _failures.is_empty())
 	_log("\n=== TỔNG KẾT 50 MÀN CHƠI ===")
 	_log("Passed: %d/50 | Failed: %d/50" % [_passed_levels, _failed_levels])
 	_log("Số bố cục khác nhau liên tiếp: %d/50" % _distinct_layouts)

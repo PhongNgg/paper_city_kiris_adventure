@@ -315,7 +315,14 @@ func _perform_attack(is_charged: bool = false) -> void:
 
 	if kiri_rig:
 		kiri_rig.trigger_attack(w.kind, minf(0.22, w.cooldown))
-	AudioManager.play_sfx(w.weapon_id if w.weapon_id in ["sword", "staff", "shuriken", "bow", "bomb"] else "sword", -4.5)
+	var w_sfx := "sword"
+	match w.kind:
+		WeaponData.WeaponKind.MELEE_SWORD: w_sfx = "sword"
+		WeaponData.WeaponKind.MELEE_STAFF: w_sfx = "staff"
+		WeaponData.WeaponKind.RANGED_SHURIKEN: w_sfx = "shuriken"
+		WeaponData.WeaponKind.RANGED_BOW: w_sfx = "bow"
+		WeaponData.WeaponKind.THROW_BOMB: w_sfx = "bomb_throw"
+	AudioManager.play_sfx(w_sfx, 1.8 if is_charged else 0.8, 0.07)
 
 	match w.kind:
 		WeaponData.WeaponKind.MELEE_SWORD, WeaponData.WeaponKind.MELEE_STAFF:

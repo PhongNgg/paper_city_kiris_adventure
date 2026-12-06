@@ -195,21 +195,13 @@ func _refresh_weapon_shop() -> void:
 
 		weapon_shop_list.add_child(row)
 
-	# Mục trợ thủ: Pet Chim Hạc Giấy & Phù Hiệu Khiên
+	# Đồng hành mặc định: Hạc Giấy Dẫn Đường (không hút xu) & Phù Hiệu Khiên
 	var pet_row := HBoxContainer.new()
 	var pet_lbl := Label.new()
 	pet_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pet_lbl.text = "Pet Hạc Giấy Lv.%d/3" % GameManager.pet_crane_level
+	pet_lbl.text = "Hạc Giấy Dẫn Đường (Đồng hành · Dẫn chuyện & Mẹo Boss)"
+	pet_lbl.modulate = Color(1.0, 0.92, 0.65, 1.0)
 	pet_row.add_child(pet_lbl)
-	var pet_cost := GameManager.get_pet_upgrade_cost()
-	var btn_pet := Button.new()
-	btn_pet.text = "MAX" if pet_cost < 0 else ("Mở (%d)" % pet_cost if GameManager.pet_crane_level == 0 else "Lv.%d (%d)" % [GameManager.pet_crane_level + 1, pet_cost])
-	btn_pet.disabled = (pet_cost < 0 or GameManager.coins < pet_cost)
-	btn_pet.pressed.connect(func():
-		if GameManager.upgrade_pet_crane():
-			_refresh_ui()
-	)
-	pet_row.add_child(btn_pet)
 	weapon_shop_list.add_child(pet_row)
 
 	var charm_hdr := Label.new()

@@ -272,6 +272,7 @@ func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 	if state == State.DEAD:
 		return
 	hp = max(0, hp - amount)
+	AudioManager.play_sfx("hit", 0.0)
 	PaperVFX.spawn_damage_number(get_tree().current_scene, global_position + Vector3(0.0, 1.35, 0.0), amount)
 	if _hp_bar:
 		_hp_bar.set_hp(hp, max_hp)
@@ -291,6 +292,7 @@ func _die() -> void:
 	if state == State.DEAD:
 		return
 	state = State.DEAD
+	AudioManager.play_sfx("enemy_die", 0.2)
 	if col_shape:
 		col_shape.set_deferred("disabled", true)
 	GameManager.add_coin(coin_drop)

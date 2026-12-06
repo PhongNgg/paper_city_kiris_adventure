@@ -130,7 +130,7 @@ func _ready() -> void:
 	_apply_chapter_environment(ch_idx)
 	AudioManager.set_chapter_mood(ch_idx)
 	LevelLayoutBuilder.build_level(self, lvl, ch_idx)
-	_spawn_pet_crane()
+	var pet_crane := _spawn_pet_crane()
 	if not GameManager.boss_rush_mode:
 		AudioManager.play_stage_bgm()
 
@@ -153,30 +153,17 @@ func _ready() -> void:
 		)
 		return
 
-	var chapter_intros := [
-		"Ông Cụ Vá Sách: Thành phố đang bị xé rời! Hãy bật sáng đèn đường và vượt qua Công viên Ngoại ô!",
-		"Chủ Tiệm Bánh: Đàn nhện đã khóa hết phố cổ! Leo lên mái ngói và cẩn thận tơ rơi!",
-		"Thợ In Giấy: Kho mực in đã vỡ xuống cống ngầm! Tránh đứng lâu trong vũng lầy đen!",
-		"Loa Cầu Vượt: Cảnh báo gió đêm! Đội công trình và Robot Carton đang san phẳng cầu vượt!",
-		"Kiến Trúc Sư: Ngươi vẫn giữ những nếp gấp lộn xộn đó sao? Lên đỉnh tháp mà chứng minh đi!"
-	]
-
-	var msg: String = str(chapter_intros[ch_idx]) if (lvl % 10 == 1) else ("Màn %d/50 — Săn đủ 3 Hạc Giấy ẩn và hạ Boss để nhận Xu!" % lvl)
-	if GameManager.is_chase_level(lvl):
-		msg = "MÀN RƯỢT ĐUỔI %d/50 — Sóng Giấy Cuốn đang ập tới phía sau! Chạy hết tốc lực và tận dụng mái hiên lò xo!" % lvl
-	var portrait := WeaponData.get_upgrade_texture_path("kiri_outfit", GameManager.shield_level)
-	GameManager.story_message_requested.emit(
-		GameManager.CHAPTER_NAMES[ch_idx],
-		msg,
-		portrait
-	)
+	# Hạc Giấy đồng hành dẫn chuyện & hướng dẫn cách đánh Boss ngay đầu màn (1 lần/màn)
+	if pet_crane and pet_crane.has_method("deliver_level_start_guide"):
+		pet_crane.deliver_level_start_guide(lvl, ch_idx)
 
 
-func _spawn_pet_crane() -> void:
+func _spawn_pet_crane() -> Node3D:
 	var pet := Node3D.new()
 	pet.name = "PetOrigamiCrane"
 	pet.set_script(PET_CRANE_SCRIPT)
 	add_child(pet)
+	return pet
 
 
 func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_major: bool) -> void:

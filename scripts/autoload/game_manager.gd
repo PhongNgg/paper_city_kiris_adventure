@@ -97,7 +97,7 @@ var equipped_weapons: Array[String] = []
 # --- Mở rộng v1.1: Phù Hiệu Giấy, Pet Hạc Giấy, 3 Hạc Ẩn/Màn, Vật phẩm tạm thời & Boss Rush ---
 var unlocked_charms: Array[String] = []
 var equipped_charms: Array[String] = []
-var pet_crane_level: int = 0 # 0: chưa mở (mở miễn phí từ Màn 11), 1..3: cấp Pet Hạc Giấy
+var pet_crane_level: int = 1 # Hạc Giấy đồng hành dẫn đường & dẫn chuyện mặc định từ đầu game
 var level_cranes_best: Dictionary = {} # key: str(level_num) -> int(0..3)
 var current_level_cranes: int = 0
 var revive_charm_used_this_level: bool = false
@@ -145,7 +145,7 @@ func _apply_debug_unlock_all_gear() -> void:
 			unlocked_charms.append(cid)
 	if equipped_charms.is_empty():
 		equipped_charms = ["iron_shield"]
-	pet_crane_level = maxi(pet_crane_level, 2)
+	pet_crane_level = 1
 	coins = maxi(coins, 9999)
 
 
@@ -289,7 +289,7 @@ func upgrade_pet_crane() -> bool:
 	return true
 
 
-# --- Hệ thống 3 Hạc Giấy ẩn mỗi màn ---
+# --- Hệ thống 3 Hạc Giấy ẩn mỗi màn (đủ 3 Hạc hồi đầy máu ngay tức thì) ---
 func collect_level_crane() -> void:
 	current_level_cranes = clampi(current_level_cranes + 1, 0, 3)
 	add_coin(25)
@@ -299,6 +299,23 @@ func collect_level_crane() -> void:
 		level_cranes_best[key] = current_level_cranes
 		save_progress()
 	cranes_changed.emit(current_level_cranes, get_total_cranes_collected())
+	if current_level_cranes >= 3:
+		var max_hp := get_max_player_hp()
+		var healed := maxi(0, max_hp - player_hp)
+		player_hp = max_hp
+		AudioManager.play_sfx("heal", 1.5, 0.02)
+		var tree := get_tree()
+		if tree != null:
+			var pl := tree.get_first_node_in_group("player") as Node3D
+			if pl != null and pl.get_parent() != null:
+				PaperVFX.spawn_confetti(pl.get_parent(), pl.global_position + Vector3(0.0, 1.0, 0.0), Color(0.32, 1.0, 0.56, 1.0), 28)
+				var heal_txt := "+%d HP · ĐẦY MÁU!" % healed if healed > 0 else "ĐẦY MÁU!"
+				PaperVFX.spawn_heal_text(pl.get_parent(), pl.global_position + Vector3(0.0, 1.9, 0.0), heal_txt)
+		story_message_requested.emit(
+			"Hạc Giấy Dẫn Đường",
+			"Tuyệt vời! Đủ 3 Hạc Giấy Vàng — Kiri được hồi đầy máu ngay tức thì!",
+			"res://assets/textures/companions/origami_crane/fly_0.png"
+		)
 
 
 func get_level_cranes_best(level_num: int) -> int:
@@ -338,8 +355,6 @@ func get_coin_magnet_radius() -> float:
 	var r := 0.0
 	if jade_shards >= 2:
 		r = maxf(r, 3.2)
-	if pet_crane_level >= 1:
-		r = maxf(r, 2.8 + float(pet_crane_level) * 0.65)
 	return r
 
 
@@ -639,7 +654,7 @@ func load_progress() -> void:
 	has_seen_intro = bool(parsed.get("has_seen_intro", false))
 	jade_shards = clampi(int(parsed.get("jade_shards", 0)), 0, 5)
 	shield_level = clampi(int(parsed.get("shield_level", 1)), 1, MAX_UPGRADE_LEVEL)
-	pet_crane_level = clampi(int(parsed.get("pet_crane_level", 0)), 0, MAX_PET_LEVEL)
+	pet_crane_level = maxi(1, clampi(int(parsed.get("pet_crane_level", 1)), 1, MAX_PET_LEVEL))
 	best_boss_rush_time = maxf(0.0, float(parsed.get("best_boss_rush_time", 0.0)))
 
 	var saved_wpn = parsed.get("weapon_levels", {})
