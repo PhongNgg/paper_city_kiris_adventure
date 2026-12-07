@@ -15,7 +15,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if zone_type == ZoneType.SPIKES and is_instance_valid(_player_inside):
 		if _is_stepping_on_spikes(_player_inside) and _player_inside.has_method("take_damage"):
-			var spike_dmg := 18 + (GameManager.get_current_chapter() - 1) * 3
+			var spike_dmg := int(round(float(18 + (GameManager.get_current_chapter() - 1) * 2) * GameManager.get_enemy_dmg_mult()))
 			_player_inside.take_damage(spike_dmg, Vector3(0.0, 6.2, 0.0))
 
 func _is_stepping_on_spikes(body: Node3D) -> bool:
@@ -38,7 +38,7 @@ func _on_body_entered(body: Node3D) -> void:
 		ZoneType.SPIKES:
 			_player_inside = body
 			if _is_stepping_on_spikes(body) and body.has_method("take_damage"):
-				var spike_dmg := 18 + (GameManager.get_current_chapter() - 1) * 3
+				var spike_dmg := int(round(float(18 + (GameManager.get_current_chapter() - 1) * 2) * GameManager.get_enemy_dmg_mult()))
 				body.take_damage(spike_dmg, Vector3(0.0, 6.2, 0.0))
 		ZoneType.MUD:
 			if body.has_method("set_in_mud"):
@@ -47,8 +47,12 @@ func _on_body_entered(body: Node3D) -> void:
 			if not _activated:
 				_activated = true
 				GameManager.checkpoint_position = global_position + Vector3(0, 1.0, 0)
-				GameManager.player_hp += 40
-				GameManager.shield_charges = GameManager.get_max_shield_charges()
+				if GameManager.is_endgame_level():
+					GameManager.player_hp += 25
+					GameManager.shield_charges = mini(GameManager.get_max_shield_charges(), GameManager.shield_charges + 1)
+				else:
+					GameManager.player_hp += 40
+					GameManager.shield_charges = GameManager.get_max_shield_charges()
 		ZoneType.BOSS_TRIGGER:
 			if not _activated and not boss_node_path.is_empty():
 				_activated = true

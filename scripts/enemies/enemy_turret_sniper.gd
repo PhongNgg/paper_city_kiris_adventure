@@ -21,8 +21,11 @@ var _hp_bar: HealthBar3D = null
 func _ready() -> void:
 	add_to_group("stompable")
 	var lvl := GameManager.current_level
-	max_hp = 46 + (lvl - 1) * 3
+	var hp_mult := GameManager.get_enemy_hp_mult(lvl)
+	var dmg_mult := GameManager.get_enemy_dmg_mult(lvl)
+	max_hp = int(round(float(46 + (lvl - 1) * 3) * hp_mult))
 	hp = max_hp
+	shot_damage = int(round(float(shot_damage) * dmg_mult))
 	_build_visual()
 	_hp_bar = HealthBar3D.attach(self, 1.4, 1.05, 0.11, Color(0.95, 0.32, 0.55, 1.0), false)
 	_hp_bar.set_hp(hp, max_hp)
@@ -96,7 +99,7 @@ func _physics_process(delta: float) -> void:
 				_sprite.modulate = Color.WHITE
 			if _laser_sight:
 				_laser_sight.visible = false
-			_burst_left = 2 if GameManager.get_current_chapter() >= 4 else 1
+			_burst_left = 3 if GameManager.is_endgame_level() else (2 if GameManager.get_current_chapter() >= 4 else 1)
 			_burst_cd = 0.0
 	else:
 		cooldown -= delta

@@ -44,10 +44,15 @@ func _ready() -> void:
 	spawn_x = global_position.x
 	var lvl := GameManager.current_level
 	var ch_idx := GameManager.get_current_chapter() - 1
-	max_hp = maxi(hp, 45) + (lvl - 1) * 4
+	var hp_mult := GameManager.get_enemy_hp_mult(lvl)
+	var dmg_mult := GameManager.get_enemy_dmg_mult(lvl)
+	max_hp = int(round(float(maxi(hp, 45) + (lvl - 1) * 4) * hp_mult))
 	hp = max_hp
-	contact_damage = 14 + ch_idx * 3
-	lunge_damage = 22 + ch_idx * 4
+	contact_damage = int(round(float(14 + ch_idx * 2) * dmg_mult))
+	lunge_damage = int(round(float(22 + ch_idx * 3) * dmg_mult))
+	if GameManager.is_endgame_level(lvl):
+		patrol_speed *= 1.25
+		lunge_speed *= 1.22
 	_setup_animations()
 	_hp_bar = HealthBar3D.attach(self, 1.48, 1.15, 0.12, Color(0.95, 0.28, 0.24, 1.0), false)
 	_hp_bar.set_hp(hp, max_hp)

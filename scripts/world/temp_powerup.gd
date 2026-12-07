@@ -1,7 +1,7 @@
 class_name TempPowerup
 extends Area3D
 
-@export var powerup_kind: String = "paper_plane" # "paper_plane", "gold_magnet", "cardboard_bubble"
+@export var powerup_kind: String = "gold_magnet" # "gold_magnet", "cardboard_bubble"
 
 var _t: float = 0.0
 var _picked: bool = false
@@ -16,14 +16,10 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	var tex_path := "res://assets/textures/items_charms/powerups/powerup_paper_airplane.png"
-	var color := Color(0.35, 0.88, 1.0, 1.0)
-	var label_txt := "LƯỚT"
+	var tex_path := "res://assets/textures/items_charms/powerups/powerup_golden_magnet.png"
+	var color := Color(1.0, 0.82, 0.22, 1.0)
+	var label_txt := "HÚT XU"
 	match powerup_kind:
-		"gold_magnet":
-			tex_path = "res://assets/textures/items_charms/powerups/powerup_golden_magnet.png"
-			color = Color(1.0, 0.82, 0.22, 1.0)
-			label_txt = "HÚT XU"
 		"cardboard_bubble":
 			tex_path = "res://assets/textures/items_charms/powerups/powerup_shield_bubble.png"
 			color = Color(0.45, 1.0, 0.68, 1.0)

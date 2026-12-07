@@ -3,16 +3,11 @@ extends Control
 @onready var safe_margin: MarginContainer = $SafeMargin
 @onready var left_showcase: PanelContainer = $SafeMargin/CenterHBox/LeftShowcase
 @onready var bookbinder_sprite: TextureRect = $SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea/BookbinderSprite
-@onready var kiri_sprite: TextureRect = $SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea/KiriSprite
-@onready var showcase_caption: Label = $SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/ShowcaseCaption
+@onready var btn_forge: Button = $SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/BtnForge
 
 @onready var title_card: PanelContainer = $SafeMargin/CenterHBox/TitleCard
-@onready var main_title: Label = $SafeMargin/CenterHBox/TitleCard/TitleVBox/MainTitle
-@onready var sub_title: Label = $SafeMargin/CenterHBox/TitleCard/TitleVBox/SubTitle
-@onready var progress_pill: PanelContainer = $SafeMargin/CenterHBox/TitleCard/TitleVBox/ProgressPill
-@onready var progress_lbl: Label = $SafeMargin/CenterHBox/TitleCard/TitleVBox/ProgressPill/ProgressLbl
-@onready var btn_continue: Button = $SafeMargin/CenterHBox/TitleCard/TitleVBox/BtnContinue
-@onready var btn_new_game: Button = $SafeMargin/CenterHBox/TitleCard/TitleVBox/BtnNewGame
+@onready var btn_continue: Button = $SafeMargin/CenterHBox/TitleCard/TitleVBox/ActionRow/BtnContinue
+@onready var btn_new_game: Button = $SafeMargin/CenterHBox/TitleCard/TitleVBox/ActionRow/BtnNewGame
 
 @onready var confirm_modal: ColorRect = $ConfirmModal
 @onready var confirm_card: PanelContainer = $ConfirmModal/Card
@@ -21,13 +16,15 @@ extends Control
 @onready var btn_confirm_yes: Button = $ConfirmModal/Card/VBox/Row/BtnConfirmYes
 @onready var btn_confirm_no: Button = $ConfirmModal/Card/VBox/Row/BtnConfirmNo
 
-var _kiri_frames: Array[Texture2D] = []
 var _npc_frames: Array[Texture2D] = []
 var _anim_time: float = 0.0
 var _btn_sound: TextureButton = null
 
 
 func _ready() -> void:
+	if not GameManager.has_seen_intro:
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/ui/story_intro.tscn")
+		return
 	_apply_safe_area()
 	get_viewport().size_changed.connect(_apply_safe_area)
 
@@ -36,9 +33,22 @@ func _ready() -> void:
 	_load_showcase_frames()
 	_refresh_buttons()
 
-	btn_continue.pressed.connect(func():
+	# Tải trước scene gameplay chạy nền khi đang ở Menu Chính để bấm Chơi vào nhanh hơn
+	GameManager.preload_gameplay_scene()
+
+	btn_forge.pressed.connect(func():
 		AudioManager.play_sfx("ui_click", -4.0)
 		GameManager.go_to_paper_forge()
+	)
+	left_showcase.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			AudioManager.play_sfx("ui_click", -4.0)
+			GameManager.go_to_paper_forge()
+	)
+	btn_continue.pressed.connect(func():
+		AudioManager.play_sfx("ui_click", -4.0)
+		var next_lvl := clampi(GameManager.unlocked_level, 1, GameManager.MAX_LEVELS)
+		GameManager.start_level(next_lvl, true)
 	)
 	btn_new_game.pressed.connect(func():
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -60,19 +70,15 @@ func _ready() -> void:
 
 func _begin_new_adventure() -> void:
 	GameManager.start_new_game()
-	GameManager.go_to_paper_forge()
+	GameManager.start_level(1, true)
 
 
 func _apply_papercraft_theme() -> void:
 	PaperTopHudStyle.style_popup_frame(left_showcase, "pause", 22.0, 20.0)
-	PaperTopHudStyle.style_popup_frame(title_card, "pause", 24.0, 22.0)
+	PaperTopHudStyle.style_popup_frame(title_card, "pause", 22.0, 20.0)
 	PaperTopHudStyle.style_popup_frame(confirm_card, "pause", 24.0, 22.0)
 
-	PaperTopHudStyle.style_dark_pill(progress_pill, 18.0, 8.0)
-	PaperTopHudStyle.style_label(main_title, 46, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 5)
-	PaperTopHudStyle.style_label(sub_title, 22, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
-	PaperTopHudStyle.style_label(progress_lbl, 17, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
-	PaperTopHudStyle.style_label(showcase_caption, 18, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+	PaperTopHudStyle.style_button(btn_forge, "gold", 18)
 
 	if confirm_title:
 		PaperTopHudStyle.style_label(confirm_title, 26, Color(0.68, 0.16, 0.10, 1.0), Color(1, 1, 1, 0), 0)
@@ -113,44 +119,22 @@ func _refresh_buttons() -> void:
 	btn_continue.text = "Chơi tiếp (Màn %d)" % next_lvl
 	btn_continue.disabled = not has_save
 
-	if has_save:
-		var ch := GameManager.get_chapter_for_level(next_lvl)
-		progress_lbl.text = "Màn %d/50 · Chương %d · %d/5 Ngọc · %d Xu" % [next_lvl, ch, GameManager.jade_shards, GameManager.coins]
-		PaperTopHudStyle.style_button(btn_continue, "green", 24)
-		PaperTopHudStyle.style_button(btn_new_game, "blue", 22)
-	else:
-		progress_lbl.text = "Hành trình Cắt Giấy 50 Màn · 5 Chương"
-		PaperTopHudStyle.style_button(btn_continue, "blue", 22)
-		PaperTopHudStyle.style_button(btn_new_game, "green", 24)
+	PaperTopHudStyle.style_button(btn_continue, "gold", 18)
+	PaperTopHudStyle.style_button(btn_new_game, "gold", 18)
 
 
 func _load_showcase_frames() -> void:
-	_kiri_frames.clear()
 	_npc_frames.clear()
-	var wid := "sword"
-	if not GameManager.equipped_weapons.is_empty():
-		wid = GameManager.equipped_weapons[0]
-	var lvl := GameManager.get_weapon_level(wid)
-	for i in range(2):
-		var kt := SpriteHelper25D.load_cached_tex("res://assets/textures/kiri_weapons/%s/lv%d/idle_%d.png" % [wid, clampi(lvl, 1, 5), i])
-		if kt:
-			_kiri_frames.append(kt)
 	for i in range(4):
 		var nt := SpriteHelper25D.load_cached_tex("res://assets/textures/npcs/bookbinder/idle_%d.png" % i)
 		if nt:
 			_npc_frames.append(nt)
-	if not _kiri_frames.is_empty() and kiri_sprite:
-		kiri_sprite.texture = _kiri_frames[0]
 	if not _npc_frames.is_empty() and bookbinder_sprite:
 		bookbinder_sprite.texture = _npc_frames[0]
 
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	if not _kiri_frames.is_empty() and kiri_sprite:
-		var k_tex := _kiri_frames[int(floor(_anim_time * 4.2)) % _kiri_frames.size()]
-		if kiri_sprite.texture != k_tex:
-			kiri_sprite.texture = k_tex
 	if not _npc_frames.is_empty() and bookbinder_sprite:
 		var n_tex := _npc_frames[int(floor(_anim_time * 5.2)) % _npc_frames.size()]
 		if bookbinder_sprite.texture != n_tex:

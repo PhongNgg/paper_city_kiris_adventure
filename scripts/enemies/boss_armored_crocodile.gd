@@ -108,12 +108,6 @@ func activate_boss() -> void:
 	GameManager.boss_hp_changed.emit(hp, max_hp, boss_name)
 	AudioManager.play_boss_bgm()
 	AudioManager.play_sfx("boss_roar", 2.0, 0.04)
-	var p_path := portrait_path
-	if p_path.is_empty() and anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
-		var tex := anim_sprite.sprite_frames.get_frame_texture("idle", 0)
-		if tex:
-			p_path = tex.resource_path
-	GameManager.story_message_requested.emit(boss_name, intro_line, p_path)
 
 
 func _play_anim(anim_name: String) -> void:
@@ -255,10 +249,11 @@ func _physics_process(delta: float) -> void:
 				velocity.x = clampf(dx * 1.1, -9.2, 9.2)
 				velocity.y = 14.4 if phase >= 2 else 13.0
 				AudioManager.play_sfx("boss_jump", 1.2, 0.05)
-			elif is_on_floor() and velocity.y <= 0.0:
+			elif is_on_floor() and not _is_standing_on_player(player) and velocity.y <= 0.0:
 				velocity.x = 0.0
 				AudioManager.play_sfx("boss_slam", 2.5, 0.05)
 				_spawn_slam_shockwaves()
+				_apply_slam_impact_to_player(player)
 				if phase >= 2 and boss_chapter_index == 0:
 					_fire_boss_volley(player)
 				_enter_post_attack(false)
@@ -296,10 +291,11 @@ func _physics_process(delta: float) -> void:
 					state_timer = 1.0
 			else:
 				velocity.y -= gravity * delta
-				if is_on_floor() or state_timer <= 0.0:
+				if (is_on_floor() and not _is_standing_on_player(player)) or state_timer <= 0.0:
 					velocity = Vector3.ZERO
 					AudioManager.play_sfx("boss_slam", 2.2, 0.05)
 					_spawn_slam_shockwaves()
+					_apply_slam_impact_to_player(player)
 					_fire_boss_volley(player)
 					_enter_post_attack(false)
 
@@ -420,15 +416,55 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, arena_min_x, arena_max_x)
 
 	# Va chạm với Kiri (khi Boss không đang lặn/dịch chuyển hoặc choáng)
-	if player and not _invuln_submerged and state != BossState.TELEPORT_BLINK and state != BossState.STAGGERED:
+	if player and not _invuln_submerged and state != BossState.TELEPORT_BLINK:
 		var dx := player.global_position.x - global_position.x
 		var dy := (player.global_position.y + 0.7) - (global_position.y + 0.85)
-		var is_stomping := (player.global_position.y > global_position.y + 1.25 and player.velocity.y < -1.0)
-		if absf(dx) < 1.85 and absf(dy) < 1.35 and not is_stomping:
-			var dmg := heavy_damage if state in [BossState.CHARGE, BossState.LEAP_SLAM, BossState.WEB_AMBUSH] else contact_damage
-			var kb_dir := 1.0 if dx >= 0.0 else -1.0
-			AudioManager.play_sfx("boss_attack", 1.4, 0.06)
-			player.take_damage(dmg, Vector3(kb_dir * 6.5, 5.8, 0.0))
+		var standing_on_player := _is_standing_on_player(player)
+		var boss_crushing_top := standing_on_player or (
+			absf(dx) < 1.95
+			and global_position.y > player.global_position.y + 0.35
+			and (global_position.y - player.global_position.y) < 2.65
+		)
+		if boss_crushing_top:
+			# Chống lỗi Boss đứng kẹt trên đầu Kiri: đẩy Kiri trượt ra xa, gây sát thương và cho Boss rơi xuống đất
+			var arena_mid := (arena_min_x + arena_max_x) * 0.5
+			var kb_dir := (1.0 if dx > 0.0 else -1.0) if absf(dx) > 0.15 else (1.0 if global_position.x < arena_mid else -1.0)
+			AudioManager.play_sfx("boss_slam", 1.8, 0.05)
+			player.take_damage(heavy_damage, Vector3(kb_dir * 11.5, 5.8, 0.0))
+			# Kể cả khi Kiri đang bất tử (invulnerable), vẫn tách ngang để Boss không bao giờ đứng lên đầu Kiri
+			if player is CharacterBody3D:
+				(player as CharacterBody3D).velocity.x = kb_dir * 11.5
+			player.global_position.x = clampf(player.global_position.x + kb_dir * 1.15, arena_min_x + 0.5, arena_max_x - 0.5)
+			velocity.y = minf(velocity.y, -5.0)
+		elif state != BossState.STAGGERED:
+			var is_stomping := (player.global_position.y > global_position.y + 1.25 and player.velocity.y < -1.0)
+			if absf(dx) < 1.85 and absf(dy) < 1.35 and not is_stomping:
+				var dmg := heavy_damage if state in [BossState.CHARGE, BossState.LEAP_SLAM, BossState.WEB_AMBUSH] else contact_damage
+				var kb_dir := 1.0 if dx >= 0.0 else -1.0
+				AudioManager.play_sfx("boss_attack", 1.4, 0.06)
+				player.take_damage(dmg, Vector3(kb_dir * 6.5, 5.8, 0.0))
+
+
+func _is_standing_on_player(player: Node3D) -> bool:
+	if player == null:
+		return false
+	for i in range(get_slide_collision_count()):
+		var col := get_slide_collision(i)
+		if col and col.get_collider() == player and col.get_normal().y > 0.35:
+			return true
+	return false
+
+
+func _apply_slam_impact_to_player(player: Node3D) -> void:
+	if player == null:
+		return
+	var dx := player.global_position.x - global_position.x
+	if absf(dx) <= 3.6 and player.global_position.y <= global_position.y + 2.4:
+		var arena_mid := (arena_min_x + arena_max_x) * 0.5
+		var kb_dir := (1.0 if dx > 0.0 else -1.0) if absf(dx) > 0.15 else (1.0 if global_position.x < arena_mid else -1.0)
+		player.take_damage(heavy_damage, Vector3(kb_dir * 11.5, 6.2, 0.0))
+		if player is CharacterBody3D:
+			(player as CharacterBody3D).velocity.x = kb_dir * 11.5
 
 
 func _start_attack_state(atk: BossAttack, player: Node3D) -> void:

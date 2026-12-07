@@ -39,7 +39,7 @@ const CHAPTER_WAVE_EMISSION: Array[Color] = [
 
 @export var kind: Kind = Kind.SPRING_AWNING
 @export var chapter_index: int = 0
-@export var spring_power: float = 19.5
+@export var spring_power: float = 15.6
 @export var chase_speed: float = 4.6
 
 var _crumble_state: int = 0 # 0: intact, 1: shaking, 2: collapsed

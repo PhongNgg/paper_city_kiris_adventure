@@ -14,7 +14,10 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	_spr = SpriteHelper25D.create_static_sprite("res://assets/textures/items_charms/powerups/collectible_golden_crane.png", 0.0044, 0.0)
+	var crane_path := "res://assets/textures/ui/hud/hud_crane_found.png"
+	var tex := SpriteHelper25D.load_cached_tex(crane_path)
+	var px_size := 0.92 / maxf(1.0, float(tex.get_width())) if tex != null else 0.0038
+	_spr = SpriteHelper25D.create_static_sprite(crane_path, px_size, 0.0)
 	_spr.name = "GoldenCraneSprite"
 	add_child(_spr)
 

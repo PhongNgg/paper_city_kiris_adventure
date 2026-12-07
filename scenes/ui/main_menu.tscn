@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui/world_map_5_chapters_fhd.png" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui/popups/popup_reward_ribbon.png" id="3_crest"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/paper_forge_workshop_fhd.png" id="3_forge_bg"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -49,56 +49,53 @@ alignment = 1
 theme_override_constants/separation = 34
 
 [node name="LeftShowcase" type="PanelContainer" parent="SafeMargin/CenterHBox"]
-custom_minimum_size = Vector2(470, 0)
+custom_minimum_size = Vector2(500, 420)
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="ShowcaseBox" type="VBoxContainer" parent="SafeMargin/CenterHBox/LeftShowcase"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
 [node name="StageArea" type="Control" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox"]
-custom_minimum_size = Vector2(390, 290)
+clip_contents = true
+custom_minimum_size = Vector2(440, 290)
 layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ForgeBG" type="TextureRect" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_forge_bg")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 
 [node name="BookbinderSprite" type="TextureRect" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea"]
 layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = -236.0
-offset_right = 200.0
-offset_bottom = -8.0
-grow_vertical = 0
+anchor_left = 0.44
+anchor_top = 0.34
+anchor_right = 0.90
+anchor_bottom = 0.96
+grow_horizontal = 2
+grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
-[node name="KiriSprite" type="TextureRect" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox/StageArea"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -250.0
-offset_top = -236.0
-offset_right = -6.0
-offset_bottom = -6.0
-grow_horizontal = 0
-grow_vertical = 0
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-
-[node name="ShowcaseCaption" type="Label" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox"]
+[node name="BtnForge" type="Button" parent="SafeMargin/CenterHBox/LeftShowcase/ShowcaseBox"]
+custom_minimum_size = Vector2(216, 58)
 layout_mode = 2
-text = "Lò Rèn Giấy & Hành Trình 5 Chương"
-horizontal_alignment = 1
+size_flags_horizontal = 4
+text = "Lò Rèn"
 
 [node name="TitleCard" type="PanelContainer" parent="SafeMargin/CenterHBox"]
-custom_minimum_size = Vector2(510, 0)
+custom_minimum_size = Vector2(500, 420)
 layout_mode = 2
 size_flags_vertical = 4
 
@@ -106,47 +103,38 @@ size_flags_vertical = 4
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="CrestRow" type="HBoxContainer" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
+[node name="MapPreview" type="Control" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
+clip_contents = true
+custom_minimum_size = Vector2(440, 290)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="MapPreviewBG" type="TextureRect" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/MapPreview"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="CrestIcon" type="TextureRect" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/CrestRow"]
-custom_minimum_size = Vector2(184, 60)
+[node name="BtnContinue" type="Button" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/ActionRow"]
+custom_minimum_size = Vector2(216, 58)
 layout_mode = 2
-texture = ExtResource("3_crest")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="MainTitle" type="Label" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
-layout_mode = 2
-text = "PAPER CITY"
-horizontal_alignment = 1
-
-[node name="SubTitle" type="Label" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
-layout_mode = 2
-text = "KIRI'S ADVENTURE"
-horizontal_alignment = 1
-
-[node name="ProgressPill" type="PanelContainer" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="ProgressLbl" type="Label" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/ProgressPill"]
-layout_mode = 2
-text = "Hành trình Cắt Giấy 50 Màn"
-horizontal_alignment = 1
-
-[node name="BtnContinue" type="Button" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
-custom_minimum_size = Vector2(380, 74)
-layout_mode = 2
-size_flags_horizontal = 4
 text = "Chơi tiếp (Màn 1)"
 
-[node name="BtnNewGame" type="Button" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox"]
-custom_minimum_size = Vector2(380, 66)
+[node name="BtnNewGame" type="Button" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/ActionRow"]
+custom_minimum_size = Vector2(216, 58)
 layout_mode = 2
-size_flags_horizontal = 4
 text = "Chơi mới"
 
 [node name="ConfirmModal" type="ColorRect" parent="."]

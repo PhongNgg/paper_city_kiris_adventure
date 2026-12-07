@@ -235,8 +235,6 @@ func _try_guide_pickup() -> bool:
 	elif best_item is TempPowerup:
 		var kind := str(best_item.get("powerup_kind"))
 		match kind:
-			"paper_plane":
-				tip = "Vật phẩm Máy Bay Giấy phía trước! Nhặt rồi giữ nút Nhảy trên không để lướt êm qua bẫy!"
 			"gold_magnet":
 				tip = "Vật phẩm Nam Châm Vàng phía trước! Lại gần nhặt để hút toàn bộ xu xung quanh!"
 			"cardboard_bubble":

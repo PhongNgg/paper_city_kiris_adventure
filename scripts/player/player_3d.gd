@@ -286,9 +286,6 @@ func _handle_jump(delta: float) -> void:
 	if not is_on_floor():
 		var g := gravity_up if velocity.y > 0.0 else gravity_down
 		velocity.y -= g * delta
-		# Vật phẩm Máy Bay Giấy: giữ nút Nhảy trên không để lướt chậm
-		if GameManager.powerup_plane_timer > 0.0 and Input.is_action_pressed("jump") and velocity.y < -2.2:
-			velocity.y = -2.2
 
 
 func _update_character_animation(delta: float) -> void:
@@ -327,6 +324,8 @@ func _handle_actions(delta: float) -> void:
 		if not _charge_ready and _charge_hold_time >= charge_threshold:
 			_charge_ready = true
 			AudioManager.play_sfx("charge_ready", -4.0)
+			if OS.has_feature("mobile"):
+				Input.vibrate_handheld(15)
 			PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.32, 1.0), 8)
 	elif Input.is_action_just_released("attack"):
 		if _charge_ready:
@@ -347,6 +346,8 @@ func _perform_attack(is_charged: bool = false) -> void:
 		dmg = int(round(float(dmg) * 1.15))
 	if is_charged:
 		dmg = int(round(float(dmg) * 1.45))
+		if OS.has_feature("mobile"):
+			Input.vibrate_handheld(20)
 
 	if kiri_rig:
 		kiri_rig.trigger_attack(w.kind, minf(0.22, w.cooldown))
@@ -574,7 +575,7 @@ func set_in_wind(entered: bool) -> void:
 	wind_updraft_count = max(0, wind_updraft_count + (1 if entered else -1))
 
 
-func bounce_from_spring(power: float = 19.5) -> void:
+func bounce_from_spring(power: float = 15.6) -> void:
 	velocity.y = maxf(velocity.y, power)
 	jumps_remaining = 1
 	AudioManager.play_sfx("spring", -3.5)

@@ -157,18 +157,11 @@ func _ready() -> void:
 		)
 		return
 
-	# Hạc Giấy (nếu đã mở) hoặc Ông Cụ Vá Sách dẫn chuyện & mẹo đầu màn
-	if pet_crane and pet_crane.has_method("deliver_level_start_guide"):
-		pet_crane.deliver_level_start_guide(lvl, ch_idx)
-	else:
-		var guide_msg := "Màn %d/50 — Hãy gom Xu mang về Lò Rèn Giấy và thu thập 3 Hạc Giấy Vàng trong màn để hồi đầy máu!" % lvl
-		if GameManager.is_chase_level(lvl):
-			guide_msg = "Màn Rượt Đuổi %d/50! Sóng Giấy Cuốn đang ập tới sau lưng — chạy hết tốc lực và dùng lò xo!" % lvl
-		elif lvl % 10 == 0:
-			guide_msg = "Trận Boss Khủng Chương %d! Hạ gục Boss để đoạt Mảnh Ngọc Bội và lưu toàn bộ Xu về Lò Rèn!" % (ch_idx + 1)
+	# Chỉ hiện tiêu đề chương 1 lần ở đầu mỗi chương (Màn 1, 11, 21, 31, 41)
+	if (lvl - 1) % 10 == 0:
 		GameManager.story_message_requested.emit(
-			"Ông Cụ Vá Sách · %s" % GameManager.CHAPTER_NAMES[ch_idx],
-			guide_msg,
+			GameManager.CHAPTER_NAMES[ch_idx],
+			"",
 			"res://assets/textures/npcs/bookbinder/talk_quest_0.png"
 		)
 
@@ -190,8 +183,12 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 	if "boss_chapter_index" in target_boss:
 		target_boss.set("boss_chapter_index", ch_idx)
 	if is_major:
-		var major_hps := [650, 1050, 1550, 2150, 2900]
+		var major_hps := [680, 1180, 1850, 2750, 4600]
 		var major_rewards := [200, 350, 500, 700, 900]
+		var major_contact := [24, 30, 38, 48, 68]
+		var major_heavy := [38, 48, 60, 76, 105]
+		var major_proj := [18, 24, 30, 38, 56]
+		var major_speed := [10.2, 10.8, 11.5, 12.4, 13.8]
 		var major_names := [
 			"Cá Sấu Thiết Giáp Khổng Lồ",
 			"Nhện Chúa Dệt Bìa",
@@ -201,9 +198,10 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 		]
 		target_boss.max_hp = major_hps[ch_idx]
 		target_boss.hp = target_boss.max_hp
-		target_boss.contact_damage = 24 + ch_idx * 4
-		target_boss.heavy_damage = 36 + ch_idx * 5
-		target_boss.projectile_damage = 18 + ch_idx * 3
+		target_boss.contact_damage = major_contact[ch_idx]
+		target_boss.heavy_damage = major_heavy[ch_idx]
+		target_boss.projectile_damage = major_proj[ch_idx]
+		target_boss.charge_speed = major_speed[ch_idx]
 		target_boss.coin_reward = major_rewards[ch_idx]
 		target_boss.boss_name = major_names[ch_idx]
 		target_boss.intro_line = BOSS_INTROS[ch_idx]
@@ -211,11 +209,15 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 		if asp:
 			asp.scale = Vector3(1.18, 1.18, 1.0)
 	else:
-		target_boss.max_hp = 420 + lvl * 35
+		var is_endgame := lvl > 40
+		var end_hp_mult := (1.55 + float(lvl - 40) * 0.04) if is_endgame else 1.0
+		var dmg_mult := GameManager.get_enemy_dmg_mult(lvl)
+		target_boss.max_hp = int(round(float(420 + lvl * 42) * end_hp_mult))
 		target_boss.hp = target_boss.max_hp
-		target_boss.contact_damage = 18 + ch_idx * 3
-		target_boss.heavy_damage = 28 + ch_idx * 4
-		target_boss.projectile_damage = 15 + ch_idx * 3
+		target_boss.contact_damage = int(round(float(18 + ch_idx * 2) * dmg_mult))
+		target_boss.heavy_damage = int(round(float(28 + ch_idx * 3) * dmg_mult))
+		target_boss.projectile_damage = int(round(float(15 + ch_idx * 2) * dmg_mult))
+		target_boss.charge_speed = (12.6 + float(lvl - 40) * 0.12) if is_endgame else (10.2 + float(ch_idx) * 0.45)
 		target_boss.coin_reward = 45 + lvl * 5
 		target_boss.boss_name = "Cá Sấu Đuôi Gai (Màn %d)" % lvl
 

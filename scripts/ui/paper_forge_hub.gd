@@ -30,8 +30,6 @@ const JADE_CHAPTER_BUFFS: Array[String] = [
 @onready var coin_lbl: Label = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/CoinRow/CoinLbl
 @onready var jade_icon: TextureRect = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/JadeRow/JadeIcon
 @onready var jade_lbl: Label = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/JadeRow/JadeLbl
-@onready var stage_icon: TextureRect = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/StageRow/StageIcon
-@onready var stage_lbl: Label = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/StageRow/StageLbl
 @onready var btn_map: TextureButton = $SafeMargin/RootControl/BtnMap
 
 @onready var tab_weapons_btn: TextureButton = $SafeMargin/RootControl/RightLedgerCol/TabRow/TabWeapons
@@ -60,7 +58,15 @@ const JADE_CHAPTER_BUFFS: Array[String] = [
 @onready var refund_lbl: Label = $SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/RefundCol/RefundLbl
 @onready var btn_boss_rush: Button = $SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/BtnBossRush
 @onready var btn_launch: TextureButton = $SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/BtnLaunch
-@onready var launch_lbl: Label = $SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox/LowerTray/BtnLaunch/LaunchLbl
+
+var _pending_guide_action: Callable = Callable()
+var _guide_modal: ColorRect = null
+var _guide_icon: TextureRect = null
+var _guide_title: Label = null
+var _guide_stats: Label = null
+var _guide_sub: Label = null
+var _guide_cost_lbl: Label = null
+var _guide_confirm_btn: Button = null
 
 @onready var world_map_modal: ColorRect = $WorldMapModal
 @onready var modal_frame: PanelContainer = $WorldMapModal/ModalFrame
@@ -158,7 +164,9 @@ func _ready() -> void:
 			_trigger_npc_talk(_pick_bookbinder_tip())
 	)
 
+	_build_upgrade_guide_modal()
 	_refresh_all()
+	GameManager.preload_gameplay_scene()
 
 
 func _load_kit(fname: String) -> Texture2D:
@@ -222,7 +230,7 @@ func _apply_forge_kit_theme() -> void:
 		upper_content.add_theme_stylebox_override("panel", PaperTopHudStyle.make_empty_stylebox())
 
 	if top_left_ribbon:
-		top_left_ribbon.add_theme_stylebox_override("panel", PaperTopHudStyle.make_9slice("forge_kit/ui_ribbon_top.png", 86.0, 86.0, 28.0, 34.0, 62.0, 62.0, 10.0, 14.0))
+		PaperTopHudStyle.style_cream_badge(top_left_ribbon, 18.0, 10.0)
 	if armor_tag:
 		armor_tag.add_theme_stylebox_override("panel", PaperTopHudStyle.make_9slice("forge_kit/ui_slot_weapon.png", 14.0, 14.0, 13.0, 15.0, 14.0, 14.0, 8.0, 10.0, Color(1.08, 1.04, 0.98, 1.0), 0.36))
 	if bookbinder_bubble:
@@ -236,15 +244,12 @@ func _apply_forge_kit_theme() -> void:
 		coin_icon.texture = _tex_coin
 	if jade_icon:
 		jade_icon.texture = _tex_jade
-	if stage_icon:
-		stage_icon.texture = PaperTopHudStyle.load_tex("hud/hud_crane_found.png")
 
 	if btn_home:
 		btn_home.texture_normal = PaperTopHudStyle.load_tex("buttons/btn_back_arrow.png")
 		PaperTopHudStyle.bind_tex_btn_feedback(btn_home)
 	_style_ink_label(coin_lbl, 24, INK)
 	_style_ink_label(jade_lbl, 22, INK)
-	_style_ink_label(stage_lbl, 18, SUB_INK)
 	_style_ink_label(armor_lbl, 18, CREAM_TXT)
 	if armor_lbl:
 		PaperTopHudStyle.style_label(armor_lbl, 18, CREAM_TXT, INK, 2)
@@ -315,8 +320,6 @@ func _apply_forge_kit_theme() -> void:
 	if btn_launch:
 		btn_launch.texture_normal = _load_kit("ui_btn_play_red.png")
 		PaperTopHudStyle.bind_tex_btn_feedback(btn_launch)
-	if launch_lbl:
-		PaperTopHudStyle.style_label(launch_lbl, 19, CREAM_TXT, INK, 3)
 
 	_style_ink_label(modal_title, 25, INK)
 	if btn_close_map:
@@ -499,14 +502,10 @@ func _on_refund_pressed() -> void:
 
 
 func _refresh_all() -> void:
-	var lvl := clampi(GameManager.unlocked_level, 1, GameManager.MAX_LEVELS)
-	var ch := GameManager.get_chapter_for_level(lvl)
 	if coin_lbl:
 		coin_lbl.text = "%d" % GameManager.coins
 	if jade_lbl:
 		jade_lbl.text = "%d/5" % GameManager.jade_shards
-	if stage_lbl:
-		stage_lbl.text = "Màn %d/50 · Ch.%d" % [lvl, ch]
 
 	if outfit_icon:
 		outfit_icon.texture = WeaponData.load_equipment_texture("kiri_outfit", GameManager.shield_level)
@@ -523,9 +522,6 @@ func _refresh_all() -> void:
 
 
 func _refresh_launch_bar() -> void:
-	var nxt := clampi(GameManager.unlocked_level, 1, GameManager.MAX_LEVELS)
-	if launch_lbl:
-		launch_lbl.text = "Màn %d" % nxt
 	if btn_boss_rush:
 		var beaten := GameManager.has_beaten_game()
 		btn_boss_rush.visible = beaten
@@ -751,35 +747,37 @@ func _build_weapons_and_shield_grid() -> void:
 			action_btn.icon = _tex_coin
 			action_btn.expand_icon = true
 			action_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			action_btn.disabled = (GameManager.coins < cost)
-			_style_kit_pill_button(action_btn, 17, Color(1.0, 0.65, 0.56, 1.0) if not action_btn.disabled else Color.WHITE, CREAM_TXT)
+			var can_buy := GameManager.coins >= cost
+			_style_kit_pill_button(action_btn, 17, Color(1.0, 0.65, 0.56, 1.0) if can_buy else Color(0.82, 0.78, 0.72, 1.0), CREAM_TXT if can_buy else SUB_INK)
 			action_btn.pressed.connect(func():
-				if GameManager.buy_weapon(w_obj, cost):
-					_preview_item_id = wid_ref
-					_trigger_kiri_showcase(wid_ref)
-					_trigger_npc_talk("Rèn xong %s rồi! Kiri thử chiêu ngay nhé!" % w_obj.weapon_name)
-					_refresh_all()
+				AudioManager.play_sfx("ui_click", -5.0)
+				_open_weapon_guide_modal(w_obj, true)
 			)
 		else:
 			var upg_cost := w.get_upgrade_cost(lvl)
+			var req_lvl := GameManager.get_upgrade_required_level(lvl)
 			if upg_cost < 0:
 				action_btn.text = "MAX ★"
 				action_btn.disabled = true
 				_style_kit_pill_button(action_btn, 17)
+			elif not GameManager.can_upgrade_tier(lvl):
+				action_btn.text = "Qua Màn %d" % req_lvl
+				_style_kit_pill_button(action_btn, 15, Color(0.82, 0.78, 0.72, 1.0), SUB_INK)
+				action_btn.pressed.connect(func():
+					AudioManager.play_sfx("ui_click", -5.0)
+					_open_weapon_guide_modal(w_obj, false)
+				)
 			else:
 				action_btn.text = "%d" % upg_cost
 				action_btn.icon = _tex_coin
 				action_btn.expand_icon = true
 				action_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				action_btn.disabled = (GameManager.coins < upg_cost)
-				_style_kit_pill_button(action_btn, 17)
-			action_btn.pressed.connect(func():
-				if GameManager.upgrade_weapon(w_obj):
-					_preview_item_id = wid_ref
-					_trigger_kiri_showcase(wid_ref)
-					_trigger_npc_talk("Sắc bén tuyệt đối! %s đã lên Lv.%d!" % [w_obj.weapon_name, GameManager.get_weapon_level(wid_ref)])
-					_refresh_all()
-			)
+				var can_upg := GameManager.coins >= upg_cost
+				_style_kit_pill_button(action_btn, 17, Color.WHITE if can_upg else Color(0.84, 0.80, 0.74, 1.0), INK if can_upg else SUB_INK)
+				action_btn.pressed.connect(func():
+					AudioManager.play_sfx("ui_click", -5.0)
+					_open_weapon_guide_modal(w_obj, false)
+				)
 		action_btn.size_flags_vertical = Control.SIZE_SHRINK_END
 		vbox.add_child(action_btn)
 		grid_tab0.add_child(card)
@@ -816,29 +814,236 @@ func _build_weapons_and_shield_grid() -> void:
 	sh_vbox.add_child(sh_btn)
 
 	var sc := GameManager.get_shield_upgrade_cost()
+	var sh_req := GameManager.get_upgrade_required_level(GameManager.shield_level)
 	var sh_upg := Button.new()
 	sh_upg.custom_minimum_size = Vector2(0, 38)
 	if sc < 0:
 		sh_upg.text = "MAX ★"
 		sh_upg.disabled = true
+		_style_kit_pill_button(sh_upg, 17)
+	elif not GameManager.can_upgrade_tier(GameManager.shield_level):
+		sh_upg.text = "Qua Màn %d" % sh_req
+		_style_kit_pill_button(sh_upg, 15, Color(0.82, 0.78, 0.72, 1.0), SUB_INK)
+		sh_upg.pressed.connect(func():
+			AudioManager.play_sfx("ui_click", -5.0)
+			_open_shield_guide_modal()
+		)
 	else:
 		sh_upg.text = "%d" % sc
 		sh_upg.icon = _tex_coin
 		sh_upg.expand_icon = true
 		sh_upg.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		sh_upg.disabled = (GameManager.coins < sc)
-	_style_kit_pill_button(sh_upg, 17)
+		var can_sh := GameManager.coins >= sc
+		_style_kit_pill_button(sh_upg, 17, Color.WHITE if can_sh else Color(0.84, 0.80, 0.74, 1.0), INK if can_sh else SUB_INK)
+		sh_upg.pressed.connect(func():
+			AudioManager.play_sfx("ui_click", -5.0)
+			_open_shield_guide_modal()
+		)
 	sh_upg.size_flags_vertical = Control.SIZE_SHRINK_END
-	sh_upg.pressed.connect(func():
+	sh_vbox.add_child(sh_upg)
+	grid_tab0.add_child(sh_card)
+
+
+func _build_upgrade_guide_modal() -> void:
+	_guide_modal = ColorRect.new()
+	_guide_modal.name = "UpgradeGuideModal"
+	_guide_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_guide_modal.color = Color(0.08, 0.05, 0.03, 0.68)
+	_guide_modal.visible = false
+	_guide_modal.z_index = 40
+	add_child(_guide_modal)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_guide_modal.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(520, 340)
+	PaperTopHudStyle.style_popup_frame(card, "pause", 28.0, 24.0)
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 12)
+	card.add_child(vbox)
+
+	var header := HBoxContainer.new()
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	header.add_theme_constant_override("separation", 14)
+	vbox.add_child(header)
+
+	_guide_icon = TextureRect.new()
+	_guide_icon.custom_minimum_size = Vector2(68, 68)
+	_guide_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_guide_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header.add_child(_guide_icon)
+
+	_guide_title = Label.new()
+	_guide_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PaperTopHudStyle.style_label(_guide_title, 26, RED_INK, Color(1, 1, 1, 0), 0)
+	header.add_child(_guide_title)
+
+	var info_box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.95, 0.90, 0.80, 0.92)
+	sb.border_color = Color(0.55, 0.38, 0.22, 0.65)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(14)
+	info_box.add_theme_stylebox_override("panel", sb)
+	vbox.add_child(info_box)
+
+	var info_v := VBoxContainer.new()
+	info_v.add_theme_constant_override("separation", 6)
+	info_box.add_child(info_v)
+
+	_guide_stats = Label.new()
+	_guide_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	PaperTopHudStyle.style_label(_guide_stats, 20, Color(0.08, 0.45, 0.22, 1.0), Color(1, 1, 1, 0), 0)
+	info_v.add_child(_guide_stats)
+
+	_guide_sub = Label.new()
+	_guide_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	PaperTopHudStyle.style_label(_guide_sub, 16, SUB_INK, Color(1, 1, 1, 0), 0)
+	info_v.add_child(_guide_sub)
+
+	var cost_row := HBoxContainer.new()
+	cost_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cost_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(cost_row)
+
+	var coin_ic := TextureRect.new()
+	coin_ic.custom_minimum_size = Vector2(28, 28)
+	coin_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin_ic.texture = _tex_coin
+	cost_row.add_child(coin_ic)
+
+	_guide_cost_lbl = Label.new()
+	PaperTopHudStyle.style_label(_guide_cost_lbl, 20, Color(0.55, 0.30, 0.04, 1.0), Color(1, 1, 1, 0), 0)
+	cost_row.add_child(_guide_cost_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 16)
+	vbox.add_child(btn_row)
+
+	var btn_close := Button.new()
+	btn_close.text = "Đóng"
+	btn_close.custom_minimum_size = Vector2(150, 50)
+	PaperTopHudStyle.style_button(btn_close, "blue", 18)
+	btn_close.pressed.connect(func():
+		AudioManager.play_sfx("ui_click", -5.0)
+		_guide_modal.visible = false
+	)
+	btn_row.add_child(btn_close)
+
+	_guide_confirm_btn = Button.new()
+	_guide_confirm_btn.text = "Nâng cấp"
+	_guide_confirm_btn.custom_minimum_size = Vector2(190, 50)
+	PaperTopHudStyle.style_button(_guide_confirm_btn, "gold", 18)
+	_guide_confirm_btn.pressed.connect(func():
+		if _pending_guide_action.is_valid():
+			_pending_guide_action.call()
+		_guide_modal.visible = false
+	)
+	btn_row.add_child(_guide_confirm_btn)
+
+
+func _open_weapon_guide_modal(w: WeaponData, is_buy: bool) -> void:
+	if _guide_modal == null or w == null:
+		return
+	var wid := w.weapon_id
+	if is_buy:
+		var cost := GameManager.get_weapon_unlock_cost(wid)
+		var dmg1 := w.get_damage(1)
+		_guide_icon.texture = w.get_equipment_texture(1)
+		_guide_title.text = w.weapon_name
+		var stat_lines := ["Sát thương Lv.1: %d DMG" % dmg1]
+		if w.max_ammo > 0:
+			stat_lines.append("Đạn tối đa: %d viên" % w.get_max_ammo(1))
+		_guide_stats.text = "\n".join(stat_lines)
+		_guide_sub.text = "Mở khóa để trang bị ngay vào 1 trong 2 ô Vũ khí của Kiri."
+		_guide_cost_lbl.text = "%d Xu" % cost
+		var can_buy := GameManager.coins >= cost
+		_guide_confirm_btn.disabled = not can_buy
+		_guide_confirm_btn.text = "Mua"
+		_pending_guide_action = func():
+			if GameManager.buy_weapon(w, cost):
+				_preview_item_id = wid
+				_trigger_kiri_showcase(wid)
+				_trigger_npc_talk("Rèn xong %s rồi! Kiri thử chiêu ngay nhé!" % w.weapon_name)
+				_refresh_all()
+	else:
+		var cur_lvl := GameManager.get_weapon_level(wid)
+		var next_lvl := cur_lvl + 1
+		var cost := w.get_upgrade_cost(cur_lvl)
+		if cost < 0:
+			return
+		var cur_dmg := w.get_damage(cur_lvl)
+		var next_dmg := w.get_damage(next_lvl)
+		var add_dmg := next_dmg - cur_dmg
+		_guide_icon.texture = w.get_equipment_texture(next_lvl)
+		_guide_title.text = w.weapon_name
+		var stat_lines := ["Lv.%d → Lv.%d · Sát thương: %d → %d  (+%d DMG)" % [cur_lvl, next_lvl, cur_dmg, next_dmg, add_dmg]]
+		if w.max_ammo > 0:
+			var cur_a := w.get_max_ammo(cur_lvl)
+			var next_a := w.get_max_ammo(next_lvl)
+			if next_a > cur_a:
+				stat_lines.append("Đạn tối đa: %d → %d  (+%d viên)" % [cur_a, next_a, next_a - cur_a])
+		_guide_stats.text = "\n".join(stat_lines)
+		var req_lvl := GameManager.get_upgrade_required_level(cur_lvl)
+		var tier_ok := GameManager.can_upgrade_tier(cur_lvl)
+		var coin_ok := GameManager.coins >= cost
+		if not tier_ok:
+			_guide_sub.text = "Yêu cầu hoàn thành Màn %d để mở khóa tiến hóa Lv.%d." % [req_lvl, next_lvl]
+		else:
+			_guide_sub.text = "Sát thương tăng thêm +%d DMG giúp hạ Boss và quái nhanh hơn." % add_dmg
+		_guide_confirm_btn.disabled = (not tier_ok or not coin_ok)
+		_guide_confirm_btn.text = "Nâng cấp"
+		_guide_cost_lbl.text = "%d Xu" % cost
+		_pending_guide_action = func():
+			if GameManager.upgrade_weapon(w):
+				_preview_item_id = wid
+				_trigger_kiri_showcase(wid)
+				_trigger_npc_talk("Sắc bén tuyệt đối! %s đã lên Lv.%d!" % [w.weapon_name, GameManager.get_weapon_level(wid)])
+				_refresh_all()
+	_guide_modal.visible = true
+
+
+func _open_shield_guide_modal() -> void:
+	if _guide_modal == null:
+		return
+	var cur_lvl := GameManager.shield_level
+	var next_lvl := cur_lvl + 1
+	var cost := GameManager.get_shield_upgrade_cost()
+	if cost < 0:
+		return
+	var cur_hp := GameManager.get_max_player_hp()
+	var next_hp := cur_hp + 25
+	_guide_icon.texture = WeaponData.load_equipment_texture("shield", next_lvl)
+	_guide_title.text = "Khiên Giấy"
+	_guide_stats.text = "Lv.%d → Lv.%d · Giáp Khiên: %d → %d lớp (+1 giáp)\nMáu tối đa: %d → %d HP (+25 HP)" % [cur_lvl, next_lvl, cur_lvl, next_lvl, cur_hp, next_hp]
+	var req_lvl := GameManager.get_upgrade_required_level(cur_lvl)
+	var tier_ok := GameManager.can_upgrade_tier(cur_lvl)
+	var coin_ok := GameManager.coins >= cost
+	var bonus_tip := "Mỗi lớp giáp giảm 50% sát thương nhận vào."
+	if next_lvl >= 5:
+		bonus_tip = "Lv.5 giảm 65% sát thương và tự hồi lớp giáp theo thời gian!"
+	_guide_sub.text = ("Yêu cầu hoàn thành Màn %d để mở khóa tiến hóa Lv.%d." % [req_lvl, next_lvl]) if not tier_ok else bonus_tip
+	_guide_confirm_btn.disabled = (not tier_ok or not coin_ok)
+	_guide_confirm_btn.text = "Nâng cấp"
+	_guide_cost_lbl.text = "%d Xu" % cost
+	_pending_guide_action = func():
 		if GameManager.upgrade_shield():
 			_preview_item_id = "shield"
 			_trigger_kiri_showcase(_preview_weapon_id, false)
 			AudioManager.play_sfx("heal", -1.0, 0.03)
-			_trigger_npc_talk("Bộ giáp mới giúp Kiri lên %d HP!" % GameManager.get_max_player_hp())
+			_trigger_npc_talk("Bộ giáp mới giúp Kiri lên %d HP và %d lớp giáp!" % [GameManager.get_max_player_hp(), GameManager.get_max_shield_charges()])
 			_refresh_all()
-	)
-	sh_vbox.add_child(sh_upg)
-	grid_tab0.add_child(sh_card)
+	_guide_modal.visible = true
 
 
 func _build_charms_and_pet_tab() -> void:

@@ -439,6 +439,15 @@ static func build_framed_portrait(box_size: Vector2 = Vector2(68, 70)) -> Dictio
 	root.custom_minimum_size = box_size
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	var bg := ColorRect.new()
+	bg.anchor_left = 0.15
+	bg.anchor_top = 0.16
+	bg.anchor_right = 0.85
+	bg.anchor_bottom = 0.84
+	bg.color = Color(0.95, 0.89, 0.76, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bg)
+
 	var portrait := TextureRect.new()
 	portrait.anchor_left = 0.20
 	portrait.anchor_top = 0.21

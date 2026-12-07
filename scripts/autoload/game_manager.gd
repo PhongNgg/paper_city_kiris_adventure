@@ -16,6 +16,7 @@ signal powerup_changed(active_label: String)
 signal boss_rush_updated(stage_index: int, total_stages: int, elapsed_sec: float)
 signal player_defeated()
 
+const LEVEL_SCENE_PATH: String = "res://scenes/levels/level_01_park.tscn"
 const SAVE_PATH: String = "user://save_data.json"
 const MAX_WEAPONS: int = 2
 const MAX_CHARMS: int = 2
@@ -23,14 +24,15 @@ const MAX_LEVELS: int = 50
 const MAX_HEARTS: int = 3
 const MAX_UPGRADE_LEVEL: int = 5
 const MAX_PET_LEVEL: int = 3
-const SHIELD_UPGRADE_COSTS: Array[int] = [0, 250, 600, 1100, 1700]
-const PET_UPGRADE_COSTS: Array[int] = [0, 450, 950]
+const SHIELD_UPGRADE_COSTS: Array[int] = [0, 550, 1300, 2400, 4000]
+const PET_UPGRADE_COSTS: Array[int] = [0, 1200, 2600]
+const UPGRADE_REQUIRED_CLEAR_LEVEL: Array[int] = [0, 0, 20, 30, 40]
 const WEAPON_UNLOCK_COSTS: Dictionary = {
 	"sword": 0,
-	"staff": 300,
-	"shuriken": 500,
-	"bow": 850,
-	"bomb": 1200
+	"staff": 600,
+	"shuriken": 1200,
+	"bow": 2200,
+	"bomb": 3500
 }
 const ALL_WEAPON_PATHS: Array[String] = [
 	"res://resources/weapons/sword.tres",
@@ -44,42 +46,42 @@ const CHARM_CATALOG: Array[Dictionary] = [
 	{
 		"id": "wind_foot",
 		"name": "Bước Chân Gió",
-		"cost": 400,
+		"cost": 800,
 		"icon": "res://assets/textures/items_charms/charms/charm_wind_foot.png",
 		"desc": "+12% tốc độ chạy trên mọi địa hình"
 	},
 	{
 		"id": "spring_pogo",
 		"name": "Bật Nảy Dẻo",
-		"cost": 500,
+		"cost": 1000,
 		"icon": "res://assets/textures/items_charms/charms/charm_spring_pogo.png",
 		"desc": "+20% lực bật Pogo & sát thương dậm đầu"
 	},
 	{
 		"id": "coin_magnet",
 		"name": "Hút Xu Nhẹ",
-		"cost": 600,
+		"cost": 1300,
 		"icon": "res://assets/textures/items_charms/charms/charm_coin_magnet.png",
 		"desc": "Tự hút Xu bán kính 3.6m khi Kiri di chuyển"
 	},
 	{
 		"id": "iron_shield",
 		"name": "Khiên Cứng",
-		"cost": 700,
+		"cost": 1600,
 		"icon": "res://assets/textures/items_charms/charms/charm_iron_shield.png",
 		"desc": "Tự hồi Khiên & giảm 25% thời gian hồi giáp"
 	},
 	{
 		"id": "hawk_eye",
 		"name": "Mắt Diều Hâu",
-		"cost": 900,
+		"cost": 2000,
 		"icon": "res://assets/textures/items_charms/charms/charm_hawk_eye.png",
 		"desc": "+15% sát thương Phi Tiêu, Cung Tên & Bom Giấy"
 	},
 	{
 		"id": "paper_revival",
 		"name": "Hồi Sinh Giấy",
-		"cost": 1500,
+		"cost": 3200,
 		"icon": "res://assets/textures/items_charms/charms/charm_paper_revival.png",
 		"desc": "Tự cứu 1 lần/màn khi HP về 0 (hồi 65% HP, không mất Tim)"
 	}
@@ -166,7 +168,6 @@ var pending_map_from_level: int = 1
 var pending_map_to_level: int = 1
 
 # Vật phẩm tạm thời đang kích hoạt trong màn
-var powerup_plane_timer: float = 0.0
 var powerup_magnet_timer: float = 0.0
 var powerup_bubble_active: bool = false
 
@@ -181,8 +182,17 @@ var active_weapon_index: int = 0
 var checkpoint_position: Vector3 = Vector3.ZERO
 var current_player: CharacterBody3D = null
 var _weapon_catalog_cache: Array[WeaponData] = []
+var _cached_level_scene: PackedScene = null
+var _preloading_level: bool = false
 var _loading_path: String = ""
 var _is_loading: bool = false
+var _loading_progress: Array = []
+var _loading_display_pct: float = 0.0
+var _pending_switch_packed: PackedScene = null
+var _loading_layer: CanvasLayer = null
+var _loading_bar: ProgressBar = null
+var _loading_lbl: Label = null
+var _loading_title_lbl: Label = null
 var _ammo_regen_timers: Dictionary = {}
 
 
@@ -197,6 +207,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	current_player = null
+	_cached_level_scene = null
+	_pending_switch_packed = null
 	_weapon_catalog_cache.clear()
 	PaperTopHudStyle.clear_cache()
 	SpriteHelper25D.clear_cache()
@@ -247,7 +259,6 @@ func reset_player_vitals() -> void:
 func reset_level_run_state() -> void:
 	current_level_cranes = 0
 	revive_charm_used_this_level = false
-	powerup_plane_timer = 0.0
 	powerup_magnet_timer = 0.0
 	powerup_bubble_active = false
 	cranes_changed.emit(current_level_cranes, get_total_cranes_collected())
@@ -446,7 +457,7 @@ func get_pet_upgrade_cost() -> int:
 	if pet_crane_level >= MAX_PET_LEVEL:
 		return -1
 	if pet_crane_level <= 0:
-		return 350
+		return 700
 	return PET_UPGRADE_COSTS[pet_crane_level]
 
 
@@ -559,8 +570,6 @@ func get_total_cranes_collected() -> int:
 # --- Hệ thống Vật phẩm tạm thời trong màn ---
 func activate_powerup(kind: String) -> void:
 	match kind:
-		"paper_plane":
-			powerup_plane_timer = 12.0
 		"gold_magnet":
 			powerup_magnet_timer = 15.0
 		"cardboard_bubble":
@@ -589,8 +598,6 @@ func get_coin_magnet_radius() -> float:
 
 func _emit_powerup_status() -> void:
 	var parts: Array[String] = []
-	if powerup_plane_timer > 0.0:
-		parts.append("Lướt %.0fs" % ceilf(powerup_plane_timer))
 	if powerup_magnet_timer > 0.0:
 		parts.append("Nam Châm %.0fs" % ceilf(powerup_magnet_timer))
 	if powerup_bubble_active:
@@ -640,6 +647,47 @@ func refund_shield_upgrades() -> int:
 	return refund
 
 
+func get_upgrade_required_level(current_lvl: int) -> int:
+	if current_lvl < 1 or current_lvl >= UPGRADE_REQUIRED_CLEAR_LEVEL.size():
+		return 0
+	return UPGRADE_REQUIRED_CLEAR_LEVEL[current_lvl]
+
+
+func can_upgrade_tier(current_lvl: int) -> bool:
+	return highest_completed_level >= get_upgrade_required_level(current_lvl)
+
+
+func is_endgame_level(lvl: int = -1) -> bool:
+	var lv := current_level if lvl < 0 else lvl
+	return lv > 40
+
+
+func get_enemy_hp_mult(lvl: int = -1) -> float:
+	var lv := current_level if lvl < 0 else lvl
+	if lv <= 10:
+		return 1.0
+	if lv <= 20:
+		return 1.15
+	if lv <= 30:
+		return 1.35
+	if lv <= 40:
+		return 1.60
+	return 2.15 + float(lv - 40) * 0.08
+
+
+func get_enemy_dmg_mult(lvl: int = -1) -> float:
+	var lv := current_level if lvl < 0 else lvl
+	if lv <= 10:
+		return 1.0
+	if lv <= 20:
+		return 1.15
+	if lv <= 30:
+		return 1.35
+	if lv <= 40:
+		return 1.65
+	return 2.25 + float(lv - 40) * 0.10
+
+
 func get_shield_upgrade_cost() -> int:
 	if shield_level >= MAX_UPGRADE_LEVEL:
 		return -1
@@ -648,7 +696,7 @@ func get_shield_upgrade_cost() -> int:
 
 func upgrade_shield() -> bool:
 	var cost := get_shield_upgrade_cost()
-	if cost < 0 or coins < cost:
+	if cost < 0 or coins < cost or not can_upgrade_tier(shield_level):
 		return false
 	coins -= cost
 	shield_level += 1
@@ -799,7 +847,7 @@ func upgrade_weapon(weapon_res: WeaponData) -> bool:
 		return false
 	var cur_lvl := get_weapon_level(weapon_res.weapon_id)
 	var cost := weapon_res.get_upgrade_cost(cur_lvl)
-	if cost < 0 or coins < cost:
+	if cost < 0 or coins < cost or not can_upgrade_tier(cur_lvl):
 		return false
 	coins -= cost
 	weapon_levels[weapon_res.weapon_id] = cur_lvl + 1
@@ -1033,6 +1081,92 @@ func load_progress() -> void:
 				claimed_challenges.append(s)
 
 
+func preload_gameplay_scene() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _cached_level_scene != null or _preloading_level:
+		return
+	if _is_loading and _loading_path == LEVEL_SCENE_PATH:
+		return
+	_preloading_level = true
+	ResourceLoader.load_threaded_request(LEVEL_SCENE_PATH, "", false)
+
+
+func _ensure_loading_overlay() -> void:
+	if _loading_layer != null:
+		return
+	_loading_layer = CanvasLayer.new()
+	_loading_layer.name = "LoadingOverlay"
+	_loading_layer.layer = 120
+	_loading_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_loading_layer.visible = false
+	add_child(_loading_layer)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.08, 0.04, 0.02, 0.86)
+	_loading_layer.add_child(bg)
+
+	var card := PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -240.0
+	card.offset_top = -84.0
+	card.offset_right = 240.0
+	card.offset_bottom = 84.0
+	PaperTopHudStyle.style_popup_frame(card, "pause", 28.0, 22.0)
+	_loading_layer.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 12)
+	card.add_child(vbox)
+
+	_loading_title_lbl = Label.new()
+	_loading_title_lbl.text = "ĐANG TẢI MÀN CHƠI..."
+	_loading_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PaperTopHudStyle.style_label(_loading_title_lbl, 22, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+	vbox.add_child(_loading_title_lbl)
+
+	var bar_built := PaperTopHudStyle.build_hp_bar(360.0, 38.0, false, 16)
+	var bar_panel := bar_built["panel"] as PanelContainer
+	bar_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_loading_bar = bar_built["bar"] as ProgressBar
+	_loading_bar.min_value = 0.0
+	_loading_bar.max_value = 100.0
+	_loading_bar.value = 0.0
+	_loading_lbl = bar_built["label"] as Label
+	_loading_lbl.text = "0%"
+	vbox.add_child(bar_panel)
+
+
+func _show_loading_overlay(scene_path: String, initial_pct: float = 0.0) -> void:
+	_ensure_loading_overlay()
+	_loading_display_pct = clampf(initial_pct, 0.0, 100.0)
+	if _loading_title_lbl:
+		if scene_path == LEVEL_SCENE_PATH:
+			_loading_title_lbl.text = "ĐANG TẢI MÀN %d..." % current_level
+		elif scene_path.contains("paper_forge"):
+			_loading_title_lbl.text = "ĐANG VÀO LÒ RÈN..."
+		else:
+			_loading_title_lbl.text = "ĐANG TẢI..."
+	_update_loading_bar_visual(_loading_display_pct)
+	if _loading_layer:
+		_loading_layer.visible = true
+
+
+func _update_loading_bar_visual(pct: float) -> void:
+	var clamped := clampf(pct, 0.0, 100.0)
+	if _loading_bar:
+		_loading_bar.value = clamped
+	if _loading_lbl:
+		_loading_lbl.text = "%d%%" % int(round(clamped))
+
+
+func _hide_loading_overlay() -> void:
+	if _loading_layer:
+		_loading_layer.visible = false
+
+
 func load_level_async(scene_path: String) -> void:
 	if _is_loading or scene_path.is_empty():
 		return
@@ -1041,16 +1175,23 @@ func load_level_async(scene_path: String) -> void:
 	checkpoint_position = Vector3.ZERO
 	_loading_path = scene_path
 	_is_loading = true
-	ResourceLoader.load_threaded_request(_loading_path)
+	_loading_progress = []
+	_pending_switch_packed = null
+
+	if scene_path == LEVEL_SCENE_PATH and _cached_level_scene != null:
+		_show_loading_overlay(scene_path, 92.0)
+		_pending_switch_packed = _cached_level_scene
+		return
+
+	_show_loading_overlay(scene_path, 12.0 if (_preloading_level and scene_path == LEVEL_SCENE_PATH) else 5.0)
+	if _preloading_level and scene_path == LEVEL_SCENE_PATH:
+		_preloading_level = false
+	else:
+		ResourceLoader.load_threaded_request(_loading_path, "", false)
 
 
 func _process(delta: float) -> void:
 	var p_changed := false
-	if powerup_plane_timer > 0.0:
-		var prev_i := int(ceilf(powerup_plane_timer))
-		powerup_plane_timer = maxf(0.0, powerup_plane_timer - delta)
-		if int(ceilf(powerup_plane_timer)) != prev_i:
-			p_changed = true
 	if powerup_magnet_timer > 0.0:
 		var prev_m := int(ceilf(powerup_magnet_timer))
 		powerup_magnet_timer = maxf(0.0, powerup_magnet_timer - delta)
@@ -1080,13 +1221,42 @@ func _process(delta: float) -> void:
 	if ammo_changed:
 		weapons_changed.emit(weapons, active_weapon_index)
 
+	# Tải ngầm scene gameplay khi người chơi đang ở Menu Chính / Lò Rèn
+	if _preloading_level and not _is_loading:
+		var pre_status := ResourceLoader.load_threaded_get_status(LEVEL_SCENE_PATH)
+		if pre_status == ResourceLoader.THREAD_LOAD_LOADED:
+			_cached_level_scene = ResourceLoader.load_threaded_get(LEVEL_SCENE_PATH) as PackedScene
+			_preloading_level = false
+		elif pre_status == ResourceLoader.THREAD_LOAD_FAILED or pre_status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_preloading_level = false
+
 	if not _is_loading:
 		return
-	var status := ResourceLoader.load_threaded_get_status(_loading_path)
-	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		var packed := ResourceLoader.load_threaded_get(_loading_path) as PackedScene
+
+	if _pending_switch_packed != null:
+		var to_switch := _pending_switch_packed
+		_pending_switch_packed = null
 		_is_loading = false
-		if packed:
-			get_tree().change_scene_to_packed(packed)
+		_update_loading_bar_visual(100.0)
+		get_tree().change_scene_to_packed(to_switch)
+		call_deferred("_hide_loading_overlay")
+		return
+
+	var status := ResourceLoader.load_threaded_get_status(_loading_path, _loading_progress)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		var raw_pct := float(_loading_progress[0]) * 100.0 if not _loading_progress.is_empty() else 0.0
+		_loading_display_pct = maxf(_loading_display_pct, minf(95.0, maxf(raw_pct, _loading_display_pct + delta * 18.0)))
+		_update_loading_bar_visual(_loading_display_pct)
+	elif status == ResourceLoader.THREAD_LOAD_LOADED:
+		var packed := ResourceLoader.load_threaded_get(_loading_path) as PackedScene
+		if _loading_path == LEVEL_SCENE_PATH and packed != null:
+			_cached_level_scene = packed
+		_update_loading_bar_visual(100.0)
+		if packed != null:
+			_pending_switch_packed = packed
+		else:
+			_is_loading = false
+			_hide_loading_overlay()
 	elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		_is_loading = false
+		_hide_loading_overlay()

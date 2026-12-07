@@ -148,6 +148,8 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 	else:
 		var enemy_count := 0
 		var coin_count := 0
+		var coin_positions: Array[Vector2] = []
+		var obstacle_rects: Array[Rect2] = []
 		var hazard_xs: Array[float] = []
 		var floating_platform_xs: Array[float] = []
 		var sig_parts: Array[String] = []
@@ -169,20 +171,36 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 					if zt == 0 or zt == 1:
 						hazard_xs.append(c.position.x)
 						sig_parts.append("H%d@%.1f" % [zt, c.position.x])
+						if zt == 0:
+							obstacle_rects.append(Rect2(c.position.x - 0.95, 0.0, 1.9, 0.72))
+						else:
+							obstacle_rects.append(Rect2(c.position.x - 1.2, 0.0, 2.4, 0.45))
 						for hchild in c.get_children():
 							if hchild is Sprite3D:
 								var expected_h := "themed/ch%d/%s" % [expected_ch, "spikes" if zt == 0 else "slow"]
 								if hchild.texture == null or not hchild.texture.resource_path.contains(expected_h):
 									errs.append("Bẫy sai chủ đề Ch.%d" % expected_ch)
+				elif "powerup_kind" in c:
+					if str(c.get("powerup_kind")) == "paper_plane":
+						errs.append("Vẫn còn vật phẩm paper_plane trong màn")
 				elif "value" in c:
 					coin_count += 1
+					coin_positions.append(Vector2(c.position.x, c.position.y))
 			elif c is StaticBody3D:
 				sig_parts.append("B@%.1f,%.1f" % [c.position.x, c.position.y])
-				if c.position.y > 1.35 and c.get_child_count() >= 2:
-					# Bục lơ lửng (đáy > 0.5)
-					var col := c.get_child(0) as CollisionShape3D
-					if col and col.shape is BoxShape3D and (c.position.y - (col.shape as BoxShape3D).size.y * 0.5) > 0.5:
+				var col := c.get_child(0) as CollisionShape3D if c.get_child_count() > 0 else null
+				if col and col.shape is BoxShape3D:
+					var sz: Vector3 = (col.shape as BoxShape3D).size
+					obstacle_rects.append(Rect2(c.position.x - sz.x * 0.5, c.position.y - sz.y * 0.5, sz.x, sz.y))
+					if c.position.y > 1.35 and c.get_child_count() >= 2 and (c.position.y - sz.y * 0.5) > 0.5:
 						floating_platform_xs.append(c.position.x)
+
+		# Kiểm tra xu không bị chồng lấn lên tường/bục/bẫy
+		for cp in coin_positions:
+			for ob in obstacle_rects:
+				if ob.grow(0.32).has_point(cp):
+					errs.append("Xu (%.1f,%.1f) overlap chướng ngại vật %s" % [cp.x, cp.y, str(ob)])
+					break
 
 		if enemy_count < 3:
 			errs.append("Quá ít quái (%d)" % enemy_count)
@@ -229,12 +247,23 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 		if (is_major and b_hp < 650) or (not is_major and b_hp < 340):
 			errs.append("Máu Boss quá thấp (%d)" % b_hp)
 
-		# 4. Kiểm tra nút Đánh hiển thị đúng hình ảnh vũ khí Kiri đang cầm
+		# 4. Kiểm tra nút Đánh hiển thị đúng hình ảnh vũ khí Kiri đang cầm & HUD gọn gàng
 		var hud := inst.get_node_or_null("MobileHUD")
 		if hud:
 			var atk_icon := hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnAttack/ActiveWeaponIcon") as TextureRect
 			if atk_icon == null or (not GameManager.weapons.is_empty() and atk_icon.texture == null):
 				errs.append("Nút Đánh thiếu hình ảnh vũ khí đang cầm")
+			if hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnDash") != null:
+				errs.append("HUD vẫn còn BtnDash (phím máy bay)")
+			if hud.get_node_or_null("SafeMargin/Root/BottomLeft/BtnJumpLeft") != null:
+				errs.append("HUD vẫn còn BtnJumpLeft")
+			if hud.get_node_or_null("SafeMargin/Root/TopHudPanel/TopBar/PlayerHpPanel") != null:
+				errs.append("HUD vẫn còn thanh máu PlayerHpPanel")
+			if hud.get_node_or_null("SafeMargin/Root/TopHudPanel/TopBar/Stats/JadeLabel") != null:
+				errs.append("HUD vẫn còn JadeLabel (gem 0/5)")
+			var atk_lbl := hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnAttack/Lbl") as Label
+			if atk_lbl != null and atk_lbl.text.contains("ĐÁNH"):
+				errs.append("Nút Đánh vẫn còn chữ ĐÁNH")
 
 		# Chạy thử combat & kỹ năng Boss trên các màn mốc (1, 10, 20, 30, 40, 50)
 		if lvl in COMBAT_CHECK_LEVELS and pl != null:

@@ -23,8 +23,11 @@ func _ready() -> void:
 	add_to_group("stompable")
 	spawn_x = global_position.x
 	var lvl := GameManager.current_level
-	max_hp = (20 + lvl) if is_mini else (46 + lvl * 3)
+	var hp_mult := GameManager.get_enemy_hp_mult(lvl)
+	var dmg_mult := GameManager.get_enemy_dmg_mult(lvl)
+	max_hp = int(round(float((20 + lvl) if is_mini else (46 + lvl * 3)) * hp_mult))
 	hp = max_hp
+	contact_damage = int(round(float(contact_damage) * dmg_mult))
 	_build_visual()
 	_hp_bar = HealthBar3D.attach(self, 0.95 if is_mini else 1.25, 0.85 if is_mini else 1.1, 0.11, Color(0.35, 0.88, 0.56, 1.0), false)
 	_hp_bar.set_hp(hp, max_hp)

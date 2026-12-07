@@ -6,7 +6,6 @@ const TEX_COIN: String = "res://assets/textures/coin_paper.svg"
 
 const SCRIPT_HAZARD: String = "res://scripts/world/hazard_zone.gd"
 const SCRIPT_COIN: String = "res://scripts/world/coin_3d.gd"
-const SCRIPT_WEAPON_PICKUP: String = "res://scripts/world/weapon_pickup.gd"
 const SCRIPT_CROC: String = "res://scripts/enemies/enemy_crocodile.gd"
 const SCRIPT_SPIDER: String = "res://scripts/enemies/enemy_spider.gd"
 const SCRIPT_CRANE: String = "res://scripts/world/origami_crane_collectible.gd"
@@ -18,8 +17,6 @@ const SCRIPT_SHIELD_ENEMY: String = "res://scripts/enemies/enemy_shield_bearer.g
 const SCRIPT_WASP_ENEMY: String = "res://scripts/enemies/enemy_paper_wasp.gd"
 const SCRIPT_SLIME_ENEMY: String = "res://scripts/enemies/enemy_paper_slime.gd"
 const SCRIPT_SNIPER_ENEMY: String = "res://scripts/enemies/enemy_turret_sniper.gd"
-
-const WPN_SWORD: String = "res://resources/weapons/sword.tres"
 
 enum SetPiece {
 	WALL_HOP,
@@ -80,7 +77,6 @@ static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void
 		"coin": SpriteHelper25D.load_cached_tex(TEX_COIN),
 		"hazard_script": load(SCRIPT_HAZARD) as Script,
 		"coin_script": load(SCRIPT_COIN) as Script,
-		"pickup_script": load(SCRIPT_WEAPON_PICKUP) as Script,
 		"croc_script": load(SCRIPT_CROC) as Script,
 		"spider_script": load(SCRIPT_SPIDER) as Script,
 		"crane_script": load(SCRIPT_CRANE) as Script,
@@ -96,13 +92,12 @@ static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void
 		"spikes_shape": _make_box(Vector3(1.9, 0.72, 1.0)),
 		"mud_shape": _make_box(Vector3(2.4, 0.6, 1.2)),
 		"croc_shape": _make_box(Vector3(1.4, 0.85, 0.8)),
-		"spider_shape": _make_box(Vector3(1.0, 1.0, 0.8))
+		"spider_shape": _make_box(Vector3(1.0, 1.0, 0.8)),
+		"obstacle_rects": []
 	}
 
 	# 1. Khu khởi đầu an toàn (x = 1.5 .. 7.5)
 	_spawn_coin_line(root, assets, 1.5, 3.4, 3, 1.0)
-	if level_num == 1 and not GameManager.is_weapon_unlocked("sword"):
-		_spawn_weapon_pickup(root, assets, 4.8, 0.65, WPN_SWORD, Color(0.22, 0.74, 0.97, 1.0))
 
 	# 2. Sinh các phân đoạn độ rộng ngẫu nhiên trước và sau Checkpoint (x = 8.5..111.5 & 118.5..214.5)
 	var segments: Array[Dictionary] = []
@@ -141,6 +136,9 @@ static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void
 						break
 
 	_spawn_coin_line(root, assets, 113.2, 114.6, 3, 1.05)
+
+	# 4. Đảm bảo không có xu hay vật phẩm nào bị chồng lấn (overlap) vào tường, bục, chông, bùn hay địa hình động
+	_resolve_pickup_overlaps(root, assets)
 
 
 static func _build_random_segments(rng: RandomNumberGenerator, start_x: float, end_x: float) -> Array[Dictionary]:
@@ -208,24 +206,23 @@ static func _populate_v11_expansions(
 	var crane3_x := rng.randf_range(188.0, 206.0)
 	_spawn_crane(root, assets, crane3_x, rng.randf_range(4.15, 4.70))
 
-	# B. 3 Vật phẩm tạm thời trải đều với thứ tự & vị trí ngẫu nhiên từng màn
-	var p_kinds: Array[String] = ["paper_plane", "gold_magnet", "cardboard_bubble"]
-	for i in range(p_kinds.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := p_kinds[i]
-		p_kinds[i] = p_kinds[j]
-		p_kinds[j] = tmp
-	_spawn_powerup(root, assets, rng.randf_range(34.0, 62.0), rng.randf_range(2.25, 2.75), p_kinds[0])
-	_spawn_powerup(root, assets, rng.randf_range(120.0, 148.0), rng.randf_range(2.25, 2.75), p_kinds[1])
-	_spawn_powerup(root, assets, rng.randf_range(168.0, 196.0), rng.randf_range(2.25, 2.75), p_kinds[2])
+	# B. 2 Vật phẩm tạm thời hữu ích (Nam Châm Vàng & Bong Bóng Bìa) trải đều ngẫu nhiên từng màn
+	var p_kinds: Array[String] = ["gold_magnet", "cardboard_bubble"]
+	if rng.randf() < 0.5:
+		p_kinds.reverse()
+	var pu1_x := _find_clear_x(rng.randf_range(44.0, 82.0), all_blocked, 2.0, 36.0, 92.0)
+	var pu2_x := _find_clear_x(rng.randf_range(134.0, 178.0), all_blocked, 2.0, 124.0, 190.0)
+	_spawn_powerup(root, assets, pu1_x, rng.randf_range(2.25, 2.75), p_kinds[0])
+	_spawn_powerup(root, assets, pu2_x, rng.randf_range(2.25, 2.75), p_kinds[1])
 
 	# C. Địa hình động bổ sung tại các khoảng trống ngẫu nhiên an toàn
 	var spring_x := _find_clear_x(rng.randf_range(18.0, 46.0), all_blocked, 2.6, 15.0, 52.0)
 	_spawn_dynamic_platform(root, assets, DynamicPlatform.Kind.SPRING_AWNING, spring_x, 0.0, ch_idx)
 	all_blocked.append(spring_x)
 
-	var crumble_x := _find_clear_x(rng.randf_range(68.0, 102.0), hazard_xs, 3.0, 64.0, 106.0)
+	var crumble_x := _find_clear_x(rng.randf_range(68.0, 102.0), all_blocked, 3.0, 64.0, 106.0)
 	_spawn_dynamic_platform(root, assets, DynamicPlatform.Kind.CRUMBLE_BRIDGE, crumble_x, rng.randf_range(2.0, 2.45), ch_idx)
+	all_blocked.append(crumble_x)
 
 	var spring2_x := _find_clear_x(rng.randf_range(124.0, 156.0), all_blocked, 2.6, 121.0, 160.0)
 	_spawn_dynamic_platform(root, assets, DynamicPlatform.Kind.SPRING_AWNING, spring2_x, 0.0, ch_idx)
@@ -527,7 +524,7 @@ static func _build_segment(
 				_spawn_platform(root, assets, pf_x, pf_y, rng.randf_range(2.7, 3.2))
 				platform_xs.append(pf_x)
 				occupied_xs.append(pf_x)
-			_spawn_coin_arc(root, assets, spring_x + 0.4, pf_x + 0.6, 6, 2.2, pf_y + 1.35)
+			_spawn_coin_arc(root, assets, spring_x + 0.4, pf_x + 0.6, 6, pf_y + 0.72, pf_y + 1.55)
 			_spawn_croc(root, assets, e_x - 1.9, 1.4)
 
 		SetPiece.ROOFTOP_AWNING_HOP:
@@ -543,7 +540,7 @@ static func _build_segment(
 				occupied_xs.append(balc_x)
 			_spawn_wall(root, assets, parapet_x, rng.randf_range(1.4, 1.75), 1.5, 1)
 			occupied_xs.append(parapet_x)
-			_spawn_coin_arc(root, assets, awning_x + 0.4, balc_x + 1.1, 6, 2.3, balc_y + 1.45)
+			_spawn_coin_arc(root, assets, awning_x + 0.4, balc_x + 1.1, 6, balc_y + 0.72, balc_y + 1.55)
 			_spawn_spider(root, assets, mid_x + 0.8, 4.6, 2.3, rng.randf_range(0.0, TAU))
 
 		SetPiece.SLUDGE_CATWALK:
@@ -603,6 +600,39 @@ static func _build_segment(
 				_spawn_croc(root, assets, mid_x, 1.4)
 
 
+static func _register_obstacle_rect(assets: Dictionary, cx: float, cy: float, w: float, h: float) -> void:
+	var rects: Array = assets["obstacle_rects"]
+	rects.append(Rect2(cx - w * 0.5, cy - h * 0.5, w, h))
+
+
+static func _resolve_pickup_overlaps(root: Node3D, assets: Dictionary) -> void:
+	var rects: Array = assets["obstacle_rects"]
+	if rects.is_empty():
+		return
+	var crane_script: Script = assets["crane_script"]
+	for child in root.get_children():
+		if not (child is Area3D):
+			continue
+		var is_coin: bool = ("value" in child)
+		var is_powerup: bool = ("powerup_kind" in child)
+		var is_crane: bool = (child.get_script() == crane_script)
+		if not (is_coin or is_powerup or is_crane):
+			continue
+		var margin := 0.48 if is_coin else 0.56
+		var pos: Vector3 = child.position
+		for _iter in range(6):
+			var shifted := false
+			for r_var in rects:
+				var r: Rect2 = r_var
+				var expanded := r.grow(margin)
+				if expanded.has_point(Vector2(pos.x, pos.y)):
+					pos.y = maxf(pos.y, r.end.y + margin + 0.14)
+					shifted = true
+			if not shifted:
+				break
+		child.position = pos
+
+
 static func _spawn_crane(root: Node3D, assets: Dictionary, x: float, y: float) -> void:
 	var crane := Area3D.new()
 	crane.set_script(assets["crane_script"])
@@ -623,6 +653,7 @@ static func _spawn_cracked_wall(root: Node3D, assets: Dictionary, x: float, heig
 	wall.add_child(col)
 
 	root.add_child(wall)
+	_register_obstacle_rect(assets, x, height * 0.5, width, height)
 
 
 static func _spawn_powerup(root: Node3D, assets: Dictionary, x: float, y: float, kind: String) -> void:
@@ -640,6 +671,13 @@ static func _spawn_dynamic_platform(root: Node3D, assets: Dictionary, kind: int,
 	node.set("chapter_index", ch_idx)
 	node.position = Vector3(x, y, 0.0)
 	root.add_child(node)
+	match kind:
+		DynamicPlatform.Kind.SPRING_AWNING:
+			_register_obstacle_rect(assets, x, y + 0.42, 1.95, 0.85)
+		DynamicPlatform.Kind.CRUMBLE_BRIDGE:
+			_register_obstacle_rect(assets, x, y, 2.5, 0.46)
+		DynamicPlatform.Kind.WIND_FAN:
+			_register_obstacle_rect(assets, x, y + 0.55, 1.75, 1.1)
 	return node
 
 
@@ -706,6 +744,7 @@ static func _spawn_wall(root: Node3D, assets: Dictionary, x: float, height: floa
 		body.add_child(sp)
 
 	root.add_child(body)
+	_register_obstacle_rect(assets, x, height * 0.5, width, height)
 
 
 static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float, width: float) -> void:
@@ -774,6 +813,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 					body.add_child(chain)
 
 	root.add_child(body)
+	_register_obstacle_rect(assets, x, y, width, 0.44)
 
 
 static func _spawn_spikes(root: Node3D, assets: Dictionary, x: float) -> void:
@@ -801,6 +841,7 @@ static func _spawn_spikes(root: Node3D, assets: Dictionary, x: float) -> void:
 	area.add_child(col)
 
 	root.add_child(area)
+	_register_obstacle_rect(assets, x, 0.42, 2.0, 0.84)
 
 
 static func _spawn_mud(root: Node3D, assets: Dictionary, x: float) -> void:
@@ -828,6 +869,7 @@ static func _spawn_mud(root: Node3D, assets: Dictionary, x: float) -> void:
 	area.add_child(col)
 
 	root.add_child(area)
+	_register_obstacle_rect(assets, x, 0.25, 2.5, 0.55)
 
 
 static func _spawn_croc(root: Node3D, assets: Dictionary, x: float, patrol_range: float) -> void:
@@ -877,29 +919,6 @@ static func _spawn_spider(root: Node3D, assets: Dictionary, x: float, y: float, 
 	spider.add_child(col)
 
 	root.add_child(spider)
-
-
-static func _spawn_weapon_pickup(root: Node3D, assets: Dictionary, x: float, y: float, weapon_path: String, tint: Color) -> void:
-	var wpn := load(weapon_path) as Resource
-	if wpn == null:
-		return
-	var area := Area3D.new()
-	area.set_script(assets["pickup_script"])
-	area.set("weapon_data", wpn)
-	area.position = Vector3(x, y, 0.0)
-
-	var sp := Sprite3D.new()
-	sp.name = "Sprite3D"
-	sp.pixel_size = 0.008
-	sp.modulate = tint
-	sp.texture = assets["coin"]
-	area.add_child(sp)
-
-	var col := CollisionShape3D.new()
-	col.shape = _make_sphere(0.75)
-	area.add_child(col)
-
-	root.add_child(area)
 
 
 static func _spawn_coin_line(root: Node3D, assets: Dictionary, start_x: float, end_x: float, count: int, y_pos: float) -> void:

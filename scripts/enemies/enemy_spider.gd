@@ -44,11 +44,13 @@ func _ready() -> void:
 	time_acc = phase_offset
 	var lvl := GameManager.current_level
 	var ch_idx := GameManager.get_current_chapter() - 1
-	max_hp = maxi(hp, 35) + (lvl - 1) * 3
+	var hp_mult := GameManager.get_enemy_hp_mult(lvl)
+	var dmg_mult := GameManager.get_enemy_dmg_mult(lvl)
+	max_hp = int(round(float(maxi(hp, 35) + (lvl - 1) * 3) * hp_mult))
 	hp = max_hp
-	contact_damage = 12 + ch_idx * 3
-	dive_damage = 18 + ch_idx * 3
-	spit_damage = 10 + ch_idx * 2
+	contact_damage = int(round(float(12 + ch_idx * 2) * dmg_mult))
+	dive_damage = int(round(float(18 + ch_idx * 2) * dmg_mult))
+	spit_damage = int(round(float(10 + ch_idx * 2) * dmg_mult))
 	_setup_animations()
 	_setup_silk_thread()
 	_hp_bar = HealthBar3D.attach(self, 0.88, 1.0, 0.11, Color(0.95, 0.34, 0.22, 1.0), false)
