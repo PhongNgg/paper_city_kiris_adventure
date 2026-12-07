@@ -12,6 +12,13 @@ const JADE_CHAPTER_BUFFS: Array[String] = [
 	"Ch.4 · Ngọc Nhịp Cầu: Nhảy Kép cao thêm +12%",
 	"Ch.5 · Ngọc Ánh Sáng: Mở Đấu Trường 5 Boss"
 ]
+const JADE_CHAPTER_BUFFS_EN: Array[String] = [
+	"Ch.1 · Root Jade: +10% run speed & less mud slow",
+	"Ch.2 · Tether Jade: Auto-pull nearby coins (3.2m)",
+	"Ch.3 · Core Jade: -25% Shield regen cooldown",
+	"Ch.4 · Bridge Jade: +12% Double Jump height",
+	"Ch.5 · Light Jade: Unlocks 5-Boss Arena"
+]
 
 @onready var safe_margin: MarginContainer = $SafeMargin
 @onready var left_stage: Control = $SafeMargin/RootControl/LeftStage
@@ -254,6 +261,10 @@ func _apply_forge_kit_theme() -> void:
 	if armor_lbl:
 		PaperTopHudStyle.style_label(armor_lbl, 18, CREAM_TXT, INK, 2)
 	_style_ink_label(bubble_lbl, 18, INK)
+	if equipped_title:
+		equipped_title.text = Loc.pick("Vũ Khí Mang Theo", "Equipped Weapons")
+	if charms_title:
+		charms_title.text = Loc.pick("Phù Hiệu", "Charms")
 	_style_ink_label(equipped_title, 17, INK)
 	_style_ink_label(charms_title, 17, INK)
 	_style_ink_label(refund_lbl, 15, SUB_INK)
@@ -458,10 +469,10 @@ func _trigger_npc_talk(msg: String) -> void:
 func _pick_bookbinder_tip() -> String:
 	var nxt := GameManager.unlocked_level
 	if nxt % 10 == 0:
-		return "Phía trước là Boss Khủng Màn %d! Cháu nhớ nâng Khiên và gắn đủ Phù Hiệu nhé!" % nxt
+		return Loc.pick("Phía trước là Boss Khủng! Cháu nhớ nâng Khiên và gắn đủ Phù Hiệu nhé!", "A Chapter Boss awaits ahead! Upgrade your Shield and equip Charms!")
 	if GameManager.is_chase_level(nxt):
-		return "Màn %d là Màn Rượt Đuổi! Hãy mang theo vũ khí linh hoạt và Bước Chân Gió!" % nxt
-	return "Chạm vào vũ khí để xem Kiri vung thử, hoặc bấm Hoàn Xu để đổi lối chơi miễn phí!"
+		return Loc.pick("Phía trước có chặng Rượt Đuổi! Hãy mang theo vũ khí linh hoạt và Bước Chân Gió!", "A Chase stage lies ahead! Bring agile weapons and Wind Stride!")
+	return Loc.pick("Chạm vào vũ khí để xem Kiri vung thử, hoặc bấm Hoàn Xu để đổi lối chơi miễn phí!", "Tap a weapon to preview Kiri's swing, or use Refund to switch builds for free!")
 
 
 func select_tab(idx: int) -> void:
@@ -488,16 +499,16 @@ func _on_refund_pressed() -> void:
 	var item_label := ""
 	if _preview_item_id == "shield":
 		refunded = GameManager.refund_shield_upgrades()
-		item_label = "Khiên Giấy"
+		item_label = Loc.pick("Khiên Giấy", "Paper Shield")
 	else:
 		var w := _find_weapon(_preview_item_id)
 		if w != null:
 			refunded = GameManager.refund_weapon_upgrades(w)
-			item_label = w.weapon_name
+			item_label = GameManager.get_weapon_display_name(w)
 	if refunded > 0:
 		AudioManager.play_sfx("coin", -1.5, 0.04)
 		_trigger_kiri_showcase(_preview_weapon_id, false)
-		_trigger_npc_talk("Đã hoàn lại +%d Xu nâng cấp từ %s!" % [refunded, item_label])
+		_trigger_npc_talk(Loc.pick("Đã hoàn lại +%d Xu nâng cấp từ %s!", "Refunded +%d Coins from %s!") % [refunded, item_label])
 		_refresh_all()
 
 
@@ -510,7 +521,7 @@ func _refresh_all() -> void:
 	if outfit_icon:
 		outfit_icon.texture = WeaponData.load_equipment_texture("kiri_outfit", GameManager.shield_level)
 	if armor_lbl:
-		armor_lbl.text = "Giáp Lv.%d · HP %d" % [GameManager.shield_level, GameManager.get_max_player_hp()]
+		armor_lbl.text = "HP %d" % GameManager.get_max_player_hp()
 	if pet_crane_sprite:
 		pet_crane_sprite.visible = (GameManager.pet_crane_level >= 1)
 
@@ -569,10 +580,10 @@ func _refresh_lower_tray() -> void:
 			var wlvl := GameManager.get_weapon_level(wid)
 			sb.icon = w.get_equipment_texture(wlvl) if w else null
 			sb.text = ""
-			sb.tooltip_text = "%s Lv.%d" % [w.weapon_name, wlvl] if w else wid
+			sb.tooltip_text = GameManager.get_weapon_display_name(w) if w else wid
 		else:
 			sb.icon = null
-			sb.text = "Ô %d" % (i + 1)
+			sb.text = Loc.pick("Ô %d", "Slot %d") % (i + 1)
 			sb.add_theme_font_size_override("font_size", 17)
 			sb.add_theme_color_override("font_color", SUB_INK)
 
@@ -600,7 +611,7 @@ func _refresh_lower_tray() -> void:
 		btn_refund.disabled = (refund_amt <= 0)
 		btn_refund.modulate = Color(0.75, 0.72, 0.68, 0.55) if btn_refund.disabled else Color.WHITE
 	if refund_lbl:
-		refund_lbl.text = "+%d Xu" % refund_amt if refund_amt > 0 else "Hoàn Xu"
+		refund_lbl.text = ("+%d" % refund_amt) if refund_amt > 0 else Loc.pick("Hoàn Xu", "Refund")
 
 
 func _clear_container(box: Node) -> void:
@@ -692,7 +703,7 @@ func _build_weapons_and_shield_grid() -> void:
 		vbox.add_child(top_row)
 
 		var name_lbl := Label.new()
-		name_lbl.text = w.weapon_name
+		name_lbl.text = GameManager.get_weapon_display_name(w)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.custom_minimum_size.x = 1.0
@@ -703,7 +714,7 @@ func _build_weapons_and_shield_grid() -> void:
 			var slot_idx := GameManager.equipped_weapons.find(wid)
 			if slot_idx >= 0:
 				var slot_tag := Label.new()
-				slot_tag.text = "[Ô%d]" % (slot_idx + 1)
+				slot_tag.text = Loc.pick("[Ô%d]", "[S%d]") % (slot_idx + 1)
 				_style_ink_label(slot_tag, 14, RED_INK)
 				top_row.add_child(slot_tag)
 
@@ -711,7 +722,7 @@ func _build_weapons_and_shield_grid() -> void:
 			vbox.add_child(_make_star_row(lvl))
 		else:
 			var locked_lbl := Label.new()
-			locked_lbl.text = "Chưa mở"
+			locked_lbl.text = Loc.pick("Chưa mở", "Locked")
 			locked_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_style_ink_label(locked_lbl, 14, SUB_INK)
 			vbox.add_child(locked_lbl)
@@ -734,7 +745,7 @@ func _build_weapons_and_shield_grid() -> void:
 				_trigger_kiri_showcase(wid_ref)
 			else:
 				var need := GameManager.get_weapon_unlock_cost(wid_ref)
-				_trigger_npc_talk("Cần %d Xu để rèn %s cho Kiri!" % [need, w_obj.weapon_name])
+				_trigger_npc_talk(Loc.pick("Cần %d Xu để rèn %s cho Kiri!", "Need %d Coins to forge %s!") % [need, GameManager.get_weapon_display_name(w_obj)])
 			_refresh_all()
 		)
 		vbox.add_child(icon_btn)
@@ -743,7 +754,7 @@ func _build_weapons_and_shield_grid() -> void:
 		action_btn.custom_minimum_size = Vector2(0, 38)
 		if not unlocked:
 			var cost := GameManager.get_weapon_unlock_cost(wid)
-			action_btn.text = "Mua %d" % cost
+			action_btn.text = "%d" % cost
 			action_btn.icon = _tex_coin
 			action_btn.expand_icon = true
 			action_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -755,13 +766,12 @@ func _build_weapons_and_shield_grid() -> void:
 			)
 		else:
 			var upg_cost := w.get_upgrade_cost(lvl)
-			var req_lvl := GameManager.get_upgrade_required_level(lvl)
 			if upg_cost < 0:
 				action_btn.text = "MAX ★"
 				action_btn.disabled = true
 				_style_kit_pill_button(action_btn, 17)
 			elif not GameManager.can_upgrade_tier(lvl):
-				action_btn.text = "Qua Màn %d" % req_lvl
+				action_btn.text = Loc.pick("Khóa", "Locked")
 				_style_kit_pill_button(action_btn, 15, Color(0.82, 0.78, 0.72, 1.0), SUB_INK)
 				action_btn.pressed.connect(func():
 					AudioManager.play_sfx("ui_click", -5.0)
@@ -791,7 +801,7 @@ func _build_weapons_and_shield_grid() -> void:
 	sh_card.add_child(sh_vbox)
 
 	var sh_name := Label.new()
-	sh_name.text = "Khiên Giấy"
+	sh_name.text = Loc.pick("Khiên Giấy", "Paper Shield")
 	sh_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sh_name.custom_minimum_size.x = 1.0
 	_style_ink_label(sh_name, 17, INK)
@@ -808,13 +818,12 @@ func _build_weapons_and_shield_grid() -> void:
 	sh_btn.pressed.connect(func():
 		_preview_item_id = "shield"
 		AudioManager.play_sfx("shield_block", -3.0)
-		_trigger_npc_talk("Khiên & Giáp Lv.%d cho Kiri %d HP và %d lớp giáp!" % [GameManager.shield_level, GameManager.get_max_player_hp(), GameManager.get_max_shield_charges()])
+		_trigger_npc_talk(Loc.pick("Khiên Giấy cho Kiri %d HP và %d lớp giáp!", "Paper Shield gives Kiri %d HP and %d shield charges!") % [GameManager.get_max_player_hp(), GameManager.get_max_shield_charges()])
 		_refresh_all()
 	)
 	sh_vbox.add_child(sh_btn)
 
 	var sc := GameManager.get_shield_upgrade_cost()
-	var sh_req := GameManager.get_upgrade_required_level(GameManager.shield_level)
 	var sh_upg := Button.new()
 	sh_upg.custom_minimum_size = Vector2(0, 38)
 	if sc < 0:
@@ -822,7 +831,7 @@ func _build_weapons_and_shield_grid() -> void:
 		sh_upg.disabled = true
 		_style_kit_pill_button(sh_upg, 17)
 	elif not GameManager.can_upgrade_tier(GameManager.shield_level):
-		sh_upg.text = "Qua Màn %d" % sh_req
+		sh_upg.text = Loc.pick("Khóa", "Locked")
 		_style_kit_pill_button(sh_upg, 15, Color(0.82, 0.78, 0.72, 1.0), SUB_INK)
 		sh_upg.pressed.connect(func():
 			AudioManager.play_sfx("ui_click", -5.0)
@@ -931,7 +940,7 @@ func _build_upgrade_guide_modal() -> void:
 	vbox.add_child(btn_row)
 
 	var btn_close := Button.new()
-	btn_close.text = "Đóng"
+	btn_close.text = Loc.pick("Đóng", "Close")
 	btn_close.custom_minimum_size = Vector2(150, 50)
 	PaperTopHudStyle.style_button(btn_close, "blue", 18)
 	btn_close.pressed.connect(func():
@@ -941,7 +950,7 @@ func _build_upgrade_guide_modal() -> void:
 	btn_row.add_child(btn_close)
 
 	_guide_confirm_btn = Button.new()
-	_guide_confirm_btn.text = "Nâng cấp"
+	_guide_confirm_btn.text = Loc.pick("Nâng cấp", "Upgrade")
 	_guide_confirm_btn.custom_minimum_size = Vector2(190, 50)
 	PaperTopHudStyle.style_button(_guide_confirm_btn, "gold", 18)
 	_guide_confirm_btn.pressed.connect(func():
@@ -956,25 +965,26 @@ func _open_weapon_guide_modal(w: WeaponData, is_buy: bool) -> void:
 	if _guide_modal == null or w == null:
 		return
 	var wid := w.weapon_id
+	var wname := GameManager.get_weapon_display_name(w)
 	if is_buy:
 		var cost := GameManager.get_weapon_unlock_cost(wid)
 		var dmg1 := w.get_damage(1)
 		_guide_icon.texture = w.get_equipment_texture(1)
-		_guide_title.text = w.weapon_name
-		var stat_lines := ["Sát thương Lv.1: %d DMG" % dmg1]
+		_guide_title.text = wname
+		var stat_lines := [Loc.pick("Sát thương: %d DMG", "Damage: %d DMG") % dmg1]
 		if w.max_ammo > 0:
-			stat_lines.append("Đạn tối đa: %d viên" % w.get_max_ammo(1))
+			stat_lines.append(Loc.pick("Đạn tối đa: %d viên", "Max Ammo: %d") % w.get_max_ammo(1))
 		_guide_stats.text = "\n".join(stat_lines)
-		_guide_sub.text = "Mở khóa để trang bị ngay vào 1 trong 2 ô Vũ khí của Kiri."
-		_guide_cost_lbl.text = "%d Xu" % cost
+		_guide_sub.text = Loc.pick("Mở khóa để trang bị ngay vào 1 trong 2 ô Vũ khí của Kiri.", "Unlock to equip into one of Kiri's 2 Weapon slots.")
+		_guide_cost_lbl.text = "%d" % cost
 		var can_buy := GameManager.coins >= cost
 		_guide_confirm_btn.disabled = not can_buy
-		_guide_confirm_btn.text = "Mua"
+		_guide_confirm_btn.text = Loc.pick("Mua", "Buy")
 		_pending_guide_action = func():
 			if GameManager.buy_weapon(w, cost):
 				_preview_item_id = wid
 				_trigger_kiri_showcase(wid)
-				_trigger_npc_talk("Rèn xong %s rồi! Kiri thử chiêu ngay nhé!" % w.weapon_name)
+				_trigger_npc_talk(Loc.pick("Rèn xong %s rồi! Kiri thử chiêu ngay nhé!", "Forged %s! Try it out, Kiri!") % wname)
 				_refresh_all()
 	else:
 		var cur_lvl := GameManager.get_weapon_level(wid)
@@ -986,29 +996,29 @@ func _open_weapon_guide_modal(w: WeaponData, is_buy: bool) -> void:
 		var next_dmg := w.get_damage(next_lvl)
 		var add_dmg := next_dmg - cur_dmg
 		_guide_icon.texture = w.get_equipment_texture(next_lvl)
-		_guide_title.text = w.weapon_name
-		var stat_lines := ["Lv.%d → Lv.%d · Sát thương: %d → %d  (+%d DMG)" % [cur_lvl, next_lvl, cur_dmg, next_dmg, add_dmg]]
+		_guide_title.text = wname
+		var stat_lines := [Loc.pick("Sát thương: %d → %d  (+%d DMG)", "Damage: %d → %d  (+%d DMG)") % [cur_dmg, next_dmg, add_dmg]]
 		if w.max_ammo > 0:
 			var cur_a := w.get_max_ammo(cur_lvl)
 			var next_a := w.get_max_ammo(next_lvl)
 			if next_a > cur_a:
-				stat_lines.append("Đạn tối đa: %d → %d  (+%d viên)" % [cur_a, next_a, next_a - cur_a])
+				stat_lines.append(Loc.pick("Đạn tối đa: %d → %d  (+%d viên)", "Max Ammo: %d → %d  (+%d)") % [cur_a, next_a, next_a - cur_a])
 		_guide_stats.text = "\n".join(stat_lines)
-		var req_lvl := GameManager.get_upgrade_required_level(cur_lvl)
+		var req_ch := GameManager.get_chapter_for_level(GameManager.get_upgrade_required_level(cur_lvl))
 		var tier_ok := GameManager.can_upgrade_tier(cur_lvl)
 		var coin_ok := GameManager.coins >= cost
 		if not tier_ok:
-			_guide_sub.text = "Yêu cầu hoàn thành Màn %d để mở khóa tiến hóa Lv.%d." % [req_lvl, next_lvl]
+			_guide_sub.text = Loc.pick("Hoàn thành Chương %d để mở khóa bậc tiến hóa này.", "Complete Chapter %d to unlock this upgrade tier.") % req_ch
 		else:
-			_guide_sub.text = "Sát thương tăng thêm +%d DMG giúp hạ Boss và quái nhanh hơn." % add_dmg
+			_guide_sub.text = Loc.pick("Sát thương tăng thêm +%d DMG giúp hạ Boss và quái nhanh hơn.", "+%d extra DMG to defeat enemies and bosses faster.") % add_dmg
 		_guide_confirm_btn.disabled = (not tier_ok or not coin_ok)
-		_guide_confirm_btn.text = "Nâng cấp"
-		_guide_cost_lbl.text = "%d Xu" % cost
+		_guide_confirm_btn.text = Loc.pick("Nâng cấp", "Upgrade")
+		_guide_cost_lbl.text = "%d" % cost
 		_pending_guide_action = func():
 			if GameManager.upgrade_weapon(w):
 				_preview_item_id = wid
 				_trigger_kiri_showcase(wid)
-				_trigger_npc_talk("Sắc bén tuyệt đối! %s đã lên Lv.%d!" % [w.weapon_name, GameManager.get_weapon_level(wid)])
+				_trigger_npc_talk(Loc.pick("Sắc bén tuyệt đối! %s đã mạnh hơn!", "Razor sharp! %s is stronger now!") % wname)
 				_refresh_all()
 	_guide_modal.visible = true
 
@@ -1024,24 +1034,24 @@ func _open_shield_guide_modal() -> void:
 	var cur_hp := GameManager.get_max_player_hp()
 	var next_hp := cur_hp + 25
 	_guide_icon.texture = WeaponData.load_equipment_texture("shield", next_lvl)
-	_guide_title.text = "Khiên Giấy"
-	_guide_stats.text = "Lv.%d → Lv.%d · Giáp Khiên: %d → %d lớp (+1 giáp)\nMáu tối đa: %d → %d HP (+25 HP)" % [cur_lvl, next_lvl, cur_lvl, next_lvl, cur_hp, next_hp]
-	var req_lvl := GameManager.get_upgrade_required_level(cur_lvl)
+	_guide_title.text = Loc.pick("Khiên Giấy", "Paper Shield")
+	_guide_stats.text = Loc.pick("Giáp Khiên: %d → %d lớp (+1 giáp)\nMáu tối đa: %d → %d HP (+25 HP)", "Shield: %d → %d charges (+1 shield)\nMax HP: %d → %d HP (+25 HP)") % [cur_lvl, next_lvl, cur_hp, next_hp]
+	var req_ch := GameManager.get_chapter_for_level(GameManager.get_upgrade_required_level(cur_lvl))
 	var tier_ok := GameManager.can_upgrade_tier(cur_lvl)
 	var coin_ok := GameManager.coins >= cost
-	var bonus_tip := "Mỗi lớp giáp giảm 50% sát thương nhận vào."
+	var bonus_tip := Loc.pick("Mỗi lớp giáp giảm 50% sát thương nhận vào.", "Each shield charge reduces incoming damage by 50%.")
 	if next_lvl >= 5:
-		bonus_tip = "Lv.5 giảm 65% sát thương và tự hồi lớp giáp theo thời gian!"
-	_guide_sub.text = ("Yêu cầu hoàn thành Màn %d để mở khóa tiến hóa Lv.%d." % [req_lvl, next_lvl]) if not tier_ok else bonus_tip
+		bonus_tip = Loc.pick("Bậc tối đa giảm 65% sát thương và tự hồi lớp giáp theo thời gian!", "Max tier reduces damage by 65% and auto-regenerates shield charges!")
+	_guide_sub.text = (Loc.pick("Hoàn thành Chương %d để mở khóa bậc tiến hóa này.", "Complete Chapter %d to unlock this upgrade tier.") % req_ch) if not tier_ok else bonus_tip
 	_guide_confirm_btn.disabled = (not tier_ok or not coin_ok)
-	_guide_confirm_btn.text = "Nâng cấp"
-	_guide_cost_lbl.text = "%d Xu" % cost
+	_guide_confirm_btn.text = Loc.pick("Nâng cấp", "Upgrade")
+	_guide_cost_lbl.text = "%d" % cost
 	_pending_guide_action = func():
 		if GameManager.upgrade_shield():
 			_preview_item_id = "shield"
 			_trigger_kiri_showcase(_preview_weapon_id, false)
 			AudioManager.play_sfx("heal", -1.0, 0.03)
-			_trigger_npc_talk("Bộ giáp mới giúp Kiri lên %d HP và %d lớp giáp!" % [GameManager.get_max_player_hp(), GameManager.get_max_shield_charges()])
+			_trigger_npc_talk(Loc.pick("Bộ giáp mới giúp Kiri lên %d HP và %d lớp giáp!", "New armor boosts Kiri to %d HP and %d shield charges!") % [GameManager.get_max_player_hp(), GameManager.get_max_shield_charges()])
 			_refresh_all()
 	_guide_modal.visible = true
 
@@ -1069,12 +1079,12 @@ func _build_charms_and_pet_tab() -> void:
 
 	var p_lvl := GameManager.pet_crane_level
 	var pet_title := Label.new()
-	pet_title.text = "Chim Hạc Giấy · %s" % ("Chưa mở (Màn 11)" if p_lvl <= 0 else "Lv.%d/3" % p_lvl)
+	pet_title.text = Loc.pick("Chim Hạc Giấy", "Paper Crane")
 	_make_wrap_label(pet_title, 18, INK)
 	pet_col.add_child(pet_title)
 
 	var pet_desc := Label.new()
-	pet_desc.text = "Lv.1: Mẹo Boss | Lv.2: Mổ 14 ST | Lv.3: Mổ 22 ST (+10% Xu)"
+	pet_desc.text = Loc.pick("Mẹo Boss · Tự mổ 14→22 ST · +10% Xu khi tối đa", "Boss tips · Auto-peck 14→22 DMG · +10% Coins at max")
 	_make_wrap_label(pet_desc, 15, SUB_INK)
 	pet_col.add_child(pet_desc)
 
@@ -1082,16 +1092,16 @@ func _build_charms_and_pet_tab() -> void:
 	var b_pet := Button.new()
 	b_pet.custom_minimum_size = Vector2(138, 38)
 	if p_cost < 0:
-		b_pet.text = "MAX Lv.3"
+		b_pet.text = "MAX ★"
 		b_pet.disabled = true
 	elif p_lvl <= 0:
-		b_pet.text = "Mở · %d" % p_cost
+		b_pet.text = "%d" % p_cost
 		b_pet.icon = _tex_coin
 		b_pet.expand_icon = true
 		b_pet.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b_pet.disabled = (GameManager.coins < p_cost)
 	else:
-		b_pet.text = "Nâng · %d" % p_cost
+		b_pet.text = "%d" % p_cost
 		b_pet.icon = _tex_coin
 		b_pet.expand_icon = true
 		b_pet.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1101,14 +1111,14 @@ func _build_charms_and_pet_tab() -> void:
 		if GameManager.upgrade_pet_crane():
 			_pet_glow_timer = 1.6
 			AudioManager.play_sfx("crane_guide", -1.0, 0.03)
-			_trigger_npc_talk("Hạc Giấy đã sẵn sàng bay bên vai Kiri!")
+			_trigger_npc_talk(Loc.pick("Hạc Giấy đã sẵn sàng bay bên vai Kiri!", "The Paper Crane is ready to fly beside Kiri!"))
 			_refresh_all()
 	)
 	pet_row.add_child(b_pet)
 	scroll_list.add_child(pet_card)
 
 	var hdr := Label.new()
-	hdr.text = "Phù Hiệu Giấy Thụ Động (Đang gắn %d/%d)" % [GameManager.equipped_charms.size(), GameManager.MAX_CHARMS]
+	hdr.text = Loc.pick("Phù Hiệu Giấy Thụ Động (%d/%d)", "Passive Paper Charms (%d/%d)") % [GameManager.equipped_charms.size(), GameManager.MAX_CHARMS]
 	_make_wrap_label(hdr, 17, INK)
 	scroll_list.add_child(hdr)
 
@@ -1150,12 +1160,12 @@ func _build_charms_and_pet_tab() -> void:
 		row.add_child(col)
 
 		var nm := Label.new()
-		nm.text = str(c["name"])
+		nm.text = GameManager.get_charm_display_name(c)
 		_make_wrap_label(nm, 16, RED_INK if equipped else INK)
 		col.add_child(nm)
 
 		var ds := Label.new()
-		ds.text = str(c["desc"])
+		ds.text = GameManager.get_charm_display_desc(c)
 		_make_wrap_label(ds, 14, SUB_INK)
 		col.add_child(ds)
 
@@ -1173,11 +1183,11 @@ func _build_charms_and_pet_tab() -> void:
 			cbtn.pressed.connect(func():
 				if GameManager.buy_charm(cid):
 					AudioManager.play_sfx("powerup", -2.0, 0.03)
-					_trigger_npc_talk("Đã gấp xong %s cho Kiri!" % str(c["name"]))
+					_trigger_npc_talk(Loc.pick("Đã gấp xong %s cho Kiri!", "Folded %s for Kiri!") % GameManager.get_charm_display_name(c))
 					_refresh_all()
 			)
 		else:
-			cbtn.text = "Đã gắn ✓" if equipped else "Gắn"
+			cbtn.text = Loc.pick("Đã gắn ✓", "Equipped ✓") if equipped else Loc.pick("Gắn", "Equip")
 			_style_kit_pill_button(cbtn, 16, Color(1.0, 0.86, 0.56, 1.0) if equipped else Color.WHITE, CREAM_TXT)
 			cbtn.pressed.connect(func():
 				GameManager.toggle_equip_charm(cid)
@@ -1211,21 +1221,22 @@ func _build_jade_and_challenges_tab(target_list: VBoxContainer = null) -> void:
 	j_row.add_child(j_col)
 
 	var j_hdr := Label.new()
-	j_hdr.text = "Ngọc Bội Ánh Sáng (%d/5)" % GameManager.jade_shards
+	j_hdr.text = Loc.pick("Ngọc Bội Ánh Sáng (%d/5)", "Jade Gem of Light (%d/5)") % GameManager.jade_shards
 	_make_wrap_label(j_hdr, 19, INK)
 	j_col.add_child(j_hdr)
 
 	for i in range(5):
 		var unlocked := (i + 1 <= GameManager.jade_shards)
 		var b_lbl := Label.new()
-		b_lbl.text = "%s %s" % ["✓" if unlocked else "○", JADE_CHAPTER_BUFFS[i]]
+		var buff_txt := JADE_CHAPTER_BUFFS[i] if Loc.is_vi() else JADE_CHAPTER_BUFFS_EN[i]
+		b_lbl.text = "%s %s" % ["✓" if unlocked else "○", buff_txt]
 		_make_wrap_label(b_lbl, 15, INK if unlocked else SUB_INK)
 		j_col.add_child(b_lbl)
 
 	list_box.add_child(jade_card)
 
 	var ch_hdr := Label.new()
-	ch_hdr.text = "Thử Thách Ông Cụ Vá Sách"
+	ch_hdr.text = Loc.pick("Thử Thách Ông Cụ Vá Sách", "Bookbinder's Challenges")
 	_make_wrap_label(ch_hdr, 19, INK)
 	list_box.add_child(ch_hdr)
 
@@ -1249,19 +1260,19 @@ func _build_jade_and_challenges_tab(target_list: VBoxContainer = null) -> void:
 		row.add_child(col)
 
 		var t_lbl := Label.new()
-		t_lbl.text = "%s (%d/%d)" % [str(entry["title"]), int(prog["current"]), int(prog["target"])]
+		t_lbl.text = "%s (%d/%d)" % [GameManager.get_challenge_display_title(entry), int(prog["current"]), int(prog["target"])]
 		_make_wrap_label(t_lbl, 18, RED_INK if (completed and not claimed) else INK)
 		col.add_child(t_lbl)
 
 		var d_lbl := Label.new()
-		d_lbl.text = str(entry["desc"])
+		d_lbl.text = GameManager.get_challenge_display_desc(entry)
 		_make_wrap_label(d_lbl, 15, SUB_INK)
 		col.add_child(d_lbl)
 
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(130, 42)
 		if claimed:
-			btn.text = "Đã nhận ✓"
+			btn.text = Loc.pick("Đã nhận ✓", "Claimed ✓")
 			btn.disabled = true
 			_style_kit_pill_button(btn, 16)
 		elif completed:
@@ -1274,11 +1285,14 @@ func _build_jade_and_challenges_tab(target_list: VBoxContainer = null) -> void:
 				var got := GameManager.claim_challenge(cid)
 				if got > 0:
 					AudioManager.play_sfx("coin", -2.0, 0.03)
-					_trigger_npc_talk("Phần thưởng +%d Xu cho sự nỗ lực của Kiri!" % got)
+					_trigger_npc_talk(Loc.pick("Phần thưởng +%d Xu cho sự nỗ lực của Kiri!", "+%d Coins rewarded for Kiri's courage!") % got)
 					_refresh_all()
 			)
 		else:
-			btn.text = "+%d Xu" % reward
+			btn.text = "+%d" % reward
+			btn.icon = _tex_coin
+			btn.expand_icon = true
+			btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			btn.disabled = true
 			_style_kit_pill_button(btn, 16)
 		row.add_child(btn)
@@ -1293,7 +1307,7 @@ func _open_map_modal() -> void:
 		_map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		map_host.add_child(_map_view)
 	if modal_title:
-		modal_title.text = "Bản Đồ Hành Trình 5 Chương · Màn %d/50" % GameManager.unlocked_level
+		modal_title.text = Loc.pick("Bản Đồ Hành Trình 5 Chương", "5-Chapter Journey Map")
 	world_map_modal.visible = true
 	if _map_view:
 		_map_view.show_static_progress(GameManager.unlocked_level, GameManager.highest_completed_level)

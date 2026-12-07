@@ -79,11 +79,19 @@ func _apply_papercraft_theme() -> void:
 	PaperTopHudStyle.style_popup_frame(confirm_card, "pause", 24.0, 22.0)
 
 	PaperTopHudStyle.style_button(btn_forge, "gold", 18)
+	if btn_forge:
+		btn_forge.text = Loc.pick("Lò Rèn", "Forge")
 
 	if confirm_title:
+		confirm_title.text = Loc.pick("Bắt đầu hành trình mới?", "Start a New Journey?")
 		PaperTopHudStyle.style_label(confirm_title, 26, Color(0.68, 0.16, 0.10, 1.0), Color(1, 1, 1, 0), 0)
 	if confirm_body:
+		confirm_body.text = Loc.pick("Toàn bộ tiến độ, Xu và Trang bị hiện tại sẽ được đặt lại từ đầu.", "All current progress, Coins, and Gear will be reset.")
 		PaperTopHudStyle.style_label(confirm_body, 18, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+	if btn_confirm_yes:
+		btn_confirm_yes.text = Loc.pick("Chơi mới", "New Game")
+	if btn_confirm_no:
+		btn_confirm_no.text = Loc.pick("Hủy", "Cancel")
 	PaperTopHudStyle.style_button(btn_confirm_yes, "red", 20)
 	PaperTopHudStyle.style_button(btn_confirm_no, "blue", 20)
 
@@ -115,9 +123,9 @@ func _refresh_sound_icon() -> void:
 
 func _refresh_buttons() -> void:
 	var has_save := GameManager.has_save_data()
-	var next_lvl := clampi(GameManager.unlocked_level, 1, GameManager.MAX_LEVELS)
-	btn_continue.text = "Chơi tiếp (Màn %d)" % next_lvl
+	btn_continue.text = Loc.pick("Chơi tiếp", "Continue")
 	btn_continue.disabled = not has_save
+	btn_new_game.text = Loc.pick("Chơi mới", "New Game")
 
 	PaperTopHudStyle.style_button(btn_continue, "gold", 18)
 	PaperTopHudStyle.style_button(btn_new_game, "gold", 18)

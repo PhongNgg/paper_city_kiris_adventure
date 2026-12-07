@@ -151,8 +151,8 @@ func _ready() -> void:
 			boss_node.reset_physics_interpolation()
 			boss_node.activate_boss()
 		GameManager.story_message_requested.emit(
-			"Đấu Trường 5 Boss (1/5)",
-			"Hạ liên tiếp 5 Boss Khủng để lập kỷ lục thời gian và nhận 500 Xu!",
+			Loc.pick("Đấu Trường 5 Boss (1/5)", "5-Boss Arena (1/5)"),
+			Loc.pick("Hạ liên tiếp 5 Boss Khủng để lập kỷ lục thời gian và nhận 500 Xu!", "Defeat all 5 Chapter Bosses in a row for a record time and 500 Coins!"),
 			BOSS_PORTRAITS[0]
 		)
 		return
@@ -160,7 +160,7 @@ func _ready() -> void:
 	# Chỉ hiện tiêu đề chương 1 lần ở đầu mỗi chương (Màn 1, 11, 21, 31, 41)
 	if (lvl - 1) % 10 == 0:
 		GameManager.story_message_requested.emit(
-			GameManager.CHAPTER_NAMES[ch_idx],
+			GameManager.get_chapter_name(ch_idx + 1),
 			"",
 			"res://assets/textures/npcs/bookbinder/talk_quest_0.png"
 		)
@@ -196,6 +196,13 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 			"Robot Carton Khổng Lồ",
 			"Kiến Trúc Sư Gấp Giấy"
 		]
+		var major_names_en := [
+			"Armored Paper Crocodile",
+			"Cardboard Broodmother",
+			"Ink-Sludge Behemoth",
+			"Mega Carton Automaton",
+			"The Origami Architect"
+		]
 		target_boss.max_hp = major_hps[ch_idx]
 		target_boss.hp = target_boss.max_hp
 		target_boss.contact_damage = major_contact[ch_idx]
@@ -203,7 +210,7 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 		target_boss.projectile_damage = major_proj[ch_idx]
 		target_boss.charge_speed = major_speed[ch_idx]
 		target_boss.coin_reward = major_rewards[ch_idx]
-		target_boss.boss_name = major_names[ch_idx]
+		target_boss.boss_name = major_names[ch_idx] if Loc.is_vi() else major_names_en[ch_idx]
 		target_boss.intro_line = BOSS_INTROS[ch_idx]
 		var asp := target_boss.get_node_or_null("AnimatedSprite3D") as AnimatedSprite3D
 		if asp:
@@ -219,7 +226,7 @@ func _configure_boss(target_boss: CharacterBody3D, lvl: int, ch_idx: int, is_maj
 		target_boss.projectile_damage = int(round(float(15 + ch_idx * 2) * dmg_mult))
 		target_boss.charge_speed = (12.6 + float(lvl - 40) * 0.12) if is_endgame else (10.2 + float(ch_idx) * 0.45)
 		target_boss.coin_reward = 45 + lvl * 5
-		target_boss.boss_name = "Cá Sấu Đuôi Gai (Màn %d)" % lvl
+		target_boss.boss_name = Loc.pick("Cá Sấu Đuôi Gai", "Spiked-Tail Crocodile")
 
 	if target_boss.has_method("sync_hp_bar"):
 		target_boss.sync_hp_bar()

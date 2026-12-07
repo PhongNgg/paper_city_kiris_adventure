@@ -11,33 +11,37 @@ extends Control
 @onready var tap_hint: Label = $SafeMargin/VBox/StoryCard/HBox/TextCol/TapHint
 @onready var btn_next: Button = $SafeMargin/VBox/BottomRow/BtnNext
 
-# Dẫn chuyện thuần cốt truyện (không nhắc số màn hay cơ chế), phong cách sách truyện Paper Mario / Ori
+# Dẫn chuyện thuần cốt truyện (không nhắc số màn hay cơ chế), hỗ trợ Tiếng Việt & English theo ngôn ngữ thiết bị
 const SLIDES: Array[Dictionary] = [
 	{
-		"tag": "TRANG I · ÁNH SÁNG CỔ XƯA",
 		"title": "Thành Phố Giấy Bình Yên",
+		"title_en": "The Peaceful Paper City",
 		"body": "Ngày xửa ngày xưa, giữa thế giới gấp giấy diệu kỳ, có một thành phố luôn rực rỡ sức sống nhờ ánh sáng ấm áp tỏa ra từ Viên Ngọc Bội trên đỉnh Tháp Trung Tâm.",
+		"body_en": "Once upon a time, in a wondrous origami world, a vibrant city thrived under the warm glow of the Jade Gem atop the Central Tower.",
 		"tex": "res://assets/textures/rendered/jade_complete.png",
 		"pan_x": 54.0
 	},
 	{
-		"tag": "TRANG II · ĐÊM BÓNG TỐI",
 		"title": "Chiếc Kéo Của Kiến Trúc Sư",
+		"title_en": "The Architect's Night Shears",
 		"body": "Một đêm giông bão, Kiến Trúc Sư Gấp Giấy xuất hiện cùng Chiếc Kéo Đêm. Hắn cắt rời Viên Ngọc Bội thành năm mảnh, gieo bóng tối xuống năm vùng đất và biến thành phố thành những trang giấy lặng câm.",
+		"body_en": "On a stormy night, the Origami Architect arrived with the Night Shears. He severed the Jade Gem into five shards, casting shadows over five lands and freezing the city into silent paper.",
 		"tex": "res://assets/textures/bosses_2d/boss_ch5_architect/idle.png",
 		"pan_x": 18.0
 	},
 	{
-		"tag": "TRANG III · NGƯỜI ĐƯỢC CHỌN",
 		"title": "Kiri — Cậu Bé Áo Choàng Đỏ",
+		"title_en": "Kiri — The Red-Cloaked Courier",
 		"body": "Giữa cơn hỗn loạn, cậu bé đưa thư Kiri là người duy nhất thoát khỏi lời nguyền nhờ chiếc ba lô giấy cũ của Ông Cụ Vá Sách. Trong tim cậu, ngọn lửa hy vọng vẫn chưa hề tắt.",
+		"body_en": "Amidst the chaos, young courier Kiri alone escaped the curse thanks to the Old Bookbinder's paper satchel. Within his heart, a spark of hope still burned bright.",
 		"tex": "res://assets/textures/upgrades/kiri_outfit/kiri_outfit_lv1.png",
 		"pan_x": -18.0
 	},
 	{
-		"tag": "TRANG IV · LỜI HỨA LÊN ĐƯỜNG",
 		"title": "Hành Trình Đánh Thức Thành Phố",
+		"title_en": "Journey to Awaken the City",
 		"body": "Cùng đàn Hạc Giấy dẫn lối và sự đồng hành từ Lò Rèn cũ, Kiri bước vào chuyến phiêu lưu băng qua năm vùng đất để tìm lại năm mảnh ánh sáng và trả lại sắc màu cho quê hương.",
+		"body_en": "Guided by the Golden Paper Cranes and aided by the old Forge, Kiri sets forth across five lands to recover the five shards of light and restore color to his home.",
 		"tex": "res://assets/textures/companions/origami_crane/fly_0.png",
 		"pan_x": -54.0
 	}
@@ -105,6 +109,8 @@ func _apply_storybook_theme() -> void:
 			step_dots.add_child(pip)
 			_step_pips.append(pip)
 
+	if btn_skip:
+		btn_skip.text = Loc.pick("Bỏ qua »", "Skip »")
 	PaperTopHudStyle.style_button(btn_skip, "red", 16)
 	PaperTopHudStyle.style_popup_frame(story_card, "pause", 30.0, 26.0)
 	PaperTopHudStyle.style_label(title_label, 30, Color(0.58, 0.18, 0.10, 1.0), Color(1, 1, 1, 0), 0)
@@ -138,8 +144,8 @@ func _show_slide(idx: int) -> void:
 			if sb:
 				sb.bg_color = Color(0.28, 0.16, 0.12, 0.85)
 
-	title_label.text = str(data["title"])
-	body_label.text = str(data["body"])
+	title_label.text = str(data["title"]) if Loc.is_vi() else str(data["title_en"])
+	body_label.text = str(data["body"]) if Loc.is_vi() else str(data["body_en"])
 	_full_body_len = body_label.text.length()
 	_typing_chars = 0.0
 	_is_typing = true
@@ -151,8 +157,8 @@ func _show_slide(idx: int) -> void:
 	tw.tween_property(art_rect, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
 
 	var is_last := (current_slide == SLIDES.size() - 1)
-	btn_next.text = "Bắt đầu hành trình" if is_last else "Tiếp theo →"
-	tap_hint.text = "Chạm để vào Thành Phố Giấy ▸" if is_last else "Chạm màn hình để tiếp tục ▸"
+	btn_next.text = Loc.pick("Bắt đầu hành trình", "Begin Journey") if is_last else Loc.pick("Tiếp theo →", "Next →")
+	tap_hint.text = Loc.pick("Chạm để vào Thành Phố Giấy ▸", "Tap to enter Paper City ▸") if is_last else Loc.pick("Chạm màn hình để tiếp tục ▸", "Tap screen to continue ▸")
 	tap_hint.modulate.a = 0.0
 
 

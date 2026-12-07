@@ -31,12 +31,13 @@ func _ready() -> void:
 	var ch := GameManager.get_chapter_for_level(to_lvl)
 	if banner_lbl:
 		if from_lvl >= GameManager.MAX_LEVELS and GameManager.has_beaten_game():
-			banner_lbl.text = "CHÚC MỪNG! KIRI ĐÃ GIẢI CỨU THÀNH PHỐ GIẤY · MỞ ĐẤU TRƯỜNG 5 BOSS!"
+			banner_lbl.text = Loc.pick("CHÚC MỪNG! KIRI ĐÃ GIẢI CỨU THÀNH PHỐ GIẤY!", "CONGRATULATIONS! KIRI SAVED PAPER CITY!")
 		else:
-			banner_lbl.text = "Màn %d Hoàn Thành!  →  Màn %d/50 · %s" % [from_lvl, to_lvl, GameManager.CHAPTER_NAMES[ch - 1]]
+			banner_lbl.text = GameManager.get_chapter_name(ch)
 		PaperTopHudStyle.style_label(banner_lbl, 23, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 4)
 
 	if hint_lbl:
+		hint_lbl.text = Loc.pick("Đang hành quân tới Lò Rèn Giấy... (Chạm để bỏ qua)", "Heading to the Paper Forge... (Tap to skip)")
 		PaperTopHudStyle.style_label(hint_lbl, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
 
 	_map_view.play_level_advance(from_lvl, to_lvl, 2.0, _go_hub)

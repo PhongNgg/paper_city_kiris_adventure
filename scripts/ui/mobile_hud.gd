@@ -205,7 +205,7 @@ func _apply_papercraft_hud_theme() -> void:
 
 	if btn_menu:
 		btn_menu.icon = SpriteHelper25D.load_cached_tex("res://assets/textures/upgrades/sword/sword_lv1.png")
-		btn_menu.text = "Lò Rèn"
+		btn_menu.text = Loc.pick("Lò Rèn", "Forge")
 		btn_menu.expand_icon = true
 		btn_menu.custom_minimum_size = Vector2(128, 46)
 		PaperTopHudStyle.style_button(btn_menu, "blue", 16)
@@ -447,7 +447,7 @@ func _apply_papercraft_hud_theme() -> void:
 			victory_footer.add_theme_constant_override("separation", 14)
 			_btn_victory_forge = Button.new()
 			_btn_victory_forge.name = "BtnForgeVictory"
-			_btn_victory_forge.text = "Lò Rèn"
+			_btn_victory_forge.text = Loc.pick("Lò Rèn", "Forge")
 			_btn_victory_forge.custom_minimum_size = Vector2(168, 54)
 			_btn_victory_forge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			PaperTopHudStyle.style_button(_btn_victory_forge, "gold", 18)
@@ -497,7 +497,7 @@ func _build_pause_and_defeat_modals() -> void:
 	p_vbox.add_child(p_head)
 
 	var p_title := Label.new()
-	p_title.text = "TẠM DỪNG"
+	p_title.text = Loc.pick("TẠM DỪNG", "PAUSED")
 	p_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	PaperTopHudStyle.style_label(p_title, 26, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
@@ -537,7 +537,7 @@ func _build_pause_and_defeat_modals() -> void:
 	aud_row.add_child(_vol_slider)
 
 	var btn_resume := Button.new()
-	btn_resume.text = "TIẾP TỤC CHƠI"
+	btn_resume.text = Loc.pick("TIẾP TỤC CHƠI", "RESUME")
 	btn_resume.custom_minimum_size = Vector2(320, 52)
 	PaperTopHudStyle.style_button(btn_resume, "green", 19)
 	btn_resume.pressed.connect(_close_pause_modal)
@@ -557,7 +557,7 @@ func _build_pause_and_defeat_modals() -> void:
 	mid_row.add_child(btn_p_retry)
 
 	var btn_p_forge := Button.new()
-	btn_p_forge.text = "VỀ LÒ RÈN"
+	btn_p_forge.text = Loc.pick("VỀ LÒ RÈN", "GO TO FORGE")
 	btn_p_forge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_p_forge.custom_minimum_size = Vector2(160, 50)
 	PaperTopHudStyle.style_button(btn_p_forge, "blue", 18)
@@ -569,7 +569,7 @@ func _build_pause_and_defeat_modals() -> void:
 	mid_row.add_child(btn_p_forge)
 
 	var btn_p_menu := Button.new()
-	btn_p_menu.text = "MENU CHÍNH"
+	btn_p_menu.text = Loc.pick("MENU CHÍNH", "MAIN MENU")
 	btn_p_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_p_menu.custom_minimum_size = Vector2(140, 50)
 	PaperTopHudStyle.style_button(btn_p_menu, "red", 18)
@@ -606,13 +606,13 @@ func _build_pause_and_defeat_modals() -> void:
 	d_card.add_child(d_vbox)
 
 	var d_title := Label.new()
-	d_title.text = "KIRI GỤC NGÃ!"
+	d_title.text = Loc.pick("KIRI GỤC NGÃ!", "DEFEATED!")
 	d_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	PaperTopHudStyle.style_label(d_title, 28, Color(0.98, 0.34, 0.24, 1.0), PaperTopHudStyle.INK, 4)
 	d_vbox.add_child(d_title)
 
 	_defeat_body_lbl = Label.new()
-	_defeat_body_lbl.text = "Hết 3 Tim Giấy! Hãy thử lại hoặc về Lò Rèn nâng cấp trang bị."
+	_defeat_body_lbl.text = Loc.pick("Hết 3 Tim Giấy! Hãy thử lại hoặc về Lò Rèn nâng cấp trang bị.", "Out of 3 Paper Hearts! Try again or upgrade gear at the Forge.")
 	_defeat_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_defeat_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	PaperTopHudStyle.style_label(_defeat_body_lbl, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
@@ -628,14 +628,14 @@ func _build_pause_and_defeat_modals() -> void:
 	d_row.add_child(btn_d_retry_ic)
 
 	var btn_d_retry := Button.new()
-	btn_d_retry.text = "THỬ LẠI"
+	btn_d_retry.text = Loc.pick("THỬ LẠI", "RETRY")
 	btn_d_retry.custom_minimum_size = Vector2(170, 52)
 	PaperTopHudStyle.style_button(btn_d_retry, "green", 19)
 	btn_d_retry.pressed.connect(_retry_from_defeat)
 	d_row.add_child(btn_d_retry)
 
 	var btn_d_forge := Button.new()
-	btn_d_forge.text = "LÒ RÈN"
+	btn_d_forge.text = Loc.pick("LÒ RÈN", "FORGE")
 	btn_d_forge.custom_minimum_size = Vector2(146, 52)
 	PaperTopHudStyle.style_button(btn_d_forge, "blue", 18)
 	btn_d_forge.pressed.connect(func():
@@ -1000,9 +1000,9 @@ func _on_player_defeated() -> void:
 		_pause_modal.visible = false
 	if _defeat_body_lbl:
 		if GameManager.boss_rush_mode:
-			_defeat_body_lbl.text = "Dừng bước tại Đấu Trường 5 Boss! Thử sức lại hoặc quay về Lò Rèn."
+			_defeat_body_lbl.text = Loc.pick("Dừng bước tại Đấu Trường 5 Boss! Thử sức lại hoặc quay về Lò Rèn.", "Fallen in the 5-Boss Arena! Try again or return to the Forge.")
 		else:
-			_defeat_body_lbl.text = "Hết 3 Tim Giấy tại Màn %d! Thử lại ngay hoặc về Lò Rèn nâng cấp." % GameManager.current_level
+			_defeat_body_lbl.text = Loc.pick("Hết 3 Tim Giấy! Thử lại ngay hoặc về Lò Rèn nâng cấp.", "Out of 3 Paper Hearts! Try again or upgrade at the Forge.")
 	if _defeat_modal:
 		_defeat_modal.visible = true
 	if get_tree():

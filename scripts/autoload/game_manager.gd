@@ -46,58 +46,70 @@ const CHARM_CATALOG: Array[Dictionary] = [
 	{
 		"id": "wind_foot",
 		"name": "Bước Chân Gió",
+		"name_en": "Wind Stride",
 		"cost": 800,
 		"icon": "res://assets/textures/items_charms/charms/charm_wind_foot.png",
-		"desc": "+12% tốc độ chạy trên mọi địa hình"
+		"desc": "+12% tốc độ chạy trên mọi địa hình",
+		"desc_en": "+12% run speed on all terrain"
 	},
 	{
 		"id": "spring_pogo",
 		"name": "Bật Nảy Dẻo",
+		"name_en": "Spring Bounce",
 		"cost": 1000,
 		"icon": "res://assets/textures/items_charms/charms/charm_spring_pogo.png",
-		"desc": "+20% lực bật Pogo & sát thương dậm đầu"
+		"desc": "+20% lực bật Pogo & sát thương dậm đầu",
+		"desc_en": "+20% pogo bounce & stomp damage"
 	},
 	{
 		"id": "coin_magnet",
 		"name": "Hút Xu Nhẹ",
+		"name_en": "Coin Magnet",
 		"cost": 1300,
 		"icon": "res://assets/textures/items_charms/charms/charm_coin_magnet.png",
-		"desc": "Tự hút Xu bán kính 3.6m khi Kiri di chuyển"
+		"desc": "Tự hút Xu bán kính 3.6m khi Kiri di chuyển",
+		"desc_en": "Auto-pull coins within 3.6m while moving"
 	},
 	{
 		"id": "iron_shield",
 		"name": "Khiên Cứng",
+		"name_en": "Iron Shield",
 		"cost": 1600,
 		"icon": "res://assets/textures/items_charms/charms/charm_iron_shield.png",
-		"desc": "Tự hồi Khiên & giảm 25% thời gian hồi giáp"
+		"desc": "Tự hồi Khiên & giảm 25% thời gian hồi giáp",
+		"desc_en": "Auto-regen shield & -25% regen cooldown"
 	},
 	{
 		"id": "hawk_eye",
 		"name": "Mắt Diều Hâu",
+		"name_en": "Hawk Eye",
 		"cost": 2000,
 		"icon": "res://assets/textures/items_charms/charms/charm_hawk_eye.png",
-		"desc": "+15% sát thương Phi Tiêu, Cung Tên & Bom Giấy"
+		"desc": "+15% sát thương Phi Tiêu, Cung Tên & Bom Giấy",
+		"desc_en": "+15% Shuriken, Bow & Paper Bomb damage"
 	},
 	{
 		"id": "paper_revival",
 		"name": "Hồi Sinh Giấy",
+		"name_en": "Paper Revival",
 		"cost": 3200,
 		"icon": "res://assets/textures/items_charms/charms/charm_paper_revival.png",
-		"desc": "Tự cứu 1 lần/màn khi HP về 0 (hồi 65% HP, không mất Tim)"
+		"desc": "Tự cứu 1 lần/màn khi HP về 0 (hồi 65% HP, không mất Tim)",
+		"desc_en": "Revive once per stage at 65% HP without losing a Heart"
 	}
 ]
 
 const CHALLENGE_CATALOG: Array[Dictionary] = [
-	{"id": "first_forge", "title": "Người Học Việc Lò Rèn", "desc": "Mua hoặc nâng cấp trang bị lần đầu tại Lò Rèn", "reward": 120, "target": 1, "stat": "forge"},
-	{"id": "ch1_clear", "title": "Hộ Vệ Công Viên", "desc": "Hoàn thành Chương 1 (Màn 10)", "reward": 250, "target": 10, "stat": "level"},
-	{"id": "cranes_10", "title": "Người Gấp Hạc Tỉ Mỉ", "desc": "Thu thập đủ 10 Hạc Giấy Vàng qua các màn", "reward": 200, "target": 10, "stat": "cranes"},
-	{"id": "no_death_3", "title": "Bước Chân Không Vết Xước", "desc": "Hoàn thành 3 màn mà không mất Tim nào", "reward": 300, "target": 3, "stat": "no_death"},
-	{"id": "ch2_clear", "title": "Người Gác Phố Cổ", "desc": "Hoàn thành Chương 2 (Màn 20)", "reward": 350, "target": 20, "stat": "level"},
-	{"id": "arsenal_3", "title": "Kho Vũ Khí Giấy", "desc": "Sở hữu ít nhất 3 loại vũ khí khác nhau", "reward": 250, "target": 3, "stat": "weapons"},
-	{"id": "cranes_30", "title": "Đàn Hạc Của Ông Cụ", "desc": "Thu thập đủ 30 Hạc Giấy Vàng qua các màn", "reward": 400, "target": 30, "stat": "cranes"},
-	{"id": "ch3_clear", "title": "Vượt Đầm Lầy Mực", "desc": "Hoàn thành Chương 3 (Màn 30)", "reward": 450, "target": 30, "stat": "level"},
-	{"id": "ch4_clear", "title": "Ánh Đèn Cầu Vượt", "desc": "Hoàn thành Chương 4 (Màn 40)", "reward": 550, "target": 40, "stat": "level"},
-	{"id": "ch5_clear", "title": "Ánh Sáng Thành Phố Giấy", "desc": "Đánh bại Kiến Trúc Sư Gấp Giấy (Màn 50)", "reward": 800, "target": 50, "stat": "level"}
+	{"id": "first_forge", "title": "Người Học Việc Lò Rèn", "title_en": "Forge Apprentice", "desc": "Mua hoặc nâng cấp trang bị lần đầu tại Lò Rèn", "desc_en": "Buy or upgrade gear once at the Forge", "reward": 120, "target": 1, "stat": "forge"},
+	{"id": "ch1_clear", "title": "Hộ Vệ Công Viên", "title_en": "Park Guardian", "desc": "Hoàn thành Chương 1", "desc_en": "Complete Chapter 1", "reward": 250, "target": 10, "stat": "level"},
+	{"id": "cranes_10", "title": "Người Gấp Hạc Tỉ Mỉ", "title_en": "Crane Folder", "desc": "Thu thập đủ 10 Hạc Giấy Vàng", "desc_en": "Collect 10 Golden Paper Cranes", "reward": 200, "target": 10, "stat": "cranes"},
+	{"id": "no_death_3", "title": "Bước Chân Không Vết Xước", "title_en": "Untouched Stride", "desc": "Hoàn thành 3 chặng mà không mất Tim nào", "desc_en": "Clear 3 stages without losing a Heart", "reward": 300, "target": 3, "stat": "no_death"},
+	{"id": "ch2_clear", "title": "Người Gác Phố Cổ", "title_en": "Old Town Watcher", "desc": "Hoàn thành Chương 2", "desc_en": "Complete Chapter 2", "reward": 350, "target": 20, "stat": "level"},
+	{"id": "arsenal_3", "title": "Kho Vũ Khí Giấy", "title_en": "Paper Arsenal", "desc": "Sở hữu ít nhất 3 loại vũ khí khác nhau", "desc_en": "Own at least 3 different weapons", "reward": 250, "target": 3, "stat": "weapons"},
+	{"id": "cranes_30", "title": "Đàn Hạc Của Ông Cụ", "title_en": "Bookbinder's Flock", "desc": "Thu thập đủ 30 Hạc Giấy Vàng", "desc_en": "Collect 30 Golden Paper Cranes", "reward": 400, "target": 30, "stat": "cranes"},
+	{"id": "ch3_clear", "title": "Vượt Đầm Lầy Mực", "title_en": "Ink Marsh Runner", "desc": "Hoàn thành Chương 3", "desc_en": "Complete Chapter 3", "reward": 450, "target": 30, "stat": "level"},
+	{"id": "ch4_clear", "title": "Ánh Đèn Cầu Vượt", "title_en": "Neon Skyway Hero", "desc": "Hoàn thành Chương 4", "desc_en": "Complete Chapter 4", "reward": 550, "target": 40, "stat": "level"},
+	{"id": "ch5_clear", "title": "Ánh Sáng Thành Phố Giấy", "title_en": "Light of Paper City", "desc": "Đánh bại Kiến Trúc Sư Gấp Giấy", "desc_en": "Defeat the Origami Architect", "reward": 800, "target": 50, "stat": "level"}
 ]
 
 const CHAPTER_NAMES: Array[String] = [
@@ -107,6 +119,22 @@ const CHAPTER_NAMES: Array[String] = [
 	"Chương 4 · Cầu vượt Đêm Neon",
 	"Chương 5 · Tháp Trung tâm"
 ]
+
+const CHAPTER_NAMES_EN: Array[String] = [
+	"Chapter 1 · Suburban Park",
+	"Chapter 2 · Cardboard Old Town",
+	"Chapter 3 · Sewers & Ink Marsh",
+	"Chapter 4 · Neon Night Skyway",
+	"Chapter 5 · Central Tower"
+]
+
+const WEAPON_NAMES_EN: Dictionary = {
+	"sword": "Paper Sword",
+	"staff": "Wooden Staff",
+	"shuriken": "Paper Shuriken",
+	"bow": "Origami Bow",
+	"bomb": "Paper Bomb"
+}
 
 var coins: int = 0:
 	set(value):
@@ -536,6 +564,35 @@ func claim_challenge(ch_id: String) -> int:
 	return reward
 
 
+func get_chapter_name(ch_num: int) -> String:
+	var idx := clampi(ch_num - 1, 0, CHAPTER_NAMES.size() - 1)
+	return CHAPTER_NAMES[idx] if Loc.is_vi() else CHAPTER_NAMES_EN[idx]
+
+
+func get_weapon_display_name(w: WeaponData) -> String:
+	if w == null:
+		return ""
+	if Loc.is_vi():
+		return w.weapon_name
+	return str(WEAPON_NAMES_EN.get(w.weapon_id, w.weapon_name))
+
+
+func get_charm_display_name(info: Dictionary) -> String:
+	return str(info.get("name", "")) if Loc.is_vi() else str(info.get("name_en", info.get("name", "")))
+
+
+func get_charm_display_desc(info: Dictionary) -> String:
+	return str(info.get("desc", "")) if Loc.is_vi() else str(info.get("desc_en", info.get("desc", "")))
+
+
+func get_challenge_display_title(entry: Dictionary) -> String:
+	return str(entry.get("title", "")) if Loc.is_vi() else str(entry.get("title_en", entry.get("title", "")))
+
+
+func get_challenge_display_desc(entry: Dictionary) -> String:
+	return str(entry.get("desc", "")) if Loc.is_vi() else str(entry.get("desc_en", entry.get("desc", "")))
+
+
 # --- Hệ thống 3 Hạc Giấy ẩn mỗi màn (đủ 3 Hạc hồi đầy máu ngay tức thì) ---
 func collect_level_crane() -> void:
 	current_level_cranes = clampi(current_level_cranes + 1, 0, 3)
@@ -551,11 +608,12 @@ func collect_level_crane() -> void:
 			var pl := tree.get_first_node_in_group("player") as Node3D
 			if pl != null and pl.get_parent() != null:
 				PaperVFX.spawn_confetti(pl.get_parent(), pl.global_position + Vector3(0.0, 1.0, 0.0), Color(0.32, 1.0, 0.56, 1.0), 28)
-				var heal_txt := "+%d HP · ĐẦY MÁU!" % healed if healed > 0 else "ĐẦY MÁU!"
+				var full_txt := Loc.pick("ĐẦY MÁU!", "FULL HP!")
+				var heal_txt := "+%d HP · %s" % [healed, full_txt] if healed > 0 else full_txt
 				PaperVFX.spawn_heal_text(pl.get_parent(), pl.global_position + Vector3(0.0, 1.9, 0.0), heal_txt)
 		story_message_requested.emit(
-			"Hạc Giấy Dẫn Đường",
-			"Tuyệt vời! Đủ 3 Hạc Giấy Vàng — Kiri được hồi đầy máu ngay tức thì!",
+			Loc.pick("Hạc Giấy Dẫn Đường", "Guiding Paper Crane"),
+			Loc.pick("Tuyệt vời! Đủ 3 Hạc Giấy Vàng — Kiri được hồi đầy máu ngay tức thì!", "Awesome! 3 Golden Cranes found — Kiri is restored to full HP!"),
 			"res://assets/textures/companions/origami_crane/fly_0.png"
 		)
 
@@ -599,9 +657,9 @@ func get_coin_magnet_radius() -> float:
 func _emit_powerup_status() -> void:
 	var parts: Array[String] = []
 	if powerup_magnet_timer > 0.0:
-		parts.append("Nam Châm %.0fs" % ceilf(powerup_magnet_timer))
+		parts.append(Loc.pick("Nam Châm %.0fs", "Magnet %.0fs") % ceilf(powerup_magnet_timer))
 	if powerup_bubble_active:
-		parts.append("Bong Bóng Bìa")
+		parts.append(Loc.pick("Bong Bóng Bìa", "Paper Bubble"))
 	powerup_changed.emit(" · ".join(parts))
 
 
@@ -1143,12 +1201,10 @@ func _show_loading_overlay(scene_path: String, initial_pct: float = 0.0) -> void
 	_ensure_loading_overlay()
 	_loading_display_pct = clampf(initial_pct, 0.0, 100.0)
 	if _loading_title_lbl:
-		if scene_path == LEVEL_SCENE_PATH:
-			_loading_title_lbl.text = "ĐANG TẢI MÀN %d..." % current_level
-		elif scene_path.contains("paper_forge"):
-			_loading_title_lbl.text = "ĐANG VÀO LÒ RÈN..."
+		if scene_path.contains("paper_forge"):
+			_loading_title_lbl.text = Loc.pick("ĐANG VÀO LÒ RÈN...", "ENTERING FORGE...")
 		else:
-			_loading_title_lbl.text = "ĐANG TẢI..."
+			_loading_title_lbl.text = Loc.pick("ĐANG TẢI...", "LOADING...")
 	_update_loading_bar_visual(_loading_display_pct)
 	if _loading_layer:
 		_loading_layer.visible = true
