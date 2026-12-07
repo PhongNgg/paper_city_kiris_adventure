@@ -128,18 +128,27 @@ func _spawn_warning_marker(x_pos: float, col: Color, duration: float = 0.65, wid
 	if parent == null:
 		return
 	var marker := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = width * 0.5
-	cyl.bottom_radius = width * 0.5
-	cyl.height = 0.06
+	marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m_key := "warn_cyl_%.2f" % width
+	var cyl := EnemyProjectile._box_mesh_cache.get(m_key) as CylinderMesh
+	if cyl == null:
+		cyl = CylinderMesh.new()
+		cyl.top_radius = width * 0.5
+		cyl.bottom_radius = width * 0.5
+		cyl.height = 0.06
+		cyl.radial_segments = 12
+		cyl.rings = 0
+		EnemyProjectile._box_mesh_cache[m_key] = cyl
 	marker.mesh = cyl
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(col.r, col.g, col.b, 0.55)
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 1.3
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mat_key := "warn_mat_" + col.to_html(false)
+	var mat := EnemyProjectile._mat_cache.get(mat_key) as StandardMaterial3D
+	if mat == null:
+		mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(col.r, col.g, col.b, 0.65).lightened(0.15)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		EnemyProjectile._mat_cache[mat_key] = mat
 	marker.material_override = mat
 	marker.position = Vector3(clampf(x_pos, arena_min_x + 0.6, arena_max_x - 0.6), 0.05, 0.0)
 	parent.add_child(marker)
@@ -155,6 +164,16 @@ func _physics_process(delta: float) -> void:
 	if state == BossState.DEAD:
 		return
 
+	var player := GameManager.get_player()
+	if not battle_active:
+		if is_on_floor() and player != null and absf(player.global_position.x - global_position.x) > 26.0:
+			return
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		_play_anim("idle")
+		move_and_slide()
+		return
+
 	_anim_time += delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
@@ -163,12 +182,6 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor() and state != BossState.WEB_AMBUSH and state != BossState.TELEPORT_BLINK:
 		velocity.y -= gravity * delta
 
-	if not battle_active:
-		_play_anim("idle")
-		move_and_slide()
-		return
-
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	state_timer -= delta
 
 	match state:
@@ -269,6 +282,7 @@ func _physics_process(delta: float) -> void:
 					state_timer = 0.52 if phase >= 2 else 0.68
 					_target_x = clampf(player.global_position.x if player else 224.0, arena_min_x + 1.4, arena_max_x - 1.4)
 					global_position.x = _target_x
+					reset_physics_interpolation()
 					velocity = Vector3.ZERO
 					for off in [-2.2, 0.0, 2.2]:
 						_spawn_warning_marker(_target_x + off, Color(0.96, 0.35, 0.65, 1.0), state_timer + 0.1, 1.6)
@@ -361,6 +375,7 @@ func _physics_process(delta: float) -> void:
 					var dest_x := clampf((player.global_position.x if player else 224.0) + side * 4.2, arena_min_x + 1.2, arena_max_x - 1.2)
 					global_position.x = dest_x
 					global_position.y = 1.0
+					reset_physics_interpolation()
 					_face_player(player)
 					if anim_sprite:
 						anim_sprite.modulate = _get_phase_tint()

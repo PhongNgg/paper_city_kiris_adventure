@@ -19,12 +19,14 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if _col == null:
 		return
-	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as CharacterBody3D
-		if _player == null:
-			return
+	var player := GameManager.get_player()
+	if player == null:
+		return
+	if absf(player.global_position.x - global_position.x) > 5.5:
+		return
 	var top_y := global_position.y + half_height
-	var foot_y := _player.global_position.y
+	var foot_y := player.global_position.y
 	# Chỉ kích hoạt va chạm khi chân Kiri đã vượt lên gần/trên mặt bục và không đang bật mạnh từ dưới lên
-	var should_be_solid := (foot_y >= top_y - 0.16) and (_player.velocity.y <= 0.65)
-	_col.disabled = not should_be_solid
+	var next_disabled := not ((foot_y >= top_y - 0.16) and (player.velocity.y <= 0.65))
+	if _col.disabled != next_disabled:
+		_col.disabled = next_disabled

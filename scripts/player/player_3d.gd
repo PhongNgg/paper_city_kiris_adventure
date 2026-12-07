@@ -42,6 +42,8 @@ var wind_updraft_count: int = 0
 var _was_on_floor: bool = true
 var _prev_vy: float = 0.0
 var _hp_bar: HealthBar3D = null
+var _melee_box: BoxShape3D = null
+var _last_melee_range: float = -1.0
 
 # Trạng thái kỹ năng v1.1 (0 nút cảm ứng thêm)
 var _charge_hold_time: float = 0.0
@@ -55,6 +57,7 @@ var _last_tap_time: float = 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	GameManager.current_player = self
 	if GameManager.checkpoint_position == Vector3.ZERO:
 		GameManager.checkpoint_position = global_position
 	GameManager.reset_player_vitals()
@@ -72,6 +75,18 @@ func _ready() -> void:
 	_sync_rig_equipment()
 
 
+func _exit_tree() -> void:
+	if GameManager.current_player == self:
+		GameManager.current_player = null
+
+
+func _spawn_parent() -> Node:
+	if get_parent() != null:
+		return get_parent()
+	var tree := get_tree()
+	return tree.current_scene if tree != null else null
+
+
 func _on_player_hp_changed(cur_hp: int, max_hp: int) -> void:
 	if _hp_bar:
 		_hp_bar.set_hp(cur_hp, max_hp)
@@ -82,18 +97,25 @@ func _on_weapons_changed(_weapons: Array, _active_index: int) -> void:
 
 
 func _on_shield_changed(_charges: int, _max_charges: int, _shield_level: int) -> void:
-	_sync_rig_equipment()
+	if kiri_rig == null:
+		return
+	var active_w := GameManager.get_active_weapon()
+	var w_lvl := GameManager.get_weapon_level(active_w.weapon_id) if active_w != null else 1
+	kiri_rig.set_equipment(active_w, w_lvl, GameManager.shield_level, GameManager.shield_charges)
 
 
 func _sync_rig_equipment() -> void:
 	var active_w := GameManager.get_active_weapon()
 	if melee_area and active_w != null and (active_w.kind == WeaponData.WeaponKind.MELEE_SWORD or active_w.kind == WeaponData.WeaponKind.MELEE_STAFF):
-		var col := melee_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if col and col.shape is BoxShape3D:
-			var box := (col.shape as BoxShape3D).duplicate() as BoxShape3D
-			box.size = Vector3(active_w.max_range, 1.5, 1.0)
-			col.shape = box
-			melee_area.position.x = active_w.max_range * 0.5 + 0.2
+		if not is_equal_approx(_last_melee_range, active_w.max_range):
+			var col := melee_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
+			if col and col.shape is BoxShape3D:
+				if _melee_box == null:
+					_melee_box = (col.shape as BoxShape3D).duplicate() as BoxShape3D
+					col.shape = _melee_box
+				_melee_box.size = Vector3(active_w.max_range, 1.5, 1.0)
+				melee_area.position.x = active_w.max_range * 0.5 + 0.2
+				_last_melee_range = active_w.max_range
 
 	if kiri_rig == null:
 		return
@@ -153,8 +175,19 @@ func _update_timers(delta: float) -> void:
 			GameManager.shield_charges += 1
 
 
+func is_dash_on_cooldown() -> bool:
+	return _dash_cooldown_timer > 0.0
+
+
 func _check_double_tap_dash() -> void:
 	if _dash_cooldown_timer > 0.0 or _dash_timer > 0.0:
+		return
+	if Input.is_action_just_pressed("dash"):
+		var move_dir := Input.get_axis("move_left", "move_right")
+		var d := 1 if move_dir > 0.1 else (-1 if move_dir < -0.1 else facing_dir)
+		_trigger_paper_dash(d if d != 0 else 1)
+		_last_tap_dir = 0
+		_last_tap_time = 0.0
 		return
 	var tap_dir := 0
 	if Input.is_action_just_pressed("move_right"):
@@ -182,7 +215,7 @@ func _trigger_paper_dash(dir_x: int) -> void:
 	velocity.x = float(_dash_dir) * dash_speed
 	velocity.y = maxf(velocity.y, 0.5)
 	AudioManager.play_sfx("dash", -4.0)
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.75, 0.0), Color(0.32, 0.92, 0.78, 1.0), 10)
+	PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 0.75, 0.0), Color(0.32, 0.92, 0.78, 1.0), 10)
 
 
 func _handle_movement(delta: float) -> void:
@@ -294,7 +327,7 @@ func _handle_actions(delta: float) -> void:
 		if not _charge_ready and _charge_hold_time >= charge_threshold:
 			_charge_ready = true
 			AudioManager.play_sfx("charge_ready", -4.0)
-			PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.32, 1.0), 8)
+			PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.32, 1.0), 8)
 	elif Input.is_action_just_released("attack"):
 		if _charge_ready:
 			_perform_attack(true)
@@ -360,47 +393,56 @@ func _perform_attack(is_charged: bool = false) -> void:
 			# Phá Tường Bìa Nứt bằng đòn Tụ lực
 			if is_charged:
 				_damage_cracked_walls_in_range(reach + 1.2)
-				if w.kind == WeaponData.WeaponKind.MELEE_SWORD and projectile_scene:
+				var sp_parent := _spawn_parent()
+				if w.kind == WeaponData.WeaponKind.MELEE_SWORD and projectile_scene and sp_parent != null:
 					# Kiếm Tụ lực phóng Sóng Gió Cắt Giấy xuyên hàng
 					var wave := projectile_scene.instantiate()
-					get_tree().current_scene.add_child(wave)
+					sp_parent.add_child(wave)
 					wave.global_position = muzzle.global_position
+					wave.reset_physics_interpolation()
 					wave.setup(facing_dir, w, dmg, true, false)
 				elif w.kind == WeaponData.WeaponKind.MELEE_STAFF:
-					PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.78, 0.35, 1.0), 16)
+					PaperVFX.spawn_confetti(sp_parent, global_position + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.78, 0.35, 1.0), 16)
 
 			if w.kind == WeaponData.WeaponKind.MELEE_STAFF and not is_on_floor():
 				velocity.y = maxf(velocity.y, 6.2)
 
 		WeaponData.WeaponKind.RANGED_SHURIKEN:
-			if projectile_scene:
+			var sp_parent := _spawn_parent()
+			if projectile_scene and sp_parent != null:
 				if is_charged:
 					# Phi Tiêu Tụ lực phóng quạt 3 chiếc
 					for vy_off in [-1.8, 0.0, 1.8]:
 						var proj := projectile_scene.instantiate()
-						get_tree().current_scene.add_child(proj)
+						sp_parent.add_child(proj)
 						proj.global_position = muzzle.global_position
+						proj.reset_physics_interpolation()
 						proj.setup(facing_dir, w, dmg, false, true, vy_off)
 				else:
 					var proj := projectile_scene.instantiate()
-					get_tree().current_scene.add_child(proj)
+					sp_parent.add_child(proj)
 					proj.global_position = muzzle.global_position
+					proj.reset_physics_interpolation()
 					proj.setup(facing_dir, w, dmg, false, true, 0.0)
 
 		WeaponData.WeaponKind.RANGED_BOW:
-			if projectile_scene:
+			var sp_parent := _spawn_parent()
+			if projectile_scene and sp_parent != null:
 				var proj := projectile_scene.instantiate()
-				get_tree().current_scene.add_child(proj)
+				sp_parent.add_child(proj)
 				proj.global_position = muzzle.global_position
+				proj.reset_physics_interpolation()
 				proj.setup(facing_dir, w, dmg, is_charged, false, 0.0)
 
 		WeaponData.WeaponKind.THROW_BOMB:
-			if projectile_scene:
+			var sp_parent := _spawn_parent()
+			if projectile_scene and sp_parent != null:
 				var proj := projectile_scene.instantiate()
-				get_tree().current_scene.add_child(proj)
+				sp_parent.add_child(proj)
 				var spawn_pos := muzzle.global_position
 				spawn_pos.y += 0.25
 				proj.global_position = spawn_pos
+				proj.reset_physics_interpolation()
 				proj.setup(facing_dir, w, dmg, is_charged, false, 0.0)
 
 
@@ -428,7 +470,7 @@ func _try_air_pogo_strike(w: WeaponData, dmg: int) -> bool:
 		jumps_remaining = 1
 		if kiri_rig:
 			kiri_rig.trigger_jump(false)
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, -0.15, 0.0), Color(1.0, 0.86, 0.28, 1.0), 12)
+		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, -0.15, 0.0), Color(1.0, 0.86, 0.28, 1.0), 12)
 	return pogo_hit
 
 
@@ -464,7 +506,7 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 	# Vật phẩm Bong Bóng Bìa chặn 100% 1 đòn và đẩy lùi quái gần
 	if GameManager.consume_bubble_shield():
 		invulnerable_timer = 0.85
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.9, 0.0), Color(0.55, 0.92, 1.0, 1.0), 18)
+		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 0.9, 0.0), Color(0.55, 0.92, 1.0, 1.0), 18)
 		for enemy in get_tree().get_nodes_in_group("stompable"):
 			var e3d := enemy as Node3D
 			if e3d and e3d != self and absf(e3d.global_position.x - global_position.x) <= 3.5 and e3d.has_method("take_damage"):
@@ -483,10 +525,10 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 		var dmg_mult := 0.35 if GameManager.shield_level >= 5 else 0.5
 		final_dmg = maxi(1, int(ceil(float(final_dmg) * dmg_mult)))
 		AudioManager.play_sfx("shield_block", -3.5)
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.8, 0), Color(0.4, 0.82, 1.0, 1.0), 10)
+		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0, 0.8, 0), Color(0.4, 0.82, 1.0, 1.0), 10)
 	else:
 		AudioManager.play_sfx("hurt", -3.0)
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.8, 0), Color(0.95, 0.3, 0.25, 1.0), 12)
+		PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0, 0.8, 0), Color(0.95, 0.3, 0.25, 1.0), 12)
 
 	GameManager.player_hp = max(0, GameManager.player_hp - final_dmg)
 	if knockback != Vector3.ZERO:
@@ -501,16 +543,19 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 			GameManager.player_hp = maxi(1, int(round(float(GameManager.get_max_player_hp()) * 0.65)))
 			invulnerable_timer = 2.2
 			AudioManager.play_sfx("heal", 1.2, 0.03)
-			if get_tree() and get_tree().current_scene:
-				PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.34, 1.0), 22)
-				PaperVFX.spawn_heal_text(get_tree().current_scene, global_position + Vector3(0.0, 1.8, 0.0), "HỒI SINH GIẤY!")
+			var sp_parent := _spawn_parent()
+			if sp_parent != null:
+				PaperVFX.spawn_confetti(sp_parent, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.88, 0.34, 1.0), 22)
+				PaperVFX.spawn_heal_text(sp_parent, global_position + Vector3(0.0, 1.8, 0.0), "HỒI SINH GIẤY!")
 			return
 		GameManager.record_player_heart_loss()
 		GameManager.player_hearts -= 1
 		if GameManager.player_hearts > 0:
 			_revive_in_place()
+		elif DisplayServer.get_name() == "headless":
+			GameManager.restart_current_level()
 		else:
-			_restart_level_from_start()
+			GameManager.player_defeated.emit()
 
 
 func _revive_in_place() -> void:
@@ -518,17 +563,7 @@ func _revive_in_place() -> void:
 	velocity = Vector3(0.0, 4.5, 0.0)
 	invulnerable_timer = 2.0
 	GameManager.reset_player_vitals()
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.9, 0), Color(1.0, 0.85, 0.3, 1.0), 18)
-
-
-func _restart_level_from_start() -> void:
-	GameManager.discard_run_coins(false)
-	GameManager.checkpoint_position = Vector3.ZERO
-	GameManager.player_hearts = GameManager.MAX_HEARTS
-	GameManager.reset_player_vitals()
-	GameManager.reset_level_run_state()
-	if get_tree():
-		get_tree().call_deferred("reload_current_scene")
+	PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0, 0.9, 0), Color(1.0, 0.85, 0.3, 1.0), 18)
 
 
 func set_in_mud(entered: bool) -> void:
@@ -545,4 +580,4 @@ func bounce_from_spring(power: float = 19.5) -> void:
 	AudioManager.play_sfx("spring", -3.5)
 	if kiri_rig:
 		kiri_rig.trigger_jump(false)
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.1, 0.0), Color(1.0, 0.72, 0.3, 1.0), 10)
+	PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 0.1, 0.0), Color(1.0, 0.72, 0.3, 1.0), 10)

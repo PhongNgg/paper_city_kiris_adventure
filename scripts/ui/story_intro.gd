@@ -48,7 +48,7 @@ func _apply_top_hud_theme() -> void:
 	PaperTopHudStyle.style_top_bar_panel(top_hud_panel, 0.0, 0.0)
 	PaperTopHudStyle.style_cream_badge(story_brand_badge, 15.0, 7.0)
 	if story_icon:
-		story_icon.texture = PaperTopHudStyle.load_tex("icon_story.png")
+		story_icon.texture = PaperTopHudStyle.load_tex("forge_kit/ui_icon_jade.png")
 	if story_title:
 		PaperTopHudStyle.style_label(story_title, 18, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 
@@ -63,20 +63,15 @@ func _apply_top_hud_theme() -> void:
 			_step_pips.append(pip)
 
 	if btn_skip:
-		btn_skip.icon = PaperTopHudStyle.load_tex("icon_skip.png")
-		btn_skip.expand_icon = true
+		btn_skip.text = "Bỏ qua »"
 		PaperTopHudStyle.style_button(btn_skip, "red", 17)
 
-	if card_panel:
-		card_panel.add_theme_stylebox_override(
-			"panel",
-			PaperTopHudStyle.make_9slice("tophud_bar_9slice.png", 28.0, 28.0, 22.0, 24.0, 26.0, 26.0, 22.0, 24.0)
-		)
-	PaperTopHudStyle.style_label(title_label, 32, PaperTopHudStyle.GOLD_TEXT)
-	PaperTopHudStyle.style_label(body_label, 22, PaperTopHudStyle.CREAM_TEXT)
+	PaperTopHudStyle.style_popup_frame(card_panel, "pause", 26.0, 24.0)
+	PaperTopHudStyle.style_label(title_label, 30, Color(0.58, 0.18, 0.10, 1.0), Color(1, 1, 1, 0), 0)
+	PaperTopHudStyle.style_label(body_label, 21, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 	if btn_next:
 		btn_next.custom_minimum_size = Vector2(260, 56)
-		PaperTopHudStyle.style_button(btn_next, "cream", 20)
+		PaperTopHudStyle.style_button(btn_next, "blue", 20)
 
 func _apply_safe_area() -> void:
 	PaperTopHudStyle.apply_safe_area(safe_margin, 28, 22, 28, 22, 0.08)
@@ -99,9 +94,10 @@ func _show_slide(idx: int) -> void:
 			if sb: sb.bg_color = Color(0.28, 0.16, 0.12, 1.0)
 	title_label.text = data["title"]
 	body_label.text = data["body"]
-	if ResourceLoader.exists(data["tex"]):
-		art_rect.texture = load(data["tex"])
-	btn_next.text = "Bắt đầu Màn 1!" if current_slide == slides.size() - 1 else "Tiếp theo →"
+	art_rect.texture = SpriteHelper25D.load_cached_tex(str(data["tex"]))
+	var is_last := (current_slide == slides.size() - 1)
+	btn_next.text = "Bắt đầu Màn 1!" if is_last else "Tiếp theo →"
+	PaperTopHudStyle.style_button(btn_next, "green" if is_last else "blue", 20)
 
 func _on_next() -> void:
 	if current_slide < slides.size() - 1:

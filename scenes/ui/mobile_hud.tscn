@@ -62,43 +62,16 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -245.0
-offset_top = 52.0
-offset_right = 245.0
-offset_bottom = 90.0
+offset_left = -260.0
+offset_top = 56.0
+offset_right = 260.0
+offset_bottom = 104.0
 grow_horizontal = 2
 mouse_filter = 2
 
 [node name="HBox" type="HBoxContainer" parent="SafeMargin/Root/BossBanner"]
 layout_mode = 2
-theme_override_constants/separation = 8
-mouse_filter = 2
-
-[node name="BossIcon" type="TextureRect" parent="SafeMargin/Root/BossBanner/HBox"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-
-[node name="BossBar" type="ProgressBar" parent="SafeMargin/Root/BossBanner/HBox"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-show_percentage = false
-mouse_filter = 2
-
-[node name="BossLabel" type="Label" parent="SafeMargin/Root/BossBanner/HBox/BossBar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-text = "BOSS"
+theme_override_constants/separation = 10
 mouse_filter = 2
 
 [node name="StoryBanner" type="PanelContainer" parent="SafeMargin/Root"]
@@ -210,33 +183,35 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -320.0
-offset_top = -276.0
+offset_left = -356.0
+offset_top = -314.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 
+[node name="BtnDash" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
+position = Vector2(46, 54)
+scale = Vector2(0.37, 0.37)
+action = "dash"
+
 [node name="BtnSwap" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
-modulate = Color(0.95, 0.82, 0.35, 0.95)
-position = Vector2(121, 39)
-scale = Vector2(0.5, 0.5)
+position = Vector2(176, 0)
+scale = Vector2(0.34, 0.34)
 action = "swap_weapon"
 
 [node name="BtnJump" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
-modulate = Color(0.32, 0.8, 1, 0.95)
-position = Vector2(56, 152)
-scale = Vector2(0.68, 0.68)
+position = Vector2(34, 176)
+scale = Vector2(0.43, 0.43)
 action = "jump"
 
 [node name="BtnAttack" type="TouchScreenButton" parent="SafeMargin/Root/BottomRight"]
-modulate = Color(1, 0.5, 0.36, 0.95)
-position = Vector2(160, 48)
-scale = Vector2(0.8, 0.8)
+position = Vector2(180, 86)
+scale = Vector2(0.54, 0.54)
 action = "attack"
 
 [node name="Lbl" type="Label" parent="SafeMargin/Root/BottomRight/BtnAttack"]
-offset_left = 32.0
-offset_top = 44.0
-offset_right = 84.0
-offset_bottom = 72.0
+offset_left = 48.0
+offset_top = 248.0
+offset_right = 258.0
+offset_bottom = 296.0
 text = "ĐÁNH"

@@ -45,6 +45,6 @@ func shatter() -> void:
 	GameManager.add_coin(bonus_coins)
 	if _wall_sprite:
 		_wall_sprite.play("break")
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.6, 0.0), CHAPTER_SHATTER_COLORS[ch_i], 26)
+	PaperVFX.spawn_confetti(get_parent() if get_parent() else get_tree().current_scene, global_position + Vector3(0.0, 0.6, 0.0), CHAPTER_SHATTER_COLORS[ch_i], 26)
 	await get_tree().create_timer(0.35).timeout
 	queue_free()

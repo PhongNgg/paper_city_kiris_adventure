@@ -1,6 +1,5 @@
 extends Control
 
-const KIT_DIR: String = "res://assets/textures/ui/forge_kit/"
 const INK: Color = Color(0.227, 0.129, 0.078, 1.0)
 const SUB_INK: Color = Color(0.36, 0.21, 0.12, 1.0)
 const RED_INK: Color = Color(0.68, 0.18, 0.10, 1.0)
@@ -26,7 +25,7 @@ const JADE_CHAPTER_BUFFS: Array[String] = [
 @onready var armor_lbl: Label = $SafeMargin/RootControl/LeftStage/ArmorTag/HBox/ArmorLbl
 
 @onready var top_left_ribbon: PanelContainer = $SafeMargin/RootControl/TopLeftRibbon
-@onready var btn_home: Button = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/BtnHome
+@onready var btn_home: TextureButton = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/BtnHome
 @onready var coin_icon: TextureRect = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/CoinRow/CoinIcon
 @onready var coin_lbl: Label = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/CoinRow/CoinLbl
 @onready var jade_icon: TextureRect = $SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox/JadeRow/JadeIcon
@@ -66,7 +65,7 @@ const JADE_CHAPTER_BUFFS: Array[String] = [
 @onready var world_map_modal: ColorRect = $WorldMapModal
 @onready var modal_frame: PanelContainer = $WorldMapModal/ModalFrame
 @onready var modal_title: Label = $WorldMapModal/ModalFrame/ModalVBox/ModalTop/ModalTitle
-@onready var btn_close_map: Button = $WorldMapModal/ModalFrame/ModalVBox/ModalTop/BtnCloseMap
+@onready var btn_close_map: TextureButton = $WorldMapModal/ModalFrame/ModalVBox/ModalTop/BtnCloseMap
 @onready var map_host: PanelContainer = $WorldMapModal/ModalFrame/ModalVBox/MapHost
 
 var _catalog: Array[WeaponData] = []
@@ -74,7 +73,6 @@ var _current_tab: int = 0
 var _selected_slot: int = 0
 var _preview_item_id: String = "sword"
 var _preview_weapon_id: String = "sword"
-var _kit_cache: Dictionary = {}
 
 var _tex_coin: Texture2D = null
 var _tex_jade: Texture2D = null
@@ -96,6 +94,9 @@ var _pet_glow_timer: float = 0.0
 var _sparkles: CPUParticles2D = null
 var _lunge_tween: Tween = null
 var _map_view: WorldMapView = null
+var _tab2_scroll: ScrollContainer = null
+var _tab2_list: VBoxContainer = null
+var _tabs_dirty: Array[bool] = [true, true, true]
 
 
 func _ready() -> void:
@@ -161,71 +162,16 @@ func _ready() -> void:
 
 
 func _load_kit(fname: String) -> Texture2D:
-	if _kit_cache.has(fname):
-		return _kit_cache[fname] as Texture2D
-	var p := KIT_DIR + fname
-	if ResourceLoader.exists(p):
-		var t := load(p) as Texture2D
-		_kit_cache[fname] = t
-		return t
-	return null
-
-
-func _load_kit_cropped(cache_key: String, fname: String, region: Rect2i, scale_factor: float = 1.0) -> Texture2D:
-	if _kit_cache.has(cache_key):
-		return _kit_cache[cache_key] as Texture2D
-	var base_tex := _load_kit(fname)
-	if base_tex == null:
-		return null
-	var src_img := base_tex.get_image()
-	if src_img == null:
-		return base_tex
-	if src_img.is_compressed():
-		src_img.decompress()
-	var cropped := src_img.get_region(region)
-	if scale_factor > 0.0 and not is_equal_approx(scale_factor, 1.0):
-		var tw := maxi(8, int(round(float(cropped.get_width()) * scale_factor)))
-		var th := maxi(8, int(round(float(cropped.get_height()) * scale_factor)))
-		cropped.resize(tw, th, Image.INTERPOLATE_LANCZOS)
-	var out_tex := ImageTexture.create_from_image(cropped)
-	_kit_cache[cache_key] = out_tex
-	return out_tex
-
-
-func _load_kit_symmetric(cache_key: String, fname: String, left_w: int, right_mirror_w: int, src_y: int, src_h: int) -> Texture2D:
-	if _kit_cache.has(cache_key):
-		return _kit_cache[cache_key] as Texture2D
-	var base_tex := _load_kit(fname)
-	if base_tex == null:
-		return null
-	var src_img := base_tex.get_image()
-	if src_img == null:
-		return base_tex
-	if src_img.is_compressed():
-		src_img.decompress()
-	var total_w := left_w + right_mirror_w
-	var out_img := Image.create(total_w, src_h, false, src_img.get_format())
-	out_img.blit_rect(src_img, Rect2i(2, src_y, left_w, src_h), Vector2i(0, 0))
-	var right_part := src_img.get_region(Rect2i(2, src_y, right_mirror_w, src_h))
-	right_part.flip_x()
-	out_img.blit_rect(right_part, Rect2i(0, 0, right_mirror_w, src_h), Vector2i(left_w, 0))
-	var out_tex := ImageTexture.create_from_image(out_img)
-	_kit_cache[cache_key] = out_tex
-	return out_tex
+	return PaperTopHudStyle.load_tex("forge_kit/" + fname)
 
 
 func _make_jade_tab_texture() -> Texture2D:
-	const CACHE_KEY := "tab_jade_blank"
-	if _kit_cache.has(CACHE_KEY):
-		return _kit_cache[CACHE_KEY] as Texture2D
-	var base_tex := _load_kit("ui_tab_charms.png")
-	if base_tex == null:
-		return null
-	var src_img := base_tex.get_image()
+	const CACHE_KEY := "forge_tab_jade_blank"
+	if PaperTopHudStyle._tex_cache.has(CACHE_KEY):
+		return PaperTopHudStyle._tex_cache[CACHE_KEY] as Texture2D
+	var src_img := PaperTopHudStyle.get_raw_image("forge_kit/ui_tab_charms.png")
 	if src_img == null:
-		return base_tex
-	if src_img.is_compressed():
-		src_img.decompress()
+		return _load_kit("ui_tab_charms.png")
 	var out_img := src_img.duplicate() as Image
 	var clean_strip := src_img.get_region(Rect2i(186, 35, 30, 217))
 	out_img.blit_rect(clean_strip, Rect2i(0, 0, 30, 217), Vector2i(92, 35))
@@ -233,50 +179,22 @@ func _make_jade_tab_texture() -> Texture2D:
 	out_img.blit_rect(clean_strip, Rect2i(0, 0, 30, 217), Vector2i(152, 35))
 	out_img.blit_rect(clean_strip, Rect2i(0, 0, 4, 217), Vector2i(182, 35))
 	var out_tex := ImageTexture.create_from_image(out_img)
-	_kit_cache[CACHE_KEY] = out_tex
+	PaperTopHudStyle._tex_cache[CACHE_KEY] = out_tex
 	return out_tex
-
-
-func _make_kit_9slice_tex(
-	tex: Texture2D,
-	ml: float,
-	mr: float,
-	mt: float,
-	mb: float,
-	pad_l: float,
-	pad_r: float,
-	pad_t: float,
-	pad_b: float,
-	tint: Color = Color.WHITE
-) -> StyleBoxTexture:
-	var sb := StyleBoxTexture.new()
-	sb.texture = tex
-	sb.texture_margin_left = ml
-	sb.texture_margin_right = mr
-	sb.texture_margin_top = mt
-	sb.texture_margin_bottom = mb
-	sb.content_margin_left = pad_l
-	sb.content_margin_right = pad_r
-	sb.content_margin_top = pad_t
-	sb.content_margin_bottom = pad_b
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	sb.modulate_color = tint
-	return sb
 
 
 func _style_kit_pill_button(btn: Button, font_sz: int = 14, tint: Color = Color.WHITE, font_col: Color = CREAM_TXT) -> void:
 	if btn == null:
 		return
-	var pill_tex := _load_kit_cropped("pill_clean_sm", "ui_btn_price_pill.png", Rect2i(2, 2, 286, 141), 0.42)
+	var pill_tex := PaperTopHudStyle.load_scaled("forge_kit/ui_btn_price_pill.png", 0.42)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.add_theme_font_size_override("font_size", font_sz)
 	btn.add_theme_constant_override("h_separation", 6)
 	var warm_tint := Color(1.06, 1.02, 0.96, 1.0) * tint
-	var n := _make_kit_9slice_tex(pill_tex, 13.0, 13.0, 12.0, 15.0, 14.0, 14.0, 4.0, 7.0, warm_tint)
-	var h := _make_kit_9slice_tex(pill_tex, 13.0, 13.0, 12.0, 15.0, 14.0, 14.0, 4.0, 7.0, warm_tint.lightened(0.08))
-	var p := _make_kit_9slice_tex(pill_tex, 13.0, 13.0, 12.0, 15.0, 14.0, 14.0, 5.0, 6.0, warm_tint.darkened(0.10))
-	var d := _make_kit_9slice_tex(pill_tex, 13.0, 13.0, 12.0, 15.0, 14.0, 14.0, 4.0, 7.0, Color(0.84, 0.80, 0.76, 0.84))
+	var n := PaperTopHudStyle.make_9slice_from_tex(pill_tex, 15.0, 15.0, 13.0, 16.0, 14.0, 14.0, 4.0, 7.0, warm_tint)
+	var h := PaperTopHudStyle.make_9slice_from_tex(pill_tex, 15.0, 15.0, 13.0, 16.0, 14.0, 14.0, 4.0, 7.0, warm_tint.lightened(0.08))
+	var p := PaperTopHudStyle.make_9slice_from_tex(pill_tex, 15.0, 15.0, 13.0, 16.0, 14.0, 14.0, 5.0, 6.0, warm_tint.darkened(0.10))
+	var d := PaperTopHudStyle.make_9slice_from_tex(pill_tex, 15.0, 15.0, 13.0, 16.0, 14.0, 14.0, 4.0, 7.0, Color(0.84, 0.80, 0.76, 0.84))
 	btn.add_theme_stylebox_override("normal", n)
 	btn.add_theme_stylebox_override("hover", h)
 	btn.add_theme_stylebox_override("focus", h)
@@ -291,66 +209,39 @@ func _style_kit_pill_button(btn: Button, font_sz: int = 14, tint: Color = Color.
 	btn.add_theme_constant_override("outline_size", 3)
 
 
-func _bind_texture_btn_hover(tb: TextureButton) -> void:
-	if tb == null:
-		return
-	tb.mouse_entered.connect(func():
-		if not tb.disabled:
-			tb.modulate = Color(1.07, 1.05, 1.02, 1.0)
-	)
-	tb.mouse_exited.connect(func():
-		tb.modulate = Color(0.75, 0.72, 0.68, 0.62) if tb.disabled else Color.WHITE
-	)
-	tb.button_down.connect(func():
-		if not tb.disabled:
-			tb.modulate = Color(0.88, 0.85, 0.80, 1.0)
-	)
-	tb.button_up.connect(func():
-		tb.modulate = Color(0.75, 0.72, 0.68, 0.62) if tb.disabled else Color.WHITE
-	)
-
-
 func _apply_forge_kit_theme() -> void:
 	_tex_coin = _load_kit("ui_icon_coin.png")
 	_tex_jade = _load_kit("ui_icon_jade.png")
 	_tex_star_full = _load_kit("ui_star_filled.png")
 	_tex_star_empty = _load_kit("ui_star_empty.png")
 
-	# Tạo bản textures đã cắt sạch mảnh thừa & ghép đối xứng 4 cạnh hoàn chỉnh trong bộ nhớ
-	var ribbon_sym := _load_kit_symmetric("ribbon_sym", "ui_ribbon_top.png", 180, 180, 2, 129)
-	var board_sym := _load_kit_symmetric("board_sym", "ui_board_cream.png", 142, 142, 2, 242)
-	var sock_clean := _load_kit_cropped("sock_clean", "ui_socket_charm.png", Rect2i(56, 2, 257, 256))
-	var map_clean := _load_kit_cropped("map_clean", "ui_btn_world_map.png", Rect2i(96, 0, 248, 257))
-	var slot_clean_sm := _load_kit_cropped("slot_clean_sm", "ui_slot_weapon.png", Rect2i(2, 2, 262, 274), 0.36)
+	var sock_tex := _load_kit("ui_socket_charm.png")
+	var map_tex := _load_kit("ui_btn_world_map.png")
 
 	if upper_content:
-		upper_content.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		upper_content.add_theme_stylebox_override("panel", PaperTopHudStyle.make_empty_stylebox())
 
 	if top_left_ribbon:
-		top_left_ribbon.add_theme_stylebox_override("panel", _make_kit_9slice_tex(ribbon_sym, 84.0, 84.0, 26.0, 32.0, 62.0, 62.0, 10.0, 14.0))
+		top_left_ribbon.add_theme_stylebox_override("panel", PaperTopHudStyle.make_9slice("forge_kit/ui_ribbon_top.png", 86.0, 86.0, 28.0, 34.0, 62.0, 62.0, 10.0, 14.0))
 	if armor_tag:
-		armor_tag.add_theme_stylebox_override("panel", _make_kit_9slice_tex(slot_clean_sm, 14.0, 14.0, 12.0, 14.0, 14.0, 14.0, 8.0, 10.0, Color(1.08, 1.04, 0.98, 1.0)))
+		armor_tag.add_theme_stylebox_override("panel", PaperTopHudStyle.make_9slice("forge_kit/ui_slot_weapon.png", 14.0, 14.0, 13.0, 15.0, 14.0, 14.0, 8.0, 10.0, Color(1.08, 1.04, 0.98, 1.0), 0.36))
 	if bookbinder_bubble:
-		bookbinder_bubble.add_theme_stylebox_override("panel", _make_kit_9slice_tex(board_sym, 34.0, 34.0, 34.0, 34.0, 18.0, 18.0, 14.0, 14.0))
+		PaperTopHudStyle.style_popup_frame(bookbinder_bubble, "tooltip", 18.0, 12.0)
 	if ledger_sheet:
-		ledger_sheet.add_theme_stylebox_override("panel", _make_kit_9slice_tex(board_sym, 36.0, 36.0, 36.0, 36.0, 24.0, 24.0, 20.0, 24.0))
+		ledger_sheet.add_theme_stylebox_override("panel", PaperTopHudStyle.make_9slice("forge_kit/ui_board_cream.png", 38.0, 38.0, 38.0, 40.0, 24.0, 24.0, 20.0, 24.0))
 	if modal_frame:
-		modal_frame.add_theme_stylebox_override("panel", _make_kit_9slice_tex(board_sym, 36.0, 36.0, 36.0, 36.0, 22.0, 22.0, 18.0, 18.0))
+		modal_frame.add_theme_stylebox_override("panel", PaperTopHudStyle.make_9slice("forge_kit/ui_board_cream.png", 38.0, 38.0, 38.0, 40.0, 22.0, 22.0, 18.0, 18.0))
 
 	if coin_icon:
 		coin_icon.texture = _tex_coin
 	if jade_icon:
 		jade_icon.texture = _tex_jade
 	if stage_icon:
-		stage_icon.texture = PaperTopHudStyle.load_tex("icon_stage.png")
+		stage_icon.texture = PaperTopHudStyle.load_tex("hud/hud_crane_found.png")
 
-	_style_kit_pill_button(btn_home, 22)
 	if btn_home:
-		var pill_tex_h := _load_kit_cropped("pill_clean_sm", "ui_btn_price_pill.png", Rect2i(2, 2, 286, 141), 0.42)
-		var h_sb := _make_kit_9slice_tex(pill_tex_h, 13.0, 13.0, 12.0, 15.0, 8.0, 8.0, 3.0, 5.0)
-		btn_home.add_theme_stylebox_override("normal", h_sb)
-		btn_home.add_theme_stylebox_override("hover", h_sb)
-		btn_home.add_theme_stylebox_override("pressed", h_sb)
+		btn_home.texture_normal = PaperTopHudStyle.load_tex("buttons/btn_back_arrow.png")
+		PaperTopHudStyle.bind_tex_btn_feedback(btn_home)
 	_style_ink_label(coin_lbl, 24, INK)
 	_style_ink_label(jade_lbl, 22, INK)
 	_style_ink_label(stage_lbl, 18, SUB_INK)
@@ -363,8 +254,8 @@ func _apply_forge_kit_theme() -> void:
 	_style_ink_label(refund_lbl, 15, SUB_INK)
 
 	if btn_map:
-		btn_map.texture_normal = map_clean
-		_bind_texture_btn_hover(btn_map)
+		btn_map.texture_normal = map_tex
+		PaperTopHudStyle.bind_tex_btn_feedback(btn_map)
 
 	if tab_weapons_btn:
 		tab_weapons_btn.texture_normal = _load_kit("ui_tab_weapons.png")
@@ -389,52 +280,68 @@ func _apply_forge_kit_theme() -> void:
 		PaperTopHudStyle.style_label(jade_badge_lbl, 13, CREAM_TXT, INK, 2)
 
 	if tab_scroll:
-		var vbar := tab_scroll.get_v_scroll_bar()
-		if vbar:
-			vbar.custom_minimum_size.x = 8.0
-			var sb_track := StyleBoxFlat.new()
-			sb_track.bg_color = Color(0.78, 0.68, 0.54, 0.35)
-			sb_track.set_corner_radius_all(4)
-			var sb_grab := StyleBoxFlat.new()
-			sb_grab.bg_color = Color(0.62, 0.42, 0.24, 0.82)
-			sb_grab.set_corner_radius_all(4)
-			var sb_grab_hl := StyleBoxFlat.new()
-			sb_grab_hl.bg_color = Color(0.70, 0.48, 0.28, 0.95)
-			sb_grab_hl.set_corner_radius_all(4)
-			vbar.add_theme_stylebox_override("scroll", sb_track)
-			vbar.add_theme_stylebox_override("grabber", sb_grab)
-			vbar.add_theme_stylebox_override("grabber_highlight", sb_grab_hl)
-			vbar.add_theme_stylebox_override("grabber_pressed", sb_grab_hl)
+		_style_scroll_bar(tab_scroll)
+	if upper_content and _tab2_scroll == null:
+		_tab2_scroll = ScrollContainer.new()
+		_tab2_scroll.name = "Tab2Scroll"
+		_tab2_scroll.visible = false
+		_tab2_scroll.clip_contents = true
+		_tab2_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		_tab2_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_tab2_list = VBoxContainer.new()
+		_tab2_list.name = "Tab2List"
+		_tab2_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tab2_list.add_theme_constant_override("separation", 8)
+		_tab2_scroll.add_child(_tab2_list)
+		upper_content.add_child(_tab2_scroll)
+		_style_scroll_bar(_tab2_scroll)
 
 	if charm1_bg:
-		charm1_bg.texture = sock_clean
+		charm1_bg.texture = sock_tex
 	if charm2_bg:
-		charm2_bg.texture = sock_clean
+		charm2_bg.texture = sock_tex
 
 	if btn_refund:
 		btn_refund.texture_normal = _load_kit("ui_btn_refund.png")
-		_bind_texture_btn_hover(btn_refund)
+		PaperTopHudStyle.bind_tex_btn_feedback(btn_refund)
 
 	if btn_boss_rush:
-		var rush_icon_path := "res://assets/textures/items_charms/endgame/icon_boss_rush.png"
-		if ResourceLoader.exists(rush_icon_path):
-			btn_boss_rush.icon = load(rush_icon_path) as Texture2D
+		var rush_tex := SpriteHelper25D.load_cached_tex("res://assets/textures/items_charms/endgame/icon_boss_rush.png")
+		if rush_tex:
+			btn_boss_rush.icon = rush_tex
 			btn_boss_rush.expand_icon = true
-		_style_kit_pill_button(btn_boss_rush, 16, Color(1.0, 0.88, 0.72, 1.0), CREAM_TXT)
+		PaperTopHudStyle.style_button(btn_boss_rush, "gold", 16)
 
 	if btn_launch:
 		btn_launch.texture_normal = _load_kit("ui_btn_play_red.png")
-		_bind_texture_btn_hover(btn_launch)
+		PaperTopHudStyle.bind_tex_btn_feedback(btn_launch)
 	if launch_lbl:
 		PaperTopHudStyle.style_label(launch_lbl, 19, CREAM_TXT, INK, 3)
 
 	_style_ink_label(modal_title, 25, INK)
-	_style_kit_pill_button(btn_close_map, 19, Color(0.95, 0.54, 0.44, 1.0), CREAM_TXT)
+	if btn_close_map:
+		btn_close_map.texture_normal = PaperTopHudStyle.load_tex("buttons/btn_close_x.png")
+		PaperTopHudStyle.bind_tex_btn_feedback(btn_close_map)
 
-	_map_view = WorldMapView.new()
-	_map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	map_host.add_child(_map_view)
+
+func _style_scroll_bar(sc: ScrollContainer) -> void:
+	var vbar := sc.get_v_scroll_bar()
+	if vbar == null:
+		return
+	vbar.custom_minimum_size.x = 8.0
+	var sb_track := StyleBoxFlat.new()
+	sb_track.bg_color = Color(0.78, 0.68, 0.54, 0.35)
+	sb_track.set_corner_radius_all(4)
+	var sb_grab := StyleBoxFlat.new()
+	sb_grab.bg_color = Color(0.62, 0.42, 0.24, 0.82)
+	sb_grab.set_corner_radius_all(4)
+	var sb_grab_hl := StyleBoxFlat.new()
+	sb_grab_hl.bg_color = Color(0.70, 0.48, 0.28, 0.95)
+	sb_grab_hl.set_corner_radius_all(4)
+	vbar.add_theme_stylebox_override("scroll", sb_track)
+	vbar.add_theme_stylebox_override("grabber", sb_grab)
+	vbar.add_theme_stylebox_override("grabber_highlight", sb_grab_hl)
+	vbar.add_theme_stylebox_override("grabber_pressed", sb_grab_hl)
 
 
 func _style_ink_label(lbl: Label, sz: int, col: Color = INK) -> void:
@@ -479,18 +386,18 @@ func _load_npc_and_pet_frames() -> void:
 	_pet_fly_frames.clear()
 	_pet_glow_frames.clear()
 	for i in range(4):
-		var ip := "res://assets/textures/npcs/bookbinder/idle_%d.png" % i
-		var tp := "res://assets/textures/npcs/bookbinder/talk_quest_%d.png" % i
-		var fp := "res://assets/textures/companions/origami_crane/fly_%d.png" % i
-		var gp := "res://assets/textures/companions/origami_crane/glow_pickup_%d.png" % i
-		if ResourceLoader.exists(ip):
-			_npc_idle_frames.append(load(ip) as Texture2D)
-		if ResourceLoader.exists(tp):
-			_npc_talk_frames.append(load(tp) as Texture2D)
-		if ResourceLoader.exists(fp):
-			_pet_fly_frames.append(load(fp) as Texture2D)
-		if ResourceLoader.exists(gp):
-			_pet_glow_frames.append(load(gp) as Texture2D)
+		var it := SpriteHelper25D.load_cached_tex("res://assets/textures/npcs/bookbinder/idle_%d.png" % i)
+		var tt := SpriteHelper25D.load_cached_tex("res://assets/textures/npcs/bookbinder/talk_quest_%d.png" % i)
+		var ft := SpriteHelper25D.load_cached_tex("res://assets/textures/companions/origami_crane/fly_%d.png" % i)
+		var gt := SpriteHelper25D.load_cached_tex("res://assets/textures/companions/origami_crane/glow_pickup_%d.png" % i)
+		if it:
+			_npc_idle_frames.append(it)
+		if tt:
+			_npc_talk_frames.append(tt)
+		if ft:
+			_pet_fly_frames.append(ft)
+		if gt:
+			_pet_glow_frames.append(gt)
 
 
 func _load_kiri_preview_frames(wid: String) -> void:
@@ -500,13 +407,13 @@ func _load_kiri_preview_frames(wid: String) -> void:
 	var lvl := clampi(GameManager.get_weapon_level(wid), 1, 5)
 	var folder := "res://assets/textures/kiri_weapons/%s/lv%d/" % [wid, lvl]
 	for i in range(2):
-		var ip := "%sidle_%d.png" % [folder, i]
-		if ResourceLoader.exists(ip):
-			_kiri_idle_frames.append(load(ip) as Texture2D)
+		var it := SpriteHelper25D.load_cached_tex("%sidle_%d.png" % [folder, i])
+		if it:
+			_kiri_idle_frames.append(it)
 	for i in range(6):
-		var ap := "%sattack_%d.png" % [folder, i]
-		if ResourceLoader.exists(ap):
-			_kiri_attack_frames.append(load(ap) as Texture2D)
+		var at := SpriteHelper25D.load_cached_tex("%sattack_%d.png" % [folder, i])
+		if at:
+			_kiri_attack_frames.append(at)
 		else:
 			break
 	if kiri_sprite and not _kiri_idle_frames.is_empty():
@@ -557,7 +464,7 @@ func _pick_bookbinder_tip() -> String:
 func select_tab(idx: int) -> void:
 	_current_tab = clampi(idx, 0, 2)
 	_refresh_tab_buttons()
-	_rebuild_tab_content()
+	_sync_tab_visibility_and_build()
 
 
 func _on_equipped_slot_clicked(slot_idx: int) -> void:
@@ -565,10 +472,12 @@ func _on_equipped_slot_clicked(slot_idx: int) -> void:
 	AudioManager.play_sfx("ui_click", -5.0)
 	if slot_idx < GameManager.equipped_weapons.size():
 		var wid := GameManager.equipped_weapons[slot_idx]
-		_preview_item_id = wid
+		if _preview_item_id != wid:
+			_preview_item_id = wid
+			_tabs_dirty[0] = true
 		_trigger_kiri_showcase(wid)
 	_refresh_lower_tray()
-	_rebuild_tab_content()
+	_sync_tab_visibility_and_build()
 
 
 func _on_refund_pressed() -> void:
@@ -609,7 +518,8 @@ func _refresh_all() -> void:
 	_refresh_launch_bar()
 	_refresh_tab_buttons()
 	_refresh_lower_tray()
-	_rebuild_tab_content()
+	_tabs_dirty = [true, true, true]
+	_sync_tab_visibility_and_build()
 
 
 func _refresh_launch_bar() -> void:
@@ -642,18 +552,18 @@ func _refresh_tab_buttons() -> void:
 func _refresh_lower_tray() -> void:
 	var slot_panels := [slot1_panel, slot2_panel]
 	var slot_btns := [slot1_btn, slot2_btn]
-	var slot_clean_sm := _load_kit_cropped("slot_clean_sm", "ui_slot_weapon.png", Rect2i(2, 2, 262, 274), 0.36)
 	for i in range(2):
 		var sp := slot_panels[i] as PanelContainer
 		var sb := slot_btns[i] as Button
 		var active_target := (i == _selected_slot)
 		sp.add_theme_stylebox_override(
 			"panel",
-			_make_kit_9slice_tex(
-				slot_clean_sm,
+			PaperTopHudStyle.make_9slice(
+				"forge_kit/ui_slot_weapon.png",
 				14.0, 14.0, 14.0, 18.0,
 				8.0, 8.0, 8.0, 10.0,
-				Color(1.18, 1.06, 0.72, 1.0) if active_target else Color(0.92, 0.88, 0.84, 1.0)
+				Color(1.18, 1.06, 0.72, 1.0) if active_target else Color(0.92, 0.88, 0.84, 1.0),
+				0.36
 			)
 		)
 
@@ -677,7 +587,7 @@ func _refresh_lower_tray() -> void:
 			var cid := GameManager.equipped_charms[i]
 			var info := GameManager.get_charm_info(cid)
 			var ic_path := str(info.get("icon", ""))
-			cb.icon = load(ic_path) as Texture2D if ResourceLoader.exists(ic_path) else null
+			cb.icon = SpriteHelper25D.load_cached_tex(ic_path)
 			cb.text = ""
 		else:
 			cb.icon = null
@@ -697,22 +607,35 @@ func _refresh_lower_tray() -> void:
 		refund_lbl.text = "+%d Xu" % refund_amt if refund_amt > 0 else "Hoàn Xu"
 
 
-func _rebuild_tab_content() -> void:
-	for child in grid_tab0.get_children():
-		child.queue_free()
-	for child in scroll_list.get_children():
+func _clear_container(box: Node) -> void:
+	if box == null:
+		return
+	for child in box.get_children():
+		box.remove_child(child)
 		child.queue_free()
 
+
+func _sync_tab_visibility_and_build() -> void:
 	grid_tab0.visible = (_current_tab == 0)
-	tab_scroll.visible = (_current_tab != 0)
+	tab_scroll.visible = (_current_tab == 1)
+	if _tab2_scroll:
+		_tab2_scroll.visible = (_current_tab == 2)
+
+	if not _tabs_dirty[_current_tab]:
+		return
+	_tabs_dirty[_current_tab] = false
 
 	match _current_tab:
 		0:
+			_clear_container(grid_tab0)
 			_build_weapons_and_shield_grid()
 		1:
+			_clear_container(scroll_list)
 			_build_charms_and_pet_tab()
 		2:
-			_build_jade_and_challenges_tab()
+			var dst := _tab2_list if _tab2_list != null else scroll_list
+			_clear_container(dst)
+			_build_jade_and_challenges_tab(dst)
 
 
 func _make_kit_card(selected: bool = false, compact_rows: bool = false) -> PanelContainer:
@@ -723,7 +646,6 @@ func _make_kit_card(selected: bool = false, compact_rows: bool = false) -> Panel
 	var pad_t := 20.0
 	var pad_b := 22.0
 	var scale_f := 0.55
-	var key_prefix := "sm"
 	if compact_rows:
 		m_side = 17.0
 		m_vert = 17.0
@@ -731,13 +653,11 @@ func _make_kit_card(selected: bool = false, compact_rows: bool = false) -> Panel
 		pad_t = 13.0
 		pad_b = 14.0
 		scale_f = 0.42
-		key_prefix = "row"
-	if selected:
-		var sel_clean := _load_kit_cropped("card_sel_" + key_prefix, "ui_card_selected.png", Rect2i(63, 2, 240, 299), scale_f)
-		card.add_theme_stylebox_override("panel", _make_kit_9slice_tex(sel_clean, m_side, m_side, m_vert, m_vert, pad_x, pad_x, pad_t, pad_b))
-	else:
-		var kraft_clean := _load_kit_cropped("card_kraft_" + key_prefix, "ui_card_kraft.png", Rect2i(108, 2, 234, 296), scale_f)
-		card.add_theme_stylebox_override("panel", _make_kit_9slice_tex(kraft_clean, m_side, m_side, m_vert, m_vert, pad_x, pad_x, pad_t, pad_b))
+	var tex_path := "forge_kit/ui_card_selected.png" if selected else "forge_kit/ui_card_kraft.png"
+	card.add_theme_stylebox_override(
+		"panel",
+		PaperTopHudStyle.make_9slice(tex_path, m_side, m_side, m_vert, m_vert, pad_x, pad_x, pad_t, pad_b, Color.WHITE, scale_f)
+	)
 	return card
 
 
@@ -934,7 +854,7 @@ func _build_charms_and_pet_tab() -> void:
 	pet_ic.custom_minimum_size = Vector2(48, 48)
 	pet_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pet_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pet_ic.texture = load("res://assets/textures/companions/origami_crane/fly_0.png") as Texture2D
+	pet_ic.texture = SpriteHelper25D.load_cached_tex("res://assets/textures/companions/origami_crane/fly_0.png")
 	pet_row.add_child(pet_ic)
 
 	var pet_col := VBoxContainer.new()
@@ -1016,8 +936,7 @@ func _build_charms_and_pet_tab() -> void:
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var ic_path := str(c.get("icon", ""))
-		if ResourceLoader.exists(ic_path):
-			ic.texture = load(ic_path) as Texture2D
+		ic.texture = SpriteHelper25D.load_cached_tex(ic_path)
 		row.add_child(ic)
 
 		var col := VBoxContainer.new()
@@ -1064,8 +983,9 @@ func _build_charms_and_pet_tab() -> void:
 		charm_grid.add_child(card)
 
 
-func _build_jade_and_challenges_tab() -> void:
-	scroll_list.add_theme_constant_override("separation", 8)
+func _build_jade_and_challenges_tab(target_list: VBoxContainer = null) -> void:
+	var list_box := target_list if target_list != null else scroll_list
+	list_box.add_theme_constant_override("separation", 8)
 	var jade_card := _make_kit_card(GameManager.jade_shards >= 5, true)
 	jade_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var j_row := HBoxContainer.new()
@@ -1077,7 +997,7 @@ func _build_jade_and_challenges_tab() -> void:
 	j_img.custom_minimum_size = Vector2(80, 80)
 	j_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	j_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	j_img.texture = load("res://assets/textures/rendered/%s.png" % ("jade_complete" if GameManager.jade_shards >= 5 else "jade_shards")) as Texture2D
+	j_img.texture = SpriteHelper25D.load_cached_tex("res://assets/textures/rendered/%s.png" % ("jade_complete" if GameManager.jade_shards >= 5 else "jade_shards"))
 	j_row.add_child(j_img)
 
 	var j_col := VBoxContainer.new()
@@ -1097,12 +1017,12 @@ func _build_jade_and_challenges_tab() -> void:
 		_make_wrap_label(b_lbl, 15, INK if unlocked else SUB_INK)
 		j_col.add_child(b_lbl)
 
-	scroll_list.add_child(jade_card)
+	list_box.add_child(jade_card)
 
 	var ch_hdr := Label.new()
 	ch_hdr.text = "Thử Thách Ông Cụ Vá Sách"
 	_make_wrap_label(ch_hdr, 19, INK)
-	scroll_list.add_child(ch_hdr)
+	list_box.add_child(ch_hdr)
 
 	for entry in GameManager.CHALLENGE_CATALOG:
 		var cid := str(entry["id"])
@@ -1157,16 +1077,21 @@ func _build_jade_and_challenges_tab() -> void:
 			btn.disabled = true
 			_style_kit_pill_button(btn, 16)
 		row.add_child(btn)
-		scroll_list.add_child(card)
+		list_box.add_child(card)
 
 
 func _open_map_modal() -> void:
 	AudioManager.play_sfx("ui_click", -5.0)
-	if _map_view:
-		_map_view.show_static_progress(GameManager.unlocked_level, GameManager.highest_completed_level)
+	if _map_view == null and map_host != null:
+		_map_view = WorldMapView.new()
+		_map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		map_host.add_child(_map_view)
 	if modal_title:
 		modal_title.text = "Bản Đồ Hành Trình 5 Chương · Màn %d/50" % GameManager.unlocked_level
 	world_map_modal.visible = true
+	if _map_view:
+		_map_view.show_static_progress(GameManager.unlocked_level, GameManager.highest_completed_level)
 
 
 func _find_weapon(wid: String) -> WeaponData:
@@ -1187,22 +1112,30 @@ func _process(delta: float) -> void:
 		var n_frames := _npc_talk_frames if (_npc_talk_timer > 0.0 and not _npc_talk_frames.is_empty()) else _npc_idle_frames
 		if not n_frames.is_empty():
 			var fps := 8.0 if _npc_talk_timer > 0.0 else 5.0
-			bookbinder_sprite.texture = n_frames[int(floor(_anim_time * fps)) % n_frames.size()]
+			var n_tex := n_frames[int(floor(_anim_time * fps)) % n_frames.size()]
+			if bookbinder_sprite.texture != n_tex:
+				bookbinder_sprite.texture = n_tex
 
 	if _kiri_attack_timer > 0.0 and not _kiri_attack_frames.is_empty() and kiri_sprite:
 		_kiri_attack_timer = maxf(0.0, _kiri_attack_timer - delta)
 		var progress := 1.0 - (_kiri_attack_timer / maxf(0.01, _kiri_attack_dur))
 		var idx := clampi(int(floor(progress * float(_kiri_attack_frames.size()))), 0, _kiri_attack_frames.size() - 1)
-		kiri_sprite.texture = _kiri_attack_frames[idx]
+		var a_tex := _kiri_attack_frames[idx]
+		if kiri_sprite.texture != a_tex:
+			kiri_sprite.texture = a_tex
 	elif kiri_sprite and not _kiri_idle_frames.is_empty():
-		kiri_sprite.texture = _kiri_idle_frames[int(floor(_anim_time * 4.2)) % _kiri_idle_frames.size()]
+		var i_tex := _kiri_idle_frames[int(floor(_anim_time * 4.2)) % _kiri_idle_frames.size()]
+		if kiri_sprite.texture != i_tex:
+			kiri_sprite.texture = i_tex
 
 	if pet_crane_sprite and pet_crane_sprite.visible:
 		if _pet_glow_timer > 0.0:
 			_pet_glow_timer = maxf(0.0, _pet_glow_timer - delta)
 		var p_frames := _pet_glow_frames if (_pet_glow_timer > 0.0 and not _pet_glow_frames.is_empty()) else _pet_fly_frames
 		if not p_frames.is_empty():
-			pet_crane_sprite.texture = p_frames[int(floor(_anim_time * 9.5)) % p_frames.size()]
+			var p_tex := p_frames[int(floor(_anim_time * 9.5)) % p_frames.size()]
+			if pet_crane_sprite.texture != p_tex:
+				pet_crane_sprite.texture = p_tex
 		var hover := sin(_anim_time * 4.2) * 8.0
 		pet_crane_sprite.offset_top = hover
 		pet_crane_sprite.offset_bottom = hover

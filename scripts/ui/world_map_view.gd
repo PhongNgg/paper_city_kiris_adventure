@@ -69,7 +69,13 @@ func _ready() -> void:
 	_build_layers()
 	_load_kiri_frames()
 	resized.connect(_layout_markers)
+	visibility_changed.connect(_sync_process_state)
+	_sync_process_state()
 	call_deferred("_layout_markers")
+
+
+func _sync_process_state() -> void:
+	set_process(is_visible_in_tree())
 
 
 func _build_layers() -> void:
@@ -79,8 +85,7 @@ func _build_layers() -> void:
 	_map_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_map_tex_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_map_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(MAP_TEX_PATH):
-		_map_tex_rect.texture = load(MAP_TEX_PATH) as Texture2D
+	_map_tex_rect.texture = SpriteHelper25D.load_cached_tex(MAP_TEX_PATH)
 
 	if ResourceLoader.exists(FOG_SHADER_PATH):
 		_shader_mat = ShaderMaterial.new()
@@ -166,13 +171,13 @@ func _load_kiri_frames() -> void:
 	var lvl := GameManager.get_weapon_level(wid)
 	var folder := "res://assets/textures/kiri_weapons/%s/lv%d/" % [wid, clampi(lvl, 1, 5)]
 	for i in range(2):
-		var p := "%sidle_%d.png" % [folder, i]
-		if ResourceLoader.exists(p):
-			_idle_frames.append(load(p) as Texture2D)
+		var it := SpriteHelper25D.load_cached_tex("%sidle_%d.png" % [folder, i])
+		if it:
+			_idle_frames.append(it)
 	for i in range(8):
-		var p := "%srun_%d.png" % [folder, i]
-		if ResourceLoader.exists(p):
-			_run_frames.append(load(p) as Texture2D)
+		var rt := SpriteHelper25D.load_cached_tex("%srun_%d.png" % [folder, i])
+		if rt:
+			_run_frames.append(rt)
 	if _kiri_marker and not _idle_frames.is_empty():
 		_kiri_marker.texture = _idle_frames[0]
 
@@ -278,10 +283,10 @@ func _refresh_badge_states() -> void:
 				PaperTopHudStyle.style_label(lbl, 15, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 			badge.modulate = Color.WHITE
 		elif current:
-			PaperTopHudStyle.style_dark_pill(badge, 16.0, 6.0)
+			PaperTopHudStyle.style_gold_badge(badge, 16.0, 6.0)
 			if lbl:
 				lbl.text = CHAPTER_SHORT_NAMES[i]
-				PaperTopHudStyle.style_label(lbl, 15, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 2)
+				PaperTopHudStyle.style_label(lbl, 15, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
 			badge.modulate = Color.WHITE
 		else:
 			PaperTopHudStyle.style_dark_pill(badge, 16.0, 6.0)
@@ -339,7 +344,9 @@ func _process(delta: float) -> void:
 		if not frames.is_empty():
 			var fps := 13.0 if _is_walking else 4.2
 			var idx := int(floor(_anim_timer * fps)) % frames.size()
-			_kiri_marker.texture = frames[idx]
+			var f_tex := frames[idx]
+			if _kiri_marker.texture != f_tex:
+				_kiri_marker.texture = f_tex
 		var k_pos := _current_uv * size
 		var bob := sin(_anim_timer * (10.0 if _is_walking else 4.0)) * (3.0 if _is_walking else 2.5)
 		_kiri_marker.position = k_pos + Vector2(-59.0, -72.0 + bob)

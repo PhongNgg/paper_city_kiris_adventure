@@ -55,11 +55,13 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	if is_dead:
 		return
+	var player := GameManager.get_player()
+	if _state == ShieldState.PATROL and is_on_floor() and player != null and absf(player.global_position.x - global_position.x) > 22.0:
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
 	_bash_cooldown = maxf(0.0, _bash_cooldown - delta)
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 
 	match _state:
 		ShieldState.PATROL:
@@ -138,7 +140,7 @@ func on_stomped(_player: Node3D) -> void:
 func take_weapon_damage(amount: int, knockback: Vector3, weapon_id: String, is_charged: bool, from_above: bool) -> void:
 	if is_dead:
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var player := GameManager.get_player() as Node3D
 	var hitting_front := false
 	if player and not from_above:
 		var p_side := 1 if player.global_position.x >= global_position.x else -1

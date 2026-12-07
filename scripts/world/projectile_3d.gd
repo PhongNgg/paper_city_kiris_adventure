@@ -120,7 +120,8 @@ func _explode_aoe() -> void:
 	AudioManager.play_sfx("bomb_explode", 2.0, 0.08)
 	var radius := aoe_radius if aoe_radius > 0.0 else 2.4
 	if is_inside_tree() and get_tree() != null:
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.2, 0), Color(1.0, 0.45, 0.18, 1.0), 20)
+		var vfx_parent: Node = get_parent() if get_parent() != null else get_tree().current_scene
+		PaperVFX.spawn_confetti(vfx_parent, global_position + Vector3(0, 0.2, 0), Color(1.0, 0.45, 0.18, 1.0), 20)
 		for enemy in get_tree().get_nodes_in_group("stompable"):
 			var e3d := enemy as Node3D
 			if e3d == null or not e3d.has_method("take_damage"):

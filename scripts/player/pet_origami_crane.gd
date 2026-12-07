@@ -39,9 +39,11 @@ var _shown_counter_guide: bool = false
 var _player_spawn_x: float = 0.0
 var _has_player_moved: bool = false
 var _combat_assist_cd: float = 1.6
+var _guide_scan_cd: float = 0.0
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_build_origami_visual()
 
 
@@ -101,13 +103,14 @@ func _speak(speaker: String, msg: String, target: Node3D = null, focus_sec: floa
 func _process(delta: float) -> void:
 	visible = true
 	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
+		_player = GameManager.get_player()
 		if _player == null:
 			return
 		_player_spawn_x = _player.global_position.x
 		global_position = _player.global_position + Vector3(-1.1, 1.85, 0.2)
 
-	if not _has_player_moved and absf(_player.global_position.x - _player_spawn_x) >= 1.2:
+	var player_pos := _player.get_global_transform_interpolated().origin if _player.is_inside_tree() else _player.global_position
+	if not _has_player_moved and absf(player_pos.x - _player_spawn_x) >= 1.2:
 		_has_player_moved = true
 
 	_time_acc += delta
@@ -117,7 +120,7 @@ func _process(delta: float) -> void:
 	if _player.get("facing_dir") != null:
 		facing = int(_player.get("facing_dir"))
 
-	var target_pos := _player.global_position + Vector3(-float(facing) * 1.15, 1.78 + sin(_time_acc * 4.2) * 0.16, 0.22)
+	var target_pos := player_pos + Vector3(-float(facing) * 1.15, 1.78 + sin(_time_acc * 4.2) * 0.16, 0.22)
 	if _guide_focus_timer > 0.0:
 		_guide_focus_timer -= delta
 		if _guide_target != null and is_instance_valid(_guide_target):
@@ -141,6 +144,13 @@ func _process(delta: float) -> void:
 
 	if GameManager.boss_rush_mode or _hint_cooldown > 0.0 or not _has_player_moved:
 		return
+	if _shown_counter_guide and _shown_pickup_guide:
+		return
+
+	_guide_scan_cd -= delta
+	if _guide_scan_cd > 0.0:
+		return
+	_guide_scan_cd = 0.20
 
 	# 1. Hướng dẫn khi gặp quái khắc chế vũ khí (CHỈ 1 LẦN mỗi màn)
 	if not _shown_counter_guide and _try_guide_counter_enemy():

@@ -142,11 +142,13 @@ func _ready() -> void:
 	if GameManager.boss_rush_mode:
 		AudioManager.play_boss_bgm()
 		GameManager.boss_rush_updated.connect(_on_boss_rush_next_stage)
-		var player := get_tree().get_first_node_in_group("player") as Node3D
+		var player := GameManager.get_player() as Node3D
 		if player:
 			player.global_position = Vector3(217.5, 1.0, 0.0)
+			player.reset_physics_interpolation()
 		if boss_node:
 			boss_node.global_position = Vector3(228.5, 1.0, 0.0)
+			boss_node.reset_physics_interpolation()
 			boss_node.activate_boss()
 		GameManager.story_message_requested.emit(
 			"Đấu Trường 5 Boss (1/5)",
@@ -272,7 +274,7 @@ func _apply_chapter_environment(ch_idx: int) -> void:
 		dir_light.light_color = CHAPTER_LIGHT_COLORS[ch_idx]
 		dir_light.light_energy = CHAPTER_LIGHT_ENERGIES[ch_idx]
 
-	var backdrop_tex := load(CHAPTER_BACKDROPS[ch_idx]) as Texture2D
+	var backdrop_tex := SpriteHelper25D.load_cached_tex(CHAPTER_BACKDROPS[ch_idx])
 	if skyline_layer and backdrop_tex:
 		for child in skyline_layer.get_children():
 			if child is Sprite3D:
@@ -307,8 +309,8 @@ func _apply_chapter_environment(ch_idx: int) -> void:
 		if cp_sp:
 			cp_sp.modulate = prop_tint.lerp(Color.WHITE, 0.35)
 
-	if boss_arena_wall and ResourceLoader.exists(CHAPTER_ARENA_WALL_TEXTURES[ch_idx]):
-		var arena_tex := load(CHAPTER_ARENA_WALL_TEXTURES[ch_idx]) as Texture2D
+	if boss_arena_wall:
+		var arena_tex := SpriteHelper25D.load_cached_tex(CHAPTER_ARENA_WALL_TEXTURES[ch_idx])
 		if arena_tex:
 			for child in boss_arena_wall.get_children():
 				if child is Sprite3D:
@@ -320,10 +322,11 @@ func _apply_chapter_environment(ch_idx: int) -> void:
 						child.flip_h = false
 
 	if ground_mesh:
-		var ground_tex := load(CHAPTER_GROUND_TEXTURES[ch_idx]) as Texture2D
+		var ground_tex := SpriteHelper25D.load_cached_tex(CHAPTER_GROUND_TEXTURES[ch_idx])
 		var mat := ground_mesh.get_surface_override_material(0) as StandardMaterial3D
 		if mat and ground_tex:
-			var unique_mat := mat.duplicate() as StandardMaterial3D
+			var unique_mat := mat if ground_mesh.has_meta("mat_duped") else (mat.duplicate() as StandardMaterial3D)
+			ground_mesh.set_meta("mat_duped", true)
 			unique_mat.albedo_texture = ground_tex
 			unique_mat.albedo_color = Color.WHITE
 			unique_mat.uv1_scale = GROUND_UV1_SCALE

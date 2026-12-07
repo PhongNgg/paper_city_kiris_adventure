@@ -51,7 +51,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	if is_dead:
 		return
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	var player := GameManager.get_player()
+	if not is_mini and is_on_floor() and not _was_airborne and player != null and absf(player.global_position.x - global_position.x) > 22.0:
+		return
 
 	if not is_on_floor():
 		_was_airborne = true

@@ -56,13 +56,12 @@ func _ready() -> void:
 
 func _setup_silk_thread() -> void:
 	_silk_mesh = MeshInstance3D.new()
+	_silk_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_silk_mesh.visibility_range_end = 28.0
 	var box := BoxMesh.new()
 	box.size = Vector3(0.035, 1.0, 0.035)
 	_silk_mesh.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.92, 0.94, 0.98, 0.85)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_silk_mesh.material_override = mat
+	_silk_mesh.material_override = EnemyProjectile._get_shared_mat(Color(0.92, 0.94, 0.98, 1.0))
 	add_child(_silk_mesh)
 
 func _setup_animations() -> void:
@@ -70,30 +69,43 @@ func _setup_animations() -> void:
 		return
 	var ch_idx := clampi(GameManager.get_current_chapter() - 1, 0, CHAPTER_FRAMES.size() - 1)
 	if ch_idx > 0 and not CHAPTER_FRAMES[ch_idx].is_empty():
-		var ch_sf := load(CHAPTER_FRAMES[ch_idx]) as SpriteFrames
+		var ch_key := "res_sf:" + CHAPTER_FRAMES[ch_idx]
+		var ch_sf := SpriteHelper25D._frames_cache.get(ch_key) as SpriteFrames
+		if ch_sf == null:
+			ch_sf = load(CHAPTER_FRAMES[ch_idx]) as SpriteFrames
+			if ch_sf:
+				SpriteHelper25D._frames_cache[ch_key] = ch_sf
 		if ch_sf:
 			anim_sprite.sprite_frames = ch_sf
 			SpriteHelper25D.play_safe(anim_sprite, "walk")
 			return
-	var sf := SpriteFrames.new()
-	if sf.has_animation("default"):
-		sf.remove_animation("default")
-	SpriteHelper25D.add_folder_anim(sf, "walk", FRAME_DIR, "walk", 4, 9.0, true)
-	SpriteHelper25D.add_folder_anim(sf, "attack", FRAME_DIR, "attack", 4, 12.0, true)
-	SpriteHelper25D.add_folder_anim(sf, "hurt", FRAME_DIR, "hurt", 4, 12.0, false)
-	SpriteHelper25D.add_folder_anim(sf, "die", FRAME_DIR, "die", 4, 12.0, false)
+	var sf := SpriteHelper25D._frames_cache.get("spider_ch1") as SpriteFrames
+	if sf == null:
+		sf = SpriteFrames.new()
+		if sf.has_animation("default"):
+			sf.remove_animation("default")
+		SpriteHelper25D.add_folder_anim(sf, "walk", FRAME_DIR, "walk", 4, 9.0, true)
+		SpriteHelper25D.add_folder_anim(sf, "attack", FRAME_DIR, "attack", 4, 12.0, true)
+		SpriteHelper25D.add_folder_anim(sf, "hurt", FRAME_DIR, "hurt", 4, 12.0, false)
+		SpriteHelper25D.add_folder_anim(sf, "die", FRAME_DIR, "die", 4, 12.0, false)
+		SpriteHelper25D._frames_cache["spider_ch1"] = sf
 	anim_sprite.sprite_frames = sf
 	anim_sprite.play("walk")
+
+func _vfx_parent() -> Node:
+	return get_parent() if get_parent() != null else (get_tree().current_scene if get_tree() != null else null)
 
 func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 	if is_dead:
 		return
+	var player := GameManager.get_player()
+	if state == SpiderState.BOB and hurt_timer <= 0.0 and player != null and absf(player.global_position.x - global_position.x) > 22.0:
+		return
 	hurt_timer = maxf(0.0, hurt_timer - delta)
 	dive_cooldown = maxf(0.0, dive_cooldown - delta)
 	spit_cooldown = maxf(0.0, spit_cooldown - delta)
 
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	var min_y := origin_y - drop_distance
 
 	match state:
@@ -178,7 +190,7 @@ func _spit_web_glob(player: Node3D) -> void:
 	var to_target := (target - global_position).normalized()
 	var vel := Vector3(to_target.x * 6.8, to_target.y * 6.8 + 0.8, 0.0)
 	EnemyProjectile.spawn(
-		get_tree().current_scene,
+		_vfx_parent(),
 		global_position + Vector3(signf(to_target.x) * 0.35, -0.1, 0.0),
 		vel,
 		spit_damage,
@@ -197,7 +209,7 @@ func take_damage(amount: int, _knockback: Vector3 = Vector3.ZERO) -> void:
 	if is_dead:
 		return
 	hp = max(0, hp - amount)
-	PaperVFX.spawn_damage_number(get_tree().current_scene, global_position + Vector3(0.0, 0.85, 0.0), amount)
+	PaperVFX.spawn_damage_number(_vfx_parent(), global_position + Vector3(0.0, 0.85, 0.0), amount)
 	if _hp_bar:
 		_hp_bar.set_hp(hp, max_hp)
 	hurt_timer = 0.28
@@ -213,7 +225,7 @@ func take_damage(amount: int, _knockback: Vector3 = Vector3.ZERO) -> void:
 		if col_shape:
 			col_shape.set_deferred("disabled", true)
 		GameManager.add_coin(coin_drop)
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position, Color(0.45, 0.55, 0.7, 1.0), 14)
+		PaperVFX.spawn_confetti(_vfx_parent(), global_position, Color(0.45, 0.55, 0.7, 1.0), 14)
 		if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("die"):
 			anim_sprite.play("die")
 			get_tree().create_timer(0.36).timeout.connect(func():

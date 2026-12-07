@@ -44,14 +44,12 @@ func _build_visual() -> void:
 
 	# Tia ngắm cảnh báo laser đỏ mảnh khi chuẩn bị bắn
 	_laser_sight = MeshInstance3D.new()
+	_laser_sight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var bar := BoxMesh.new()
 	bar.size = Vector3(6.5, 0.05, 0.05)
 	_laser_sight.mesh = bar
 	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(1.0, 0.22, 0.35, 0.65)
-	lmat.emission_enabled = true
-	lmat.emission = Color(1.0, 0.25, 0.38, 1.0)
-	lmat.emission_energy_multiplier = 1.6
+	lmat.albedo_color = Color(1.0, 0.25, 0.38, 0.68)
 	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_laser_sight.material_override = lmat
@@ -63,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 	if is_dead:
 		return
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	var player := GameManager.get_player()
 	if player == null:
 		return
 

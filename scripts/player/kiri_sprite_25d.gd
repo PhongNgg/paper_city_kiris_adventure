@@ -16,7 +16,11 @@ var anim_pivot: Node3D
 var flip_pivot: Node3D
 var sprite: AnimatedSprite3D
 var _base_frames: SpriteFrames
-var _weapon_frames_cache: Dictionary = {}
+static var _weapon_frames_cache: Dictionary = {}
+
+
+static func clear_cache() -> void:
+	_weapon_frames_cache.clear()
 
 var _last_run_frame: int = -1
 var _idle_time: float = 0.0
@@ -61,7 +65,13 @@ func _build_sprite_rig() -> void:
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_base_frames = _build_weapon_sprite_frames("sword", 1)
+	var active_w := GameManager.get_active_weapon()
+	var init_id := active_w.weapon_id if active_w != null else "sword"
+	var init_lvl := clampi(GameManager.get_weapon_level(init_id), 1, 5)
+	var init_key := "%s_lv%d" % [init_id, init_lvl]
+	if not _weapon_frames_cache.has(init_key):
+		_weapon_frames_cache[init_key] = _build_weapon_sprite_frames(init_id, init_lvl)
+	_base_frames = _weapon_frames_cache[init_key] as SpriteFrames
 	sprite.sprite_frames = _base_frames
 	sprite.play("idle")
 	flip_pivot.add_child(sprite)
@@ -76,7 +86,7 @@ func _build_weapon_sprite_frames(weapon_id: String, level: int) -> SpriteFrames:
 	SpriteHelper25D.add_folder_anim(sf, "run", folder, "run", 8, 14.5, true)
 	SpriteHelper25D.add_folder_anim(sf, "idle", folder, "idle", 2, 4.5, true)
 	SpriteHelper25D.add_folder_anim(sf, "jump", folder, "jump", 2, 8.0, false)
-	var atk_count := 6 if ResourceLoader.exists(folder + "attack_5.png") else 4
+	var atk_count := 6 if SpriteHelper25D.load_cached_tex(folder + "attack_5.png") != null else 4
 	SpriteHelper25D.add_folder_anim(sf, "attack", folder, "attack", atk_count, 22.0, false)
 
 	# 4 contextual skill animations

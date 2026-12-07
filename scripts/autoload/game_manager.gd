@@ -14,6 +14,7 @@ signal cranes_changed(level_cranes_found: int, total_cranes: int)
 signal charms_changed()
 signal powerup_changed(active_label: String)
 signal boss_rush_updated(stage_index: int, total_stages: int, elapsed_sec: float)
+signal player_defeated()
 
 const SAVE_PATH: String = "user://save_data.json"
 const MAX_WEAPONS: int = 2
@@ -178,6 +179,8 @@ var best_boss_rush_time: float = 0.0
 var weapons: Array[WeaponData] = []
 var active_weapon_index: int = 0
 var checkpoint_position: Vector3 = Vector3.ZERO
+var current_player: CharacterBody3D = null
+var _weapon_catalog_cache: Array[WeaponData] = []
 var _loading_path: String = ""
 var _is_loading: bool = false
 var _ammo_regen_timers: Dictionary = {}
@@ -190,6 +193,27 @@ func _ready() -> void:
 	shield_charges = get_max_shield_charges()
 	player_hp = get_max_player_hp()
 	player_hearts = MAX_HEARTS
+
+
+func _exit_tree() -> void:
+	current_player = null
+	_weapon_catalog_cache.clear()
+	PaperTopHudStyle.clear_cache()
+	SpriteHelper25D.clear_cache()
+	KiriSprite25D.clear_cache()
+	PaperVFX.clear_cache()
+	HealthBar3D.clear_cache()
+	EnemyProjectile.clear_cache()
+
+
+func get_player() -> CharacterBody3D:
+	if current_player != null and is_instance_valid(current_player) and current_player.is_inside_tree():
+		return current_player
+	var tree := get_tree()
+	if tree != null:
+		current_player = tree.get_first_node_in_group("player") as CharacterBody3D
+		return current_player
+	return null
 
 
 func _ensure_starter_sword() -> void:
@@ -348,6 +372,22 @@ func go_to_paper_forge() -> void:
 func go_to_world_map_transition() -> void:
 	AudioManager.play_stage_bgm()
 	load_level_async("res://scenes/ui/world_map_transition.tscn")
+
+
+func restart_current_level() -> void:
+	if get_tree():
+		get_tree().paused = false
+	discard_run_coins(false)
+	if boss_rush_mode:
+		start_boss_rush()
+		return
+	checkpoint_position = Vector3.ZERO
+	player_hearts = MAX_HEARTS
+	reset_player_vitals()
+	reset_level_run_state()
+	begin_level_run()
+	if get_tree():
+		get_tree().call_deferred("reload_current_scene")
 
 
 # --- Hệ thống Phù Hiệu Giấy (Origami Charms · tối đa 2 ô) ---
@@ -637,12 +677,13 @@ func is_weapon_equipped(weapon_id: String) -> bool:
 
 
 func load_all_weapons() -> Array[WeaponData]:
-	var result: Array[WeaponData] = []
+	if not _weapon_catalog_cache.is_empty():
+		return _weapon_catalog_cache
 	for p in ALL_WEAPON_PATHS:
 		var w := load(p) as WeaponData
 		if w:
-			result.append(w)
-	return result
+			_weapon_catalog_cache.append(w)
+	return _weapon_catalog_cache
 
 
 func buy_weapon(weapon_res: WeaponData, unlock_cost: int = -1) -> bool:
@@ -897,7 +938,9 @@ func save_progress() -> void:
 		"claimed_challenges": claimed_challenges,
 		"forge_actions_count": forge_actions_count,
 		"no_death_clears": no_death_clears,
-		"best_boss_rush_time": best_boss_rush_time
+		"best_boss_rush_time": best_boss_rush_time,
+		"audio_muted": AudioManager.is_muted,
+		"master_volume": AudioManager.master_volume
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -926,6 +969,10 @@ func load_progress() -> void:
 	best_boss_rush_time = maxf(0.0, float(parsed.get("best_boss_rush_time", 0.0)))
 	forge_actions_count = maxi(0, int(parsed.get("forge_actions_count", 0)))
 	no_death_clears = maxi(0, int(parsed.get("no_death_clears", 0)))
+	if parsed.has("master_volume"):
+		AudioManager.set_master_volume(float(parsed.get("master_volume", 1.0)))
+	if parsed.has("audio_muted"):
+		AudioManager.set_sound_muted(bool(parsed.get("audio_muted", false)))
 
 	var saved_wpn = parsed.get("weapon_levels", {})
 	if typeof(saved_wpn) == TYPE_DICTIONARY:
@@ -989,6 +1036,8 @@ func load_progress() -> void:
 func load_level_async(scene_path: String) -> void:
 	if _is_loading or scene_path.is_empty():
 		return
+	if get_tree():
+		get_tree().paused = false
 	checkpoint_position = Vector3.ZERO
 	_loading_path = scene_path
 	_is_loading = true
@@ -1039,3 +1088,5 @@ func _process(delta: float) -> void:
 		_is_loading = false
 		if packed:
 			get_tree().change_scene_to_packed(packed)
+	elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		_is_loading = false

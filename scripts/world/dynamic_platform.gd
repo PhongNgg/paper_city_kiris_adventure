@@ -58,12 +58,15 @@ var _t: float = 0.0
 func _get_themed_tex(tex_name: String) -> Texture2D:
 	var ch := clampi(chapter_index + 1, 1, 5)
 	var path := "%s/ch%d/%s.png" % [THEMED_BASE, ch, tex_name]
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return null
+	return SpriteHelper25D.load_cached_tex(path)
+
+
+func _vfx_parent() -> Node:
+	return get_parent() if get_parent() != null else (get_tree().current_scene if get_tree() != null else null)
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	match kind:
 		Kind.SPRING_AWNING:
 			_setup_spring()
@@ -86,6 +89,7 @@ func _setup_spring() -> void:
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.visibility_range_end = 28.0
 		sp.position = Vector3(0.0, 0.42, 0.04)
 		add_child(sp)
 		_spring_visual = sp
@@ -107,7 +111,7 @@ func _setup_spring() -> void:
 		if body and body.is_in_group("player") and body.has_method("bounce_from_spring"):
 			body.bounce_from_spring(spring_power)
 			_spring_bounce_t = 0.42
-			PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0.0, 0.45, 0.0), CHAPTER_CONFETTI_COLORS[ch_i], 10)
+			PaperVFX.spawn_confetti(_vfx_parent(), global_position + Vector3(0.0, 0.45, 0.0), CHAPTER_CONFETTI_COLORS[ch_i], 10)
 	)
 	add_child(area)
 
@@ -130,6 +134,7 @@ func _setup_crumble() -> void:
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.visibility_range_end = 28.0
 		sp.position = Vector3(0.0, -0.02, -0.02)
 		visual_root.add_child(sp)
 	else:
@@ -153,6 +158,7 @@ func _setup_crumble() -> void:
 			sup.double_sided = true
 			sup.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 			sup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			sup.visibility_range_end = 28.0
 			sup.modulate = Color(0.84, 0.82, 0.82, 1.0)
 			if not hang_top:
 				var post_h := maxf(0.6, y_h - 0.14)
@@ -194,12 +200,15 @@ func _setup_wind_fan() -> void:
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.visibility_range_end = 28.0
 		sp.position = Vector3(0.0, 0.56, 0.02)
 		add_child(sp)
 		_wind_visual = sp
 
 	var wind_col := CHAPTER_WIND_COLORS[ch_i]
 	var stream := MeshInstance3D.new()
+	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stream.visibility_range_end = 28.0
 	var s_box := BoxMesh.new()
 	s_box.size = Vector3(1.35, 4.4, 0.25)
 	stream.mesh = s_box
@@ -220,6 +229,8 @@ func _setup_wind_fan() -> void:
 	rbox.size = Vector3(0.88, 0.14, 0.12)
 	for i in range(3):
 		var rib := MeshInstance3D.new()
+		rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rib.visibility_range_end = 28.0
 		rib.mesh = rbox
 		rib.material_override = rmat
 		rib.position = Vector3(sin(float(i) * 2.1) * 0.18, 1.0 + float(i) * 1.35, -0.06)
@@ -247,6 +258,7 @@ func _setup_wind_fan() -> void:
 func _setup_chase_wave() -> void:
 	var ch_i := clampi(chapter_index, 0, 4)
 	var wall := MeshInstance3D.new()
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var box := BoxMesh.new()
 	box.size = Vector3(2.2, 8.5, 1.6)
 	wall.mesh = box
@@ -254,14 +266,16 @@ func _setup_chase_wave() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = CHAPTER_WAVE_COLORS[ch_i]
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = CHAPTER_WAVE_EMISSION[ch_i]
-	mat.emission_energy_multiplier = 0.65
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wall.material_override = mat
 	add_child(wall)
 
 
 func _process(delta: float) -> void:
+	var player := GameManager.get_player()
+	if kind == Kind.SPRING_AWNING or kind == Kind.WIND_FAN:
+		if player != null and _spring_bounce_t <= 0.0 and absf(player.global_position.x - global_position.x) > 18.0:
+			return
 	_t += delta
 	if kind == Kind.SPRING_AWNING:
 		if _spring_visual:
@@ -283,6 +297,8 @@ func _process(delta: float) -> void:
 			var fade_scale := sin(cycle * PI)
 			rib.scale = Vector3(0.65 + fade_scale * 0.5, 1.0, 1.0)
 	elif kind == Kind.CRUMBLE_BRIDGE:
+		if _crumble_state == 0:
+			return
 		var ch_i := clampi(chapter_index, 0, 4)
 		if _crumble_state == 1:
 			_crumble_timer -= delta
@@ -299,7 +315,7 @@ func _process(delta: float) -> void:
 				if _crumble_col:
 					_crumble_col.set_deferred("disabled", true)
 				AudioManager.play_sfx("crumble", -4.5)
-				PaperVFX.spawn_confetti(get_tree().current_scene, global_position, CHAPTER_CONFETTI_COLORS[ch_i], 14)
+				PaperVFX.spawn_confetti(_vfx_parent(), global_position, CHAPTER_CONFETTI_COLORS[ch_i], 14)
 		elif _crumble_state == 2:
 			_crumble_timer -= delta
 			if _crumble_timer <= 0.0:
@@ -312,7 +328,6 @@ func _process(delta: float) -> void:
 		_wave_damage_cd = maxf(0.0, _wave_damage_cd - delta)
 		if global_position.x < 211.0:
 			global_position.x += chase_speed * delta
-		var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 		if player:
 			# Bám theo vừa tầm nếu Kiri chạy vượt quá xa, tạo kịch tính nhưng vẫn công bằng
 			if player.global_position.x - global_position.x > 14.0 and global_position.x < 210.0:

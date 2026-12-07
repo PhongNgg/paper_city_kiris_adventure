@@ -25,15 +25,16 @@ func _ready() -> void:
 	rotation_degrees = Vector3(pitch_degrees, 0.0, 0.0)
 	_target = get_node_or_null(target_path) as Node3D
 	if _target == null:
-		_target = get_tree().get_first_node_in_group("player") as Node3D
+		_target = GameManager.get_player()
 	if _target:
 		var start_x := clampf(_target.global_position.x + look_ahead_x, min_x, max_x)
 		global_position = Vector3(start_x, base_height, z_distance)
+		reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:
 	if _target == null or not is_instance_valid(_target):
-		_target = get_tree().get_first_node_in_group("player") as Node3D
+		_target = GameManager.get_player()
 		if _target == null:
 			return
 

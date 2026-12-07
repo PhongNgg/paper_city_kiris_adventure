@@ -22,6 +22,8 @@ ground_horizon_color = Color(0.65, 0.38, 0.3, 1)
 
 [sub_resource type="Sky" id="Sky_res"]
 sky_material = SubResource("Sky_sunset")
+process_mode = 1
+radiance_size = 0
 
 [sub_resource type="Environment" id="Env_city"]
 background_mode = 2
@@ -29,6 +31,7 @@ sky = SubResource("Sky_res")
 ambient_light_source = 2
 ambient_light_color = Color(0.82, 0.72, 0.75, 1)
 ambient_light_energy = 0.52
+reflected_light_source = 1
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(260, 2, 1.8)
@@ -60,6 +63,8 @@ transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.6
 light_color = Color(1, 0.84, 0.66, 1)
 light_energy = 1.45
 shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 28.0
 
 [node name="MobileHUD" parent="." instance=ExtResource("2_hud")]
 
@@ -77,6 +82,7 @@ max_x = 228.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116, -1, 0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Layer0_GameplayGround"]
+cast_shadow = 0
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("Mat_cardboard")
 
@@ -156,6 +162,9 @@ shape = SubResource("BoxShape_zone")
 [node name="OmniLight3D" type="OmniLight3D" parent="CheckpointLamp"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.5)
 light_color = Color(1, 0.78, 0.4, 1)
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 5.0
 omni_range = 7.0
 
 [node name="BossArmoredCrocodile" type="CharacterBody3D" parent="."]
@@ -198,6 +207,9 @@ region_rect = Rect2(110, 18, 164, 348)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.8)
 light_color = Color(1, 0.8, 0.45, 1)
 light_energy = 1.2
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 5.0
 omni_range = 6.0
 
 [node name="FG_Grass1" type="Sprite3D" parent="LayerPlus1_Foreground"]

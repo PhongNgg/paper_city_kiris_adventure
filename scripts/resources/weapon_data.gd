@@ -49,9 +49,7 @@ static func get_upgrade_texture_path(item_id: String, lvl: int) -> String:
 
 static func load_equipment_texture(item_id: String, lvl: int) -> Texture2D:
 	var upgrade_path := get_upgrade_texture_path(item_id, lvl)
-	if ResourceLoader.exists(upgrade_path):
-		return load(upgrade_path) as Texture2D
-	return null
+	return SpriteHelper25D.load_cached_tex(upgrade_path)
 
 func get_equipment_texture(lvl: int) -> Texture2D:
 	return load_equipment_texture(weapon_id, lvl)
@@ -66,6 +64,7 @@ func get_projectile_texture(lvl: int) -> Texture2D:
 			proj_key = "sword_wave"
 	if not proj_key.is_empty():
 		var proj_path := "res://assets/textures/projectiles/%s/%s_lv%d.png" % [proj_key, proj_key, clamped]
-		if ResourceLoader.exists(proj_path):
-			return load(proj_path) as Texture2D
+		var ptex := SpriteHelper25D.load_cached_tex(proj_path)
+		if ptex != null:
+			return ptex
 	return get_equipment_texture(clamped)

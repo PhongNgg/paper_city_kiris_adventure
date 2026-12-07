@@ -57,25 +57,40 @@ func _setup_animations() -> void:
 		return
 	var ch_idx := clampi(GameManager.get_current_chapter() - 1, 0, CHAPTER_FRAMES.size() - 1)
 	if ch_idx > 0 and not CHAPTER_FRAMES[ch_idx].is_empty():
-		var ch_sf := load(CHAPTER_FRAMES[ch_idx]) as SpriteFrames
+		var ch_key := "res_sf:" + CHAPTER_FRAMES[ch_idx]
+		var ch_sf := SpriteHelper25D._frames_cache.get(ch_key) as SpriteFrames
+		if ch_sf == null:
+			ch_sf = load(CHAPTER_FRAMES[ch_idx]) as SpriteFrames
+			if ch_sf:
+				SpriteHelper25D._frames_cache[ch_key] = ch_sf
 		if ch_sf:
 			anim_sprite.sprite_frames = ch_sf
 			SpriteHelper25D.play_safe(anim_sprite, "walk")
 			return
-	var sf := SpriteFrames.new()
-	if sf.has_animation("default"):
-		sf.remove_animation("default")
-	SpriteHelper25D.add_folder_anim(sf, "walk", FRAME_DIR, "walk", 4, 8.0, true)
-	SpriteHelper25D.add_folder_anim(sf, "attack", FRAME_DIR, "attack", 4, 12.0, false)
-	SpriteHelper25D.add_folder_anim(sf, "hurt", FRAME_DIR, "hurt", 4, 10.0, false)
-	SpriteHelper25D.add_folder_anim(sf, "die", FRAME_DIR, "die", 4, 12.0, false)
+	var sf := SpriteHelper25D._frames_cache.get("croc_ch1") as SpriteFrames
+	if sf == null:
+		sf = SpriteFrames.new()
+		if sf.has_animation("default"):
+			sf.remove_animation("default")
+		SpriteHelper25D.add_folder_anim(sf, "walk", FRAME_DIR, "walk", 4, 8.0, true)
+		SpriteHelper25D.add_folder_anim(sf, "attack", FRAME_DIR, "attack", 4, 12.0, false)
+		SpriteHelper25D.add_folder_anim(sf, "hurt", FRAME_DIR, "hurt", 4, 10.0, false)
+		SpriteHelper25D.add_folder_anim(sf, "die", FRAME_DIR, "die", 4, 12.0, false)
+		SpriteHelper25D._frames_cache["croc_ch1"] = sf
 	anim_sprite.sprite_frames = sf
 	anim_sprite.play("walk")
+
+func _vfx_parent() -> Node:
+	return get_parent() if get_parent() != null else (get_tree().current_scene if get_tree() != null else null)
 
 func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 	velocity.z = 0.0
 	if state == State.DEAD:
+		return
+
+	var player := GameManager.get_player()
+	if state == State.PATROL and hurt_timer <= 0.0 and is_on_floor() and player != null and absf(player.global_position.x - global_position.x) > 22.0:
 		return
 
 	if not is_on_floor():
@@ -101,7 +116,6 @@ func _physics_process(delta: float) -> void:
 				turn_cooldown = 0.2
 			else:
 				# Aggro & telegraphed lunge bite toward player
-				var player := get_tree().get_first_node_in_group("player") as Node3D
 				if player and absf(player.global_position.y - global_position.y) < 1.8:
 					var dx := player.global_position.x - global_position.x
 					if absf(dx) < lunge_range and lunge_cooldown <= 0.0 and is_on_floor():
@@ -195,7 +209,6 @@ func _physics_process(delta: float) -> void:
 
 	# Reliable contact damage check with Player (collider half-width 0.70 + player radius 0.38 = 1.08m)
 	if state in [State.PATROL, State.LUNGE, State.WINDUP, State.RECOVER]:
-		var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 		if player:
 			var dx := player.global_position.x - global_position.x
 			var dy := (player.global_position.y + 0.7) - (global_position.y + 0.45)
@@ -232,7 +245,7 @@ func on_stomped(player: Node3D) -> void:
 		State.PATROL, State.WINDUP, State.LUNGE, State.RECOVER:
 			var stomp_dmg := GameManager.get_stomp_damage()
 			hp = max(0, hp - stomp_dmg)
-			PaperVFX.spawn_damage_number(get_tree().current_scene, global_position + Vector3(0.0, 1.35, 0.0), stomp_dmg)
+			PaperVFX.spawn_damage_number(_vfx_parent(), global_position + Vector3(0.0, 1.35, 0.0), stomp_dmg)
 			if _hp_bar:
 				_hp_bar.set_hp(hp, max_hp)
 			if hp <= 0:
@@ -253,7 +266,7 @@ func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 		return
 	hp = max(0, hp - amount)
 	AudioManager.play_sfx("hit", 0.0)
-	PaperVFX.spawn_damage_number(get_tree().current_scene, global_position + Vector3(0.0, 1.35, 0.0), amount)
+	PaperVFX.spawn_damage_number(_vfx_parent(), global_position + Vector3(0.0, 1.35, 0.0), amount)
 	if _hp_bar:
 		_hp_bar.set_hp(hp, max_hp)
 	velocity += knockback
@@ -276,7 +289,7 @@ func _die() -> void:
 	if col_shape:
 		col_shape.set_deferred("disabled", true)
 	GameManager.add_coin(coin_drop)
-	PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.5, 0), Color(0.3, 0.85, 0.45, 1.0), 16)
+	PaperVFX.spawn_confetti(_vfx_parent(), global_position + Vector3(0, 0.5, 0), Color(0.3, 0.85, 0.45, 1.0), 16)
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("die"):
 		anim_sprite.play("die")
 		get_tree().create_timer(0.36).timeout.connect(func():

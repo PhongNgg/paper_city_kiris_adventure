@@ -1,5 +1,7 @@
 extends Node
 
+signal audio_settings_changed(muted: bool, volume: float)
+
 ## Hệ thống âm thanh hoàn chỉnh cho Paper City: Kiri's Adventure
 ## - Nhạc nền (BGM) phong cách retro-indie synth/chiptune mới, âm lượng nền nhỏ hơn rõ rệt so với SFX
 ## - Hiệu ứng âm thanh (SFX) WAV sinh bởi Woosh-DFlow (assets/audio/sfx/*.wav), nạp sẵn vào pool phát đa âm
@@ -41,10 +43,13 @@ var _current_track: String = "" # "stage" hoặc "boss"
 var _fade_tween: Tween = null
 var _chapter_idx: int = 0
 var _boss_phase: int = 1
+var is_muted: bool = false
+var master_volume: float = 1.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_apply_bus_audio()
 
 	_stage_player = _create_bgm_player("BgmStagePlayer", BGM_STAGE_PATH)
 	_boss_player = _create_bgm_player("BgmBossPlayer", BGM_BOSS_PATH)
@@ -96,6 +101,35 @@ func set_boss_phase(phase: int) -> void:
 		_boss_player.pitch_scale = pitches[_boss_phase - 1]
 
 
+func set_master_volume(vol: float) -> void:
+	master_volume = clampf(vol, 0.0, 1.0)
+	if master_volume > 0.01 and is_muted:
+		is_muted = false
+	_apply_bus_audio()
+	audio_settings_changed.emit(is_muted, master_volume)
+
+
+func set_sound_muted(muted: bool) -> void:
+	is_muted = muted
+	_apply_bus_audio()
+	audio_settings_changed.emit(is_muted, master_volume)
+
+
+func toggle_mute() -> bool:
+	set_sound_muted(not is_muted)
+	return is_muted
+
+
+func _apply_bus_audio() -> void:
+	var bus_idx := AudioServer.get_bus_index("Master")
+	if bus_idx < 0:
+		return
+	var effective_mute := is_muted or master_volume <= 0.005
+	AudioServer.set_bus_mute(bus_idx, effective_mute)
+	if not effective_mute:
+		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(clampf(master_volume, 0.005, 1.0)))
+
+
 func play_stage_bgm() -> void:
 	set_boss_phase(1)
 	_switch_track("stage")
@@ -127,6 +161,9 @@ func play_sfx(sfx_name: String, volume_db: float = 0.0, pitch_jitter: float = 0.
 
 
 func _switch_track(target: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		_current_track = target
+		return
 	if _current_track == target:
 		var active := _boss_player if target == "boss" else _stage_player
 		if active and active.stream != null and not active.playing:

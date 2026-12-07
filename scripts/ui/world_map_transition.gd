@@ -16,12 +16,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area)
 
 	if banner_panel:
-		PaperTopHudStyle.style_dark_pill(banner_panel, 20.0, 10.0)
+		PaperTopHudStyle.style_popup_frame(banner_panel, "reward_ribbon", 38.0, 12.0)
 	if map_host:
-		map_host.add_theme_stylebox_override(
-			"panel",
-			PaperTopHudStyle.make_9slice("tophud_bar_9slice.png", 20.0, 20.0, 18.0, 18.0, 10.0, 10.0, 10.0, 10.0)
-		)
+		PaperTopHudStyle.style_popup_frame(map_host, "pause", 12.0, 12.0)
 
 	_map_view = WorldMapView.new()
 	_map_view.name = "WorldMapView"
@@ -37,7 +34,7 @@ func _ready() -> void:
 			banner_lbl.text = "CHÚC MỪNG! KIRI ĐÃ GIẢI CỨU THÀNH PHỐ GIẤY · MỞ ĐẤU TRƯỜNG 5 BOSS!"
 		else:
 			banner_lbl.text = "Màn %d Hoàn Thành!  →  Màn %d/50 · %s" % [from_lvl, to_lvl, GameManager.CHAPTER_NAMES[ch - 1]]
-		PaperTopHudStyle.style_label(banner_lbl, 24, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 4)
+		PaperTopHudStyle.style_label(banner_lbl, 23, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 4)
 
 	if hint_lbl:
 		PaperTopHudStyle.style_label(hint_lbl, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)

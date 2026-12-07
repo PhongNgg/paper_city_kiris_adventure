@@ -8,6 +8,7 @@ var _bob_time: float = 0.0
 var _base_y: float = 0.0
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_to_group("guide_pickup")
 	body_entered.connect(_on_body_entered)
 	if sprite:
@@ -15,6 +16,9 @@ func _ready() -> void:
 	_refresh_visual()
 
 func _process(delta: float) -> void:
+	var player := GameManager.get_player()
+	if player != null and absf(global_position.x - player.global_position.x) > 18.0:
+		return
 	if sprite:
 		_bob_time += delta
 		sprite.position.y = _base_y + sin(_bob_time * 3.8) * 0.1
@@ -43,5 +47,5 @@ func _on_body_entered(body: Node3D) -> void:
 	elif weapon_data != null:
 		# Tự động nhận miễn phí Kiếm Giấy ở đầu Màn 1 và mở khóa vĩnh viễn
 		GameManager.unlock_free_weapon(weapon_data)
-		PaperVFX.spawn_confetti(get_tree().current_scene, global_position + Vector3(0, 0.4, 0), weapon_data.accent_color, 16)
+		PaperVFX.spawn_confetti(get_parent() if get_parent() else get_tree().current_scene, global_position + Vector3(0, 0.4, 0), weapon_data.accent_color, 16)
 		queue_free()

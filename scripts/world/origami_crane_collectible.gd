@@ -1,22 +1,22 @@
 class_name OrigamiCraneCollectible
 extends Area3D
 
-var _base_y: float = 0.0
 var _t: float = 0.0
 var _collected: bool = false
+var _spr: Sprite3D = null
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_to_group("guide_pickup")
-	_base_y = position.y
 	body_entered.connect(_on_body_entered)
 	_build_visual()
 
 
 func _build_visual() -> void:
-	var spr := SpriteHelper25D.create_static_sprite("res://assets/textures/items_charms/powerups/collectible_golden_crane.png", 0.0044, 0.0)
-	spr.name = "GoldenCraneSprite"
-	add_child(spr)
+	_spr = SpriteHelper25D.create_static_sprite("res://assets/textures/items_charms/powerups/collectible_golden_crane.png", 0.0044, 0.0)
+	_spr.name = "GoldenCraneSprite"
+	add_child(_spr)
 
 	var col := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
@@ -26,9 +26,13 @@ func _build_visual() -> void:
 
 
 func _process(delta: float) -> void:
+	var player := GameManager.get_player()
+	if player != null and absf(global_position.x - player.global_position.x) > 18.0:
+		return
 	_t += delta
-	position.y = _base_y + sin(_t * 3.2) * 0.22
-	rotate_y(2.2 * delta)
+	if _spr != null:
+		_spr.position.y = sin(_t * 3.2) * 0.22
+		_spr.rotate_y(2.2 * delta)
 
 
 func _on_body_entered(body: Node3D) -> void:

@@ -51,10 +51,12 @@ func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 	if is_dead:
 		return
+	var player := GameManager.get_player()
+	if _state == WaspState.HOVER and player != null and absf(player.global_position.x - global_position.x) > 22.0:
+		return
 	_t += delta
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	if _sprite and player:
 		_sprite.flip_h = (player.global_position.x < global_position.x)
 

@@ -42,9 +42,7 @@ enum SetPiece {
 static func _load_themed_tex(ch_idx: int, name_key: String) -> Texture2D:
 	var ch := clampi(ch_idx + 1, 1, 5)
 	var path := "%s/ch%d/%s.png" % [THEMED_BASE, ch, name_key]
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return null
+	return SpriteHelper25D.load_cached_tex(path)
 
 
 static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void:
@@ -79,7 +77,7 @@ static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void
 		"support_cable": _load_themed_tex(ch_idx, "support_cable"),
 		"spikes": _load_themed_tex(ch_idx, "spikes"),
 		"mud": _load_themed_tex(ch_idx, "slow"),
-		"coin": load(TEX_COIN) as Texture2D,
+		"coin": SpriteHelper25D.load_cached_tex(TEX_COIN),
 		"hazard_script": load(SCRIPT_HAZARD) as Script,
 		"coin_script": load(SCRIPT_COIN) as Script,
 		"pickup_script": load(SCRIPT_WEAPON_PICKUP) as Script,
@@ -94,7 +92,11 @@ static func build_level(level_root: Node3D, level_num: int, ch_idx: int) -> void
 		"wasp_script": load(SCRIPT_WASP_ENEMY) as Script,
 		"slime_script": load(SCRIPT_SLIME_ENEMY) as Script,
 		"sniper_script": load(SCRIPT_SNIPER_ENEMY) as Script,
-		"coin_shape": _make_sphere(0.48)
+		"coin_shape": _make_sphere(0.48),
+		"spikes_shape": _make_box(Vector3(1.9, 0.72, 1.0)),
+		"mud_shape": _make_box(Vector3(2.4, 0.6, 1.2)),
+		"croc_shape": _make_box(Vector3(1.4, 0.85, 0.8)),
+		"spider_shape": _make_box(Vector3(1.0, 1.0, 0.8))
 	}
 
 	# 1. Khu khởi đầu an toàn (x = 1.5 .. 7.5)
@@ -695,6 +697,7 @@ static func _spawn_wall(root: Node3D, assets: Dictionary, x: float, height: floa
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.visibility_range_end = 30.0
 		sp.flip_h = (i % 2 == 1) and (ch_idx != 0)
 		var sprite_h := content_h * sp.pixel_size
 		sp.scale.y = maxf(0.72, (tier_h / maxf(sprite_h, 0.1)) * 1.08)
@@ -728,6 +731,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 	sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.visibility_range_end = 30.0
 	sp.position = Vector3(0.0, -0.06, -0.04)
 	body.add_child(sp)
 
@@ -749,6 +753,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 				post.double_sided = true
 				post.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 				post.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				post.visibility_range_end = 30.0
 				post.modulate = Color(0.92, 0.90, 0.90, 1.0)
 				post.position = Vector3(lx, -y + sup_h * 0.5, -0.34)
 				body.add_child(post)
@@ -763,6 +768,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 					chain.double_sided = true
 					chain.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 					chain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					chain.visibility_range_end = 30.0
 					chain.modulate = Color(0.94, 0.93, 0.95, 1.0)
 					chain.position = Vector3(lx, 0.10 + seg_h * (float(seg_i) + 0.5), -0.30)
 					body.add_child(chain)
@@ -785,13 +791,12 @@ static func _spawn_spikes(root: Node3D, assets: Dictionary, x: float) -> void:
 	sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.visibility_range_end = 28.0
 	sp.position = Vector3(0.0, 0.30, 0.08)
 	area.add_child(sp)
 
 	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.9, 0.72, 1.0)
-	col.shape = shape
+	col.shape = assets["spikes_shape"]
 	col.position = Vector3(0.0, 0.14, 0.0)
 	area.add_child(col)
 
@@ -813,14 +818,13 @@ static func _spawn_mud(root: Node3D, assets: Dictionary, x: float) -> void:
 	sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.visibility_range_end = 28.0
 	sp.scale = Vector3(1.0, 0.72, 1.0)
 	sp.position = Vector3(0.0, 0.34, 0.22)
 	area.add_child(sp)
 
 	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.4, 0.6, 1.2)
-	col.shape = shape
+	col.shape = assets["mud_shape"]
 	area.add_child(col)
 
 	root.add_child(area)
@@ -839,14 +843,13 @@ static func _spawn_croc(root: Node3D, assets: Dictionary, x: float, patrol_range
 	asp.shaded = true
 	asp.double_sided = true
 	asp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	asp.visibility_range_end = 30.0
 	croc.add_child(asp)
 
 	var col := CollisionShape3D.new()
 	col.name = "CollisionShape3D"
 	col.position = Vector3(0.0, 0.42, 0.0)
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.4, 0.85, 0.8)
-	col.shape = shape
+	col.shape = assets["croc_shape"]
 	croc.add_child(col)
 
 	root.add_child(croc)
@@ -865,13 +868,12 @@ static func _spawn_spider(root: Node3D, assets: Dictionary, x: float, y: float, 
 	asp.shaded = true
 	asp.double_sided = true
 	asp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	asp.visibility_range_end = 30.0
 	spider.add_child(asp)
 
 	var col := CollisionShape3D.new()
 	col.name = "CollisionShape3D"
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.0, 1.0, 0.8)
-	col.shape = shape
+	col.shape = assets["spider_shape"]
 	spider.add_child(col)
 
 	root.add_child(spider)
@@ -920,9 +922,11 @@ static func _create_coin(root: Node3D, assets: Dictionary, pos: Vector3) -> void
 	coin.position = pos
 
 	var sp := Sprite3D.new()
+	sp.name = "Sprite3D"
 	sp.pixel_size = 0.0056
 	sp.shaded = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.visibility_range_end = 26.0
 	sp.texture = assets["coin"]
 	coin.add_child(sp)
 
@@ -937,3 +941,9 @@ static func _make_sphere(r: float) -> SphereShape3D:
 	var s := SphereShape3D.new()
 	s.radius = r
 	return s
+
+
+static func _make_box(sz: Vector3) -> BoxShape3D:
+	var b := BoxShape3D.new()
+	b.size = sz
+	return b

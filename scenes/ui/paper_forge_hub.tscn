@@ -84,10 +84,10 @@ mouse_filter = 2
 [node name="BookbinderBubble" type="PanelContainer" parent="SafeMargin/RootControl/LeftStage"]
 visible = false
 layout_mode = 1
-offset_left = 16.0
-offset_top = 82.0
-offset_right = 360.0
-offset_bottom = 176.0
+offset_left = 18.0
+offset_top = 68.0
+offset_right = 366.0
+offset_bottom = 188.0
 
 [node name="BubbleLbl" type="Label" parent="SafeMargin/RootControl/LeftStage/BookbinderBubble"]
 layout_mode = 2
@@ -130,11 +130,12 @@ layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="BtnHome" type="Button" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
-custom_minimum_size = Vector2(48, 40)
+[node name="BtnHome" type="TextureButton" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
+custom_minimum_size = Vector2(46, 46)
 layout_mode = 2
 size_flags_vertical = 4
-text = "←"
+ignore_texture_size = true
+stretch_mode = 5
 
 [node name="CoinRow" type="HBoxContainer" parent="SafeMargin/RootControl/TopLeftRibbon/TopLeftHBox"]
 layout_mode = 2
@@ -262,7 +263,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="LedgerSheet" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol"]
-clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -271,7 +271,6 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="UpperContent" type="PanelContainer" parent="SafeMargin/RootControl/RightLedgerCol/LedgerSheet/LedgerVBox"]
-clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -486,10 +485,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Bản Đồ Hành Trình 5 Chương"
 
-[node name="BtnCloseMap" type="Button" parent="WorldMapModal/ModalFrame/ModalVBox/ModalTop"]
-custom_minimum_size = Vector2(130, 46)
+[node name="BtnCloseMap" type="TextureButton" parent="WorldMapModal/ModalFrame/ModalVBox/ModalTop"]
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
-text = "Đóng"
+ignore_texture_size = true
+stretch_mode = 5
 
 [node name="MapHost" type="PanelContainer" parent="WorldMapModal/ModalFrame/ModalVBox"]
 layout_mode = 2

@@ -24,6 +24,7 @@ extends Control
 var _kiri_frames: Array[Texture2D] = []
 var _npc_frames: Array[Texture2D] = []
 var _anim_time: float = 0.0
+var _btn_sound: TextureButton = null
 
 
 func _ready() -> void:
@@ -31,6 +32,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area)
 
 	_apply_papercraft_theme()
+	_setup_sound_button()
 	_load_showcase_frames()
 	_refresh_buttons()
 
@@ -62,26 +64,47 @@ func _begin_new_adventure() -> void:
 
 
 func _apply_papercraft_theme() -> void:
-	var frame_sb := PaperTopHudStyle.make_9slice("tophud_bar_9slice.png", 26.0, 26.0, 22.0, 24.0, 22.0, 22.0, 20.0, 20.0)
-	if left_showcase:
-		left_showcase.add_theme_stylebox_override("panel", frame_sb)
-	if title_card:
-		title_card.add_theme_stylebox_override("panel", frame_sb.duplicate())
-	if confirm_card:
-		confirm_card.add_theme_stylebox_override("panel", frame_sb.duplicate())
+	PaperTopHudStyle.style_popup_frame(left_showcase, "pause", 22.0, 20.0)
+	PaperTopHudStyle.style_popup_frame(title_card, "pause", 24.0, 22.0)
+	PaperTopHudStyle.style_popup_frame(confirm_card, "pause", 24.0, 22.0)
 
 	PaperTopHudStyle.style_dark_pill(progress_pill, 18.0, 8.0)
 	PaperTopHudStyle.style_label(main_title, 46, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 5)
-	PaperTopHudStyle.style_label(sub_title, 22, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
-	PaperTopHudStyle.style_label(progress_lbl, 17, PaperTopHudStyle.SKY_TEXT, PaperTopHudStyle.INK, 2)
-	PaperTopHudStyle.style_label(showcase_caption, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
+	PaperTopHudStyle.style_label(sub_title, 22, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
+	PaperTopHudStyle.style_label(progress_lbl, 17, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
+	PaperTopHudStyle.style_label(showcase_caption, 18, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 
 	if confirm_title:
-		PaperTopHudStyle.style_label(confirm_title, 26, PaperTopHudStyle.GOLD_TEXT, PaperTopHudStyle.INK, 4)
+		PaperTopHudStyle.style_label(confirm_title, 26, Color(0.68, 0.16, 0.10, 1.0), Color(1, 1, 1, 0), 0)
 	if confirm_body:
-		PaperTopHudStyle.style_label(confirm_body, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 2)
+		PaperTopHudStyle.style_label(confirm_body, 18, PaperTopHudStyle.INK, Color(1, 1, 1, 0), 0)
 	PaperTopHudStyle.style_button(btn_confirm_yes, "red", 20)
-	PaperTopHudStyle.style_button(btn_confirm_no, "cream", 20)
+	PaperTopHudStyle.style_button(btn_confirm_no, "blue", 20)
+
+
+func _setup_sound_button() -> void:
+	_btn_sound = PaperTopHudStyle.make_icon_button("touch_controls/touch_btn_sound_on.png", Vector2(54, 54))
+	_btn_sound.name = "BtnSound"
+	_btn_sound.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_btn_sound.offset_left = -76.0
+	_btn_sound.offset_top = 20.0
+	_btn_sound.offset_right = -22.0
+	_btn_sound.offset_bottom = 74.0
+	add_child(_btn_sound)
+	_refresh_sound_icon()
+	_btn_sound.pressed.connect(func():
+		AudioManager.toggle_mute()
+		if not AudioManager.is_muted:
+			AudioManager.play_sfx("ui_click", -4.0)
+		GameManager.save_progress()
+	)
+	AudioManager.audio_settings_changed.connect(func(_m: bool, _v: float): _refresh_sound_icon())
+
+
+func _refresh_sound_icon() -> void:
+	if _btn_sound:
+		var path := "touch_controls/touch_btn_sound_off.png" if AudioManager.is_muted else "touch_controls/touch_btn_sound_on.png"
+		_btn_sound.texture_normal = PaperTopHudStyle.load_tex(path)
 
 
 func _refresh_buttons() -> void:
@@ -93,12 +116,12 @@ func _refresh_buttons() -> void:
 	if has_save:
 		var ch := GameManager.get_chapter_for_level(next_lvl)
 		progress_lbl.text = "Màn %d/50 · Chương %d · %d/5 Ngọc · %d Xu" % [next_lvl, ch, GameManager.jade_shards, GameManager.coins]
-		PaperTopHudStyle.style_button(btn_continue, "red", 24)
-		PaperTopHudStyle.style_button(btn_new_game, "cream", 22)
+		PaperTopHudStyle.style_button(btn_continue, "green", 24)
+		PaperTopHudStyle.style_button(btn_new_game, "blue", 22)
 	else:
 		progress_lbl.text = "Hành trình Cắt Giấy 50 Màn · 5 Chương"
-		PaperTopHudStyle.style_button(btn_continue, "cream", 22)
-		PaperTopHudStyle.style_button(btn_new_game, "red", 24)
+		PaperTopHudStyle.style_button(btn_continue, "blue", 22)
+		PaperTopHudStyle.style_button(btn_new_game, "green", 24)
 
 
 func _load_showcase_frames() -> void:
@@ -109,13 +132,13 @@ func _load_showcase_frames() -> void:
 		wid = GameManager.equipped_weapons[0]
 	var lvl := GameManager.get_weapon_level(wid)
 	for i in range(2):
-		var kp := "res://assets/textures/kiri_weapons/%s/lv%d/idle_%d.png" % [wid, clampi(lvl, 1, 5), i]
-		if ResourceLoader.exists(kp):
-			_kiri_frames.append(load(kp) as Texture2D)
+		var kt := SpriteHelper25D.load_cached_tex("res://assets/textures/kiri_weapons/%s/lv%d/idle_%d.png" % [wid, clampi(lvl, 1, 5), i])
+		if kt:
+			_kiri_frames.append(kt)
 	for i in range(4):
-		var np := "res://assets/textures/npcs/bookbinder/idle_%d.png" % i
-		if ResourceLoader.exists(np):
-			_npc_frames.append(load(np) as Texture2D)
+		var nt := SpriteHelper25D.load_cached_tex("res://assets/textures/npcs/bookbinder/idle_%d.png" % i)
+		if nt:
+			_npc_frames.append(nt)
 	if not _kiri_frames.is_empty() and kiri_sprite:
 		kiri_sprite.texture = _kiri_frames[0]
 	if not _npc_frames.is_empty() and bookbinder_sprite:
@@ -125,9 +148,13 @@ func _load_showcase_frames() -> void:
 func _process(delta: float) -> void:
 	_anim_time += delta
 	if not _kiri_frames.is_empty() and kiri_sprite:
-		kiri_sprite.texture = _kiri_frames[int(floor(_anim_time * 4.2)) % _kiri_frames.size()]
+		var k_tex := _kiri_frames[int(floor(_anim_time * 4.2)) % _kiri_frames.size()]
+		if kiri_sprite.texture != k_tex:
+			kiri_sprite.texture = k_tex
 	if not _npc_frames.is_empty() and bookbinder_sprite:
-		bookbinder_sprite.texture = _npc_frames[int(floor(_anim_time * 5.2)) % _npc_frames.size()]
+		var n_tex := _npc_frames[int(floor(_anim_time * 5.2)) % _npc_frames.size()]
+		if bookbinder_sprite.texture != n_tex:
+			bookbinder_sprite.texture = n_tex
 
 
 func _apply_safe_area() -> void:

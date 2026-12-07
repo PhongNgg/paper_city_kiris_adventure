@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui/world_map_5_chapters_fhd.png" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_paper/icon_crest.png" id="3_crest"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/popups/popup_reward_ribbon.png" id="3_crest"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -112,7 +112,7 @@ alignment = 1
 theme_override_constants/separation = 10
 
 [node name="CrestIcon" type="TextureRect" parent="SafeMargin/CenterHBox/TitleCard/TitleVBox/CrestRow"]
-custom_minimum_size = Vector2(48, 48)
+custom_minimum_size = Vector2(184, 60)
 layout_mode = 2
 texture = ExtResource("3_crest")
 expand_mode = 1

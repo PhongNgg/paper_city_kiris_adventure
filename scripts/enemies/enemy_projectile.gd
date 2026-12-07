@@ -11,6 +11,60 @@ var spin_speed: float = 7.0
 
 var _mesh_node: MeshInstance3D
 
+static var _shape_cache: Dictionary = {}
+static var _sphere_mesh_cache: Dictionary = {}
+static var _box_mesh_cache: Dictionary = {}
+static var _mat_cache: Dictionary = {}
+
+
+static func clear_cache() -> void:
+	_shape_cache.clear()
+	_sphere_mesh_cache.clear()
+	_box_mesh_cache.clear()
+	_mat_cache.clear()
+
+
+static func _get_shared_shape(radius: float) -> SphereShape3D:
+	var key := int(round(radius * 100.0))
+	if _shape_cache.has(key):
+		return _shape_cache[key] as SphereShape3D
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	_shape_cache[key] = shape
+	return shape
+
+
+static func _get_shared_mesh(radius: float, is_shockwave: bool) -> Mesh:
+	var key := int(round(radius * 100.0))
+	if is_shockwave:
+		if _box_mesh_cache.has(key):
+			return _box_mesh_cache[key] as BoxMesh
+		var box := BoxMesh.new()
+		box.size = Vector3(radius * 2.2, radius * 1.4, 0.35)
+		_box_mesh_cache[key] = box
+		return box
+	if _sphere_mesh_cache.has(key):
+		return _sphere_mesh_cache[key] as SphereMesh
+	var sph := SphereMesh.new()
+	sph.radius = radius
+	sph.height = radius * 2.0
+	sph.radial_segments = 8
+	sph.rings = 4
+	_sphere_mesh_cache[key] = sph
+	return sph
+
+
+static func _get_shared_mat(color: Color) -> StandardMaterial3D:
+	var key := color.to_html(false)
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color.lightened(0.14)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_cache[key] = mat
+	return mat
+
+
 static func spawn(
 	parent: Node,
 	pos: Vector3,
@@ -35,36 +89,19 @@ static func spawn(
 	proj.spin_speed = 0.0 if is_shockwave else 8.0
 
 	var col := CollisionShape3D.new()
-	var shape := SphereShape3D.new()
-	shape.radius = radius
-	col.shape = shape
+	col.shape = _get_shared_shape(radius)
 	proj.add_child(col)
 
 	var mi := MeshInstance3D.new()
-	if is_shockwave:
-		var box := BoxMesh.new()
-		box.size = Vector3(radius * 2.2, radius * 1.4, 0.35)
-		mi.mesh = box
-	else:
-		var sph := SphereMesh.new()
-		sph.radius = radius
-		sph.height = radius * 2.0
-		sph.radial_segments = 10
-		sph.rings = 6
-		mi.mesh = sph
-
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 1.4
-	mat.roughness = 0.35
-	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.mesh = _get_shared_mesh(radius, is_shockwave)
+	mi.material_override = _get_shared_mat(color)
 	proj.add_child(mi)
 	proj._mesh_node = mi
 
 	parent.add_child(proj)
 	proj.global_position = Vector3(pos.x, pos.y, 0.0)
+	proj.reset_physics_interpolation()
 	return proj
 
 func _ready() -> void:
@@ -97,10 +134,12 @@ func _on_body_entered(body: Node3D) -> void:
 				if is_instance_valid(target_body) and target_body.has_method("set_in_mud"):
 					target_body.set_in_mud(false)
 			)
-		if is_inside_tree() and tree != null and tree.current_scene != null:
-			PaperVFX.spawn_confetti(tree.current_scene, hit_pos, hit_color, 8)
+		var vfx_p: Node = get_parent() if get_parent() != null else (tree.current_scene if tree != null else null)
+		if is_inside_tree() and vfx_p != null:
+			PaperVFX.spawn_confetti(vfx_p, hit_pos, hit_color, 8)
 		queue_free()
 	elif body is StaticBody3D:
-		if spin_speed != 0.0 and tree != null and tree.current_scene != null:
-			PaperVFX.spawn_confetti(tree.current_scene, hit_pos, hit_color, 6)
+		var vfx_p: Node = get_parent() if get_parent() != null else (tree.current_scene if tree != null else null)
+		if spin_speed != 0.0 and vfx_p != null:
+			PaperVFX.spawn_confetti(vfx_p, hit_pos, hit_color, 6)
 			queue_free()
