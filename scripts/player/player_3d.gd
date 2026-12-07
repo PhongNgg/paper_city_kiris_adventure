@@ -53,6 +53,8 @@ var _dash_cooldown_timer: float = 0.0
 var _dash_dir: int = 1
 var _last_tap_dir: int = 0
 var _last_tap_time: float = 0.0
+var _is_defeated: bool = false
+var _is_victorious: bool = false
 
 
 func _ready() -> void:
@@ -66,6 +68,7 @@ func _ready() -> void:
 	GameManager.weapons_changed.connect(_on_weapons_changed)
 	GameManager.shield_changed.connect(_on_shield_changed)
 	GameManager.player_hp_changed.connect(_on_player_hp_changed)
+	GameManager.level_victory.connect(_on_level_victory)
 
 	if kiri_rig:
 		kiri_rig.footstep_triggered.connect(_on_footstep)
@@ -135,6 +138,22 @@ func _on_footstep(_world_pos: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 	velocity.z = 0.0
+
+	if _is_defeated:
+		velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
+		if not is_on_floor():
+			velocity.y -= gravity_down * delta
+		move_and_slide()
+		_update_character_animation(delta)
+		return
+
+	if _is_victorious:
+		velocity.x = move_toward(velocity.x, 0.0, 22.0 * delta)
+		if not is_on_floor():
+			velocity.y -= gravity_down * delta
+		move_and_slide()
+		_update_character_animation(delta)
+		return
 
 	_prev_vy = velocity.y
 	_update_timers(delta)
@@ -501,7 +520,7 @@ func _check_stomp_on_enemies() -> void:
 
 
 func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
-	if invulnerable_timer > 0.0:
+	if invulnerable_timer > 0.0 or _is_defeated or _is_victorious:
 		return
 
 	# Vật phẩm Bong Bóng Bìa chặn 100% 1 đòn và đẩy lùi quái gần
@@ -556,7 +575,40 @@ func take_damage(amount: int = 12, knockback: Vector3 = Vector3.ZERO) -> void:
 		elif DisplayServer.get_name() == "headless":
 			GameManager.restart_current_level()
 		else:
-			GameManager.player_defeated.emit()
+			_trigger_defeat_sequence()
+
+
+func _trigger_defeat_sequence() -> void:
+	if _is_defeated:
+		return
+	_is_defeated = true
+	invulnerable_timer = 99.0
+	velocity = Vector3(-float(facing_dir) * 2.8, 5.2, 0.0)
+	if kiri_rig:
+		kiri_rig.trigger_defeat()
+	PaperVFX.spawn_confetti(_spawn_parent(), global_position + Vector3(0.0, 0.85, 0.0), Color(0.96, 0.30, 0.24, 1.0), 16)
+	var tree := get_tree()
+	if tree != null:
+		tree.create_timer(0.55).timeout.connect(func():
+			if is_instance_valid(self) and _is_defeated:
+				GameManager.player_defeated.emit()
+		)
+	else:
+		GameManager.player_defeated.emit()
+
+
+func _on_level_victory(_reward_coins: int, _dropped_jade: bool, _next_path: String) -> void:
+	if _is_victorious or _is_defeated:
+		return
+	_is_victorious = true
+	invulnerable_timer = 99.0
+	velocity = Vector3(0.0, jump_velocity * 0.70, 0.0)
+	if kiri_rig:
+		kiri_rig.trigger_victory()
+	var sp := _spawn_parent()
+	if sp != null:
+		PaperVFX.spawn_confetti(sp, global_position + Vector3(-0.35, 1.25, 0.0), Color(1.0, 0.86, 0.28, 1.0), 16)
+		PaperVFX.spawn_confetti(sp, global_position + Vector3(0.35, 1.35, 0.0), Color(0.38, 0.96, 0.62, 1.0), 16)
 
 
 func _revive_in_place() -> void:

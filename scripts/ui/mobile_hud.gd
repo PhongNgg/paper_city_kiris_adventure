@@ -56,11 +56,12 @@ var _boss_portrait_rect: TextureRect = null
 var _boss_bar: ProgressBar = null
 var _boss_label: Label = null
 var _boss_warn_banner: Control = null
+var _boss_warn_kicker: Label = null
 var _boss_warn_lbl: Label = null
+var _boss_warn_line: ColorRect = null
+var _boss_warn_tween: Tween = null
 var _story_portrait_wrap: Control = null
 
-var _attack_weapon_icon: TextureRect = null
-var _attack_badge_bg: TextureRect = null
 var _attack_ribbon_lbl: Label = null
 var _swap_weapon_icon: TextureRect = null
 
@@ -69,18 +70,31 @@ var _btn_pause_sound: TextureButton = null
 var _vol_slider: HSlider = null
 var _vol_dirty: bool = false
 var _defeat_modal: ColorRect = null
+var _defeat_card: PanelContainer = null
+var _defeat_title_lbl: Label = null
 var _defeat_body_lbl: Label = null
+var _defeat_btn_row: HBoxContainer = null
+var _defeat_tween: Tween = null
 var _vic_coins_lbl: Label = null
 var _vic_crane_icons: Array[TextureRect] = []
+var _vic_letter_lbls: Array[Label] = []
 var _btn_victory_forge: Button = null
+var _victory_tween: Tween = null
 
 
 func _ready() -> void:
 	PaperTopHudStyle.apply_safe_area(safe_margin, 14, 14, 14, 8, 0.0)
 	get_viewport().size_changed.connect(_apply_safe_area)
 
-	# Pre-cache portrait của Boss chương hiện tại và Kiri để không khựng khi bật hội thoại giữa màn
-	SpriteHelper25D.load_cached_tex("res://assets/textures/rendered/boss_ch%d.png" % clampi(GameManager.get_current_chapter(), 1, 5))
+	# Pre-cache portrait của Boss chương hiện tại để không khựng khi bật hội thoại giữa màn
+	const _BOSS_PORTRAIT_PATHS: Array[String] = [
+		"res://assets/textures/bosses_2d/boss_ch1_croc/idle.png",
+		"res://assets/textures/bosses_2d/boss_ch2_spider/idle.png",
+		"res://assets/textures/bosses_2d/boss_ch3_sludge/idle.png",
+		"res://assets/textures/bosses_2d/boss_ch4_robot/idle.png",
+		"res://assets/textures/bosses_2d/boss_ch5_architect/idle.png",
+	]
+	SpriteHelper25D.load_cached_tex(_BOSS_PORTRAIT_PATHS[clampi(GameManager.get_current_chapter() - 1, 0, 4)])
 
 	_apply_papercraft_hud_theme()
 	_build_pause_and_defeat_modals()
@@ -259,52 +273,59 @@ func _apply_papercraft_hud_theme() -> void:
 		_boss_warn_banner.visible = false
 		_boss_warn_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_boss_warn_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_boss_warn_banner.offset_left = -200.0
-		_boss_warn_banner.offset_top = 104.0
-		_boss_warn_banner.offset_right = 200.0
-		_boss_warn_banner.offset_bottom = 246.0
-		_boss_warn_banner.pivot_offset = Vector2(200.0, 71.0)
+		_boss_warn_banner.offset_left = -460.0
+		_boss_warn_banner.offset_top = 114.0
+		_boss_warn_banner.offset_right = 460.0
+		_boss_warn_banner.offset_bottom = 236.0
+		_boss_warn_banner.pivot_offset = Vector2(460.0, 61.0)
 
-		var warn_card := PanelContainer.new()
-		warn_card.name = "BossWarnCard"
-		warn_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		warn_card.set_anchors_preset(Control.PRESET_FULL_RECT)
-		warn_card.offset_left = 10.0
-		warn_card.offset_top = 36.0
-		warn_card.offset_right = -10.0
-		warn_card.offset_bottom = 0.0
-		PaperTopHudStyle.style_popup_frame(warn_card, "pause", 26.0, 16.0)
-		_boss_warn_banner.add_child(warn_card)
+		var boss_font := _make_boss_title_font()
+		var boss_vbox := VBoxContainer.new()
+		boss_vbox.name = "BossTitleVBox"
+		boss_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boss_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+		boss_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		boss_vbox.add_theme_constant_override("separation", 4)
+		_boss_warn_banner.add_child(boss_vbox)
 
-		var warn_margin := MarginContainer.new()
-		warn_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		warn_margin.add_theme_constant_override("margin_left", 8)
-		warn_margin.add_theme_constant_override("margin_right", 8)
-		warn_margin.add_theme_constant_override("margin_top", 14)
-		warn_margin.add_theme_constant_override("margin_bottom", 4)
-		warn_card.add_child(warn_margin)
+		_boss_warn_kicker = Label.new()
+		_boss_warn_kicker.name = "BossKicker"
+		_boss_warn_kicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_warn_kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_boss_warn_kicker.text = "— BOSS —"
+		_boss_warn_kicker.add_theme_font_override("font", boss_font)
+		PaperTopHudStyle.style_label(_boss_warn_kicker, 18, Color(1.0, 0.42, 0.28, 1.0), Color(0.18, 0.02, 0.02, 1.0), 5)
+		boss_vbox.add_child(_boss_warn_kicker)
 
 		_boss_warn_lbl = Label.new()
+		_boss_warn_lbl.name = "BossTitleLabel"
+		_boss_warn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_boss_warn_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_boss_warn_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_boss_warn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_boss_warn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_boss_warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		PaperTopHudStyle.style_label(_boss_warn_lbl, 22, Color(0.68, 0.14, 0.08, 1.0), Color(1, 1, 1, 0), 0)
-		warn_margin.add_child(_boss_warn_lbl)
+		_boss_warn_lbl.add_theme_font_override("font", boss_font)
+		_boss_warn_lbl.add_theme_font_size_override("font_size", 42)
+		_boss_warn_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62, 1.0))
+		_boss_warn_lbl.add_theme_color_override("font_outline_color", Color(0.26, 0.03, 0.02, 1.0))
+		_boss_warn_lbl.add_theme_constant_override("outline_size", 10)
+		_boss_warn_lbl.add_theme_color_override("font_shadow_color", Color(0.06, 0.01, 0.01, 0.92))
+		_boss_warn_lbl.add_theme_constant_override("shadow_offset_x", 0)
+		_boss_warn_lbl.add_theme_constant_override("shadow_offset_y", 5)
+		_boss_warn_lbl.add_theme_constant_override("shadow_outline_size", 8)
+		boss_vbox.add_child(_boss_warn_lbl)
 
-		var warn_ribbon := TextureRect.new()
-		warn_ribbon.name = "BossWarnRibbon"
-		warn_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		warn_ribbon.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		warn_ribbon.offset_left = -110.0
-		warn_ribbon.offset_top = 0.0
-		warn_ribbon.offset_right = 110.0
-		warn_ribbon.offset_bottom = 104.0
-		warn_ribbon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		warn_ribbon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		warn_ribbon.texture = _load_ui_tex("popups/popup_boss_warning_banner.png")
-		_boss_warn_banner.add_child(warn_ribbon)
+		var line_center := CenterContainer.new()
+		line_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boss_vbox.add_child(line_center)
+
+		_boss_warn_line = ColorRect.new()
+		_boss_warn_line.name = "BossTitleUnderline"
+		_boss_warn_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_warn_line.custom_minimum_size = Vector2(300.0, 3.0)
+		_boss_warn_line.color = Color(0.96, 0.34, 0.20, 0.92)
+		_boss_warn_line.pivot_offset = Vector2(150.0, 1.5)
+		line_center.add_child(_boss_warn_line)
 
 		root_ctrl.add_child(_boss_warn_banner)
 
@@ -353,6 +374,7 @@ func _apply_papercraft_hud_theme() -> void:
 		victory_panel.offset_right = 235.0
 		victory_panel.offset_top = -238.0
 		victory_panel.offset_bottom = 238.0
+		victory_panel.pivot_offset = Vector2(235.0, 238.0)
 
 		if victory_vbox:
 			victory_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -377,6 +399,7 @@ func _apply_papercraft_hud_theme() -> void:
 			var char_count := title_str.length()
 			var rw := 320.0
 			var rh := 96.0
+			_vic_letter_lbls.clear()
 			for i in range(char_count):
 				var t := (float(i) - float(char_count - 1) * 0.5) / (float(char_count - 1) * 0.5)
 				var cx := rw * (0.5 + t * 0.25)
@@ -392,6 +415,7 @@ func _apply_papercraft_hud_theme() -> void:
 				ch_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				PaperTopHudStyle.style_label(ch_lbl, 25, PaperTopHudStyle.CREAM_TEXT, ink, 4)
 				rib_wrap.add_child(ch_lbl)
+				_vic_letter_lbls.append(ch_lbl)
 
 			victory_vbox.add_child(rib_wrap)
 			victory_vbox.move_child(rib_wrap, 0)
@@ -431,6 +455,7 @@ func _apply_papercraft_hud_theme() -> void:
 			for _ci in range(3):
 				var ic_crane := TextureRect.new()
 				ic_crane.custom_minimum_size = Vector2(34, 34)
+				ic_crane.pivot_offset = Vector2(17, 17)
 				ic_crane.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				ic_crane.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				ic_crane.texture = _tex_crane_empty if _tex_crane_empty else _load_ui_tex("hud/hud_crane_empty.png")
@@ -591,25 +616,27 @@ func _build_pause_and_defeat_modals() -> void:
 	_defeat_modal.color = Color(0.08, 0.02, 0.01, 0.78)
 	add_child(_defeat_modal)
 
-	var d_card := PanelContainer.new()
-	d_card.set_anchors_preset(Control.PRESET_CENTER)
-	d_card.offset_left = -240.0
-	d_card.offset_top = -165.0
-	d_card.offset_right = 240.0
-	d_card.offset_bottom = 165.0
-	PaperTopHudStyle.style_popup_frame(d_card, "defeat", 36.0, 32.0)
-	_defeat_modal.add_child(d_card)
+	_defeat_card = PanelContainer.new()
+	_defeat_card.set_anchors_preset(Control.PRESET_CENTER)
+	_defeat_card.offset_left = -240.0
+	_defeat_card.offset_top = -165.0
+	_defeat_card.offset_right = 240.0
+	_defeat_card.offset_bottom = 165.0
+	_defeat_card.pivot_offset = Vector2(240.0, 165.0)
+	PaperTopHudStyle.style_popup_frame(_defeat_card, "defeat", 36.0, 32.0)
+	_defeat_modal.add_child(_defeat_card)
 
 	var d_vbox := VBoxContainer.new()
 	d_vbox.add_theme_constant_override("separation", 14)
 	d_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	d_card.add_child(d_vbox)
+	_defeat_card.add_child(d_vbox)
 
-	var d_title := Label.new()
-	d_title.text = Loc.pick("KIRI GỤC NGÃ!", "DEFEATED!")
-	d_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PaperTopHudStyle.style_label(d_title, 28, Color(0.98, 0.34, 0.24, 1.0), PaperTopHudStyle.INK, 4)
-	d_vbox.add_child(d_title)
+	_defeat_title_lbl = Label.new()
+	_defeat_title_lbl.text = Loc.pick("KIRI GỤC NGÃ!", "DEFEATED!")
+	_defeat_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_defeat_title_lbl.pivot_offset = Vector2(180.0, 20.0)
+	PaperTopHudStyle.style_label(_defeat_title_lbl, 28, Color(0.98, 0.34, 0.24, 1.0), PaperTopHudStyle.INK, 4)
+	d_vbox.add_child(_defeat_title_lbl)
 
 	_defeat_body_lbl = Label.new()
 	_defeat_body_lbl.text = Loc.pick("Hết 3 Tim Giấy! Hãy thử lại hoặc về Lò Rèn nâng cấp trang bị.", "Out of 3 Paper Hearts! Try again or upgrade gear at the Forge.")
@@ -618,21 +645,21 @@ func _build_pause_and_defeat_modals() -> void:
 	PaperTopHudStyle.style_label(_defeat_body_lbl, 18, PaperTopHudStyle.CREAM_TEXT, PaperTopHudStyle.INK, 3)
 	d_vbox.add_child(_defeat_body_lbl)
 
-	var d_row := HBoxContainer.new()
-	d_row.add_theme_constant_override("separation", 12)
-	d_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	d_vbox.add_child(d_row)
+	_defeat_btn_row = HBoxContainer.new()
+	_defeat_btn_row.add_theme_constant_override("separation", 12)
+	_defeat_btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	d_vbox.add_child(_defeat_btn_row)
 
 	var btn_d_retry_ic := PaperTopHudStyle.make_icon_button("buttons/btn_retry_loop.png", Vector2(54, 54))
 	btn_d_retry_ic.pressed.connect(_retry_from_defeat)
-	d_row.add_child(btn_d_retry_ic)
+	_defeat_btn_row.add_child(btn_d_retry_ic)
 
 	var btn_d_retry := Button.new()
 	btn_d_retry.text = Loc.pick("THỬ LẠI", "RETRY")
 	btn_d_retry.custom_minimum_size = Vector2(170, 52)
 	PaperTopHudStyle.style_button(btn_d_retry, "green", 19)
 	btn_d_retry.pressed.connect(_retry_from_defeat)
-	d_row.add_child(btn_d_retry)
+	_defeat_btn_row.add_child(btn_d_retry)
 
 	var btn_d_forge := Button.new()
 	btn_d_forge.text = Loc.pick("LÒ RÈN", "FORGE")
@@ -643,7 +670,7 @@ func _build_pause_and_defeat_modals() -> void:
 		_defeat_modal.visible = false
 		GameManager.go_to_paper_forge()
 	)
-	d_row.add_child(btn_d_forge)
+	_defeat_btn_row.add_child(btn_d_forge)
 
 
 func _open_pause_modal() -> void:
@@ -705,8 +732,8 @@ func _apply_touch_btn(btn: TouchScreenButton, tex_file: String, pos: Vector2, sc
 		if cs == null:
 			cs = CircleShape2D.new()
 			btn.shape = cs
-		# Hitbox lớn hơn hình nút ~12% (0.56 * width -> đường kính 1.12x) để bấm không bị hụt
-		cs.radius = t_norm.get_size().x * 0.56
+		# Hitbox lớn hơn hình nút ~4% (0.52 * width) để nhạy tay nhưng không bị chồng lấn gây bấm nhầm nút kế bên
+		cs.radius = t_norm.get_size().x * 0.52
 		btn.shape_centered = true
 		btn.set_meta("base_size", t_norm.get_size())
 	btn.set_meta("base_pos", pos)
@@ -742,33 +769,12 @@ func _apply_touch_btn(btn: TouchScreenButton, tex_file: String, pos: Vector2, sc
 
 
 func _set_attack_pressed_visual(is_pressed: bool) -> void:
-	if _attack_badge_bg:
-		_attack_badge_bg.position = Vector2(6, 12) if is_pressed else Vector2(4, 6)
-	if _attack_weapon_icon:
-		_attack_weapon_icon.position = Vector2(22, 28) if is_pressed else Vector2(20, 22)
-		_attack_weapon_icon.size = Vector2(78, 78) if is_pressed else Vector2(82, 82)
 	if _attack_ribbon_lbl:
 		_attack_ribbon_lbl.position = Vector2(48, 250) if is_pressed else Vector2(48, 246)
 
 
 func _setup_papercraft_touch_buttons() -> void:
 	if btn_attack:
-		_attack_badge_bg = TextureRect.new()
-		_attack_badge_bg.name = "WeaponBadgeBg"
-		_attack_badge_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_attack_badge_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_attack_badge_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_attack_badge_bg.size = Vector2(114, 114)
-		_attack_badge_bg.texture = _load_ui_tex("forge_kit/ui_socket_charm.png")
-		btn_attack.add_child(_attack_badge_bg)
-
-		_attack_weapon_icon = TextureRect.new()
-		_attack_weapon_icon.name = "ActiveWeaponIcon"
-		_attack_weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_attack_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_attack_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		btn_attack.add_child(_attack_weapon_icon)
-
 		_attack_ribbon_lbl = btn_attack.get_node_or_null("Lbl") as Label
 		if _attack_ribbon_lbl:
 			_attack_ribbon_lbl.size = Vector2(210, 44)
@@ -807,11 +813,12 @@ func _setup_papercraft_touch_buttons() -> void:
 
 func _layout_touch_controls() -> void:
 	var k := PaperTopHudStyle.get_touch_scale(self)
-	var edge_inset_x := 0.0
-	var edge_inset_bottom := 0.0
+	# Đẩy cụm nút lên cao hơn mép dưới và lùi vào trong để đúng tầm ngón cái trên mobile, tránh bấm nhầm / chạm thanh cử chỉ
+	var edge_inset_x := 34.0 * k
+	var edge_inset_bottom := 34.0 * k
 
 	if bottom_left:
-		var bl_w := 296.0 * k
+		var bl_w := 312.0 * k
 		var bl_h := 136.0 * k
 		bottom_left.offset_left = edge_inset_x
 		bottom_left.offset_right = edge_inset_x + bl_w
@@ -819,18 +826,18 @@ func _layout_touch_controls() -> void:
 		bottom_left.offset_top = -(edge_inset_bottom + bl_h)
 
 	if bottom_right:
-		var br_w := 326.0 * k
-		var br_h := 274.0 * k
+		var br_w := 346.0 * k
+		var br_h := 332.0 * k
 		bottom_right.offset_right = -edge_inset_x
 		bottom_right.offset_left = -(edge_inset_x + br_w)
 		bottom_right.offset_bottom = -edge_inset_bottom
 		bottom_right.offset_top = -(edge_inset_bottom + br_h)
 
 	_apply_touch_btn(btn_left, "touch_controls/touch_btn_left.png", Vector2(0, 0) * k, Vector2(0.465, 0.465) * k, 0.96)
-	_apply_touch_btn(btn_right, "touch_controls/touch_btn_right.png", Vector2(162, 0) * k, Vector2(0.465, 0.465) * k, 0.96)
-	_apply_touch_btn(btn_swap, "forge_kit/ui_slot_weapon.png", Vector2(214, 0) * k, Vector2(0.34, 0.34) * k, 0.96)
-	_apply_touch_btn(btn_jump, "touch_controls/touch_btn_jump.png", Vector2(8, 138) * k, Vector2(0.43, 0.43) * k, 0.96)
-	_apply_touch_btn(btn_attack, "touch_controls/touch_btn_attack.png", Vector2(160, 108) * k, Vector2(0.54, 0.54) * k, 1.0, false)
+	_apply_touch_btn(btn_right, "touch_controls/touch_btn_right.png", Vector2(178, 0) * k, Vector2(0.465, 0.465) * k, 0.96)
+	_apply_touch_btn(btn_swap, "forge_kit/ui_slot_weapon.png", Vector2(226, 0) * k, Vector2(0.34, 0.34) * k, 0.96)
+	_apply_touch_btn(btn_jump, "touch_controls/touch_btn_jump.png", Vector2(0, 198) * k, Vector2(0.43, 0.43) * k, 0.96)
+	_apply_touch_btn(btn_attack, "touch_controls/touch_btn_attack.png", Vector2(176, 118) * k, Vector2(0.54, 0.54) * k, 1.0, false)
 
 
 func _process(delta: float) -> void:
@@ -838,10 +845,6 @@ func _process(delta: float) -> void:
 		_story_timer -= delta
 		if _story_timer <= 0.0:
 			story_banner.visible = false
-	if _boss_warn_banner and _boss_warn_banner.visible:
-		_boss_warn_timer -= delta
-		if _boss_warn_timer <= 0.0:
-			_boss_warn_banner.visible = false
 
 
 func _apply_safe_area() -> void:
@@ -910,21 +913,6 @@ func _on_weapons_changed(weapons: Array, active_index: int) -> void:
 	if btn_swap:
 		btn_swap.modulate.a = 0.38 if weapons.size() <= 1 else 0.96
 
-	if _attack_weapon_icon:
-		if active_w != null:
-			var lvl := GameManager.get_weapon_level(active_w.weapon_id)
-			var wtex := active_w.get_equipment_texture(lvl)
-			if _attack_weapon_icon.texture != wtex:
-				_attack_weapon_icon.texture = wtex
-			_attack_weapon_icon.visible = true
-			if _attack_badge_bg:
-				_attack_badge_bg.visible = true
-		else:
-			_attack_weapon_icon.texture = null
-			_attack_weapon_icon.visible = false
-			if _attack_badge_bg:
-				_attack_badge_bg.visible = false
-
 	if _swap_weapon_icon:
 		if weapons.size() > 1:
 			var next_idx := (active_index + 1) % weapons.size()
@@ -958,6 +946,50 @@ func _on_weapons_changed(weapons: Array, active_index: int) -> void:
 			_attack_ribbon_lbl.text = next_lbl
 
 
+func _make_boss_title_font() -> Font:
+	var sf := SystemFont.new()
+	sf.font_names = PackedStringArray(["Georgia", "Noto Serif", "Droid Serif", "Times New Roman", "serif"])
+	sf.font_weight = 900
+	sf.oversampling = 2.0
+	var fv := FontVariation.new()
+	fv.base_font = sf
+	fv.variation_embolden = 0.36
+	fv.spacing_glyph = 4
+	fv.variation_transform = Transform2D(Vector2(1.04, 0.0), Vector2(-0.07, 1.0), Vector2.ZERO)
+	return fv
+
+
+func _play_boss_intro_anim(boss_name: String) -> void:
+	if _boss_warn_banner == null or _boss_warn_lbl == null:
+		return
+	if _boss_warn_tween and _boss_warn_tween.is_valid():
+		_boss_warn_tween.kill()
+	var is_major := GameManager.boss_rush_mode or (GameManager.current_level % 10 == 0)
+	if _boss_warn_kicker:
+		_boss_warn_kicker.text = Loc.pick("— ĐẠI BOSS —", "— CHAPTER BOSS —") if is_major else Loc.pick("— THỦ LĨNH —", "— GUARDIAN —")
+		_boss_warn_kicker.add_theme_color_override("font_color", Color(1.0, 0.36, 0.24, 1.0) if is_major else Color(1.0, 0.72, 0.34, 1.0))
+	_boss_warn_lbl.text = boss_name.to_upper()
+	_boss_warn_banner.visible = true
+	_boss_warn_banner.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_boss_warn_banner.scale = Vector2(1.42, 1.42)
+	_boss_warn_banner.offset_top = 114.0
+	_boss_warn_banner.offset_bottom = 236.0
+	if _boss_warn_line:
+		_boss_warn_line.scale = Vector2(0.05, 1.0)
+	_boss_warn_timer = 0.0
+
+	_boss_warn_tween = create_tween()
+	_boss_warn_tween.tween_property(_boss_warn_banner, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_boss_warn_tween.parallel().tween_property(_boss_warn_banner, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if _boss_warn_line:
+		_boss_warn_tween.parallel().tween_property(_boss_warn_line, "scale:x", 1.0, 0.36).set_delay(0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_boss_warn_tween.tween_property(_boss_warn_banner, "scale", Vector2(1.05, 1.05), 1.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_boss_warn_tween.tween_property(_boss_warn_banner, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_boss_warn_tween.parallel().tween_property(_boss_warn_banner, "offset_top", 96.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_boss_warn_tween.parallel().tween_property(_boss_warn_banner, "offset_bottom", 218.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_boss_warn_tween.tween_property(_boss_warn_banner, "visible", false, 0.0)
+
+
 func _on_boss_hp_changed(current_hp: int, max_hp: int, boss_name: String) -> void:
 	var now_active := current_hp > 0
 	boss_banner.visible = now_active
@@ -967,17 +999,18 @@ func _on_boss_hp_changed(current_hp: int, max_hp: int, boss_name: String) -> voi
 			story_banner.visible = false
 		_story_timer = 0.0
 		if _boss_portrait_rect:
-			var ch_num := clampi(GameManager.get_current_chapter(), 1, 5)
-			var b_tex := SpriteHelper25D.load_cached_tex("res://assets/textures/rendered/boss_ch%d.png" % ch_num)
+			var ch_idx := clampi(GameManager.get_current_chapter() - 1, 0, 4)
+			var portrait_paths: Array[String] = [
+				"res://assets/textures/bosses_2d/boss_ch1_croc/idle.png",
+				"res://assets/textures/bosses_2d/boss_ch2_spider/idle.png",
+				"res://assets/textures/bosses_2d/boss_ch3_sludge/idle.png",
+				"res://assets/textures/bosses_2d/boss_ch4_robot/idle.png",
+				"res://assets/textures/bosses_2d/boss_ch5_architect/idle.png",
+			]
+			var b_tex := SpriteHelper25D.load_cached_tex(portrait_paths[ch_idx])
 			if b_tex:
 				_boss_portrait_rect.texture = b_tex
-		if _boss_warn_banner and _boss_warn_lbl:
-			_boss_warn_lbl.text = boss_name
-			_boss_warn_banner.visible = true
-			_boss_warn_banner.scale = Vector2(0.82, 0.82)
-			_boss_warn_timer = 2.6
-			var tw := create_tween()
-			tw.tween_property(_boss_warn_banner, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_play_boss_intro_anim(boss_name)
 	_was_boss_active = now_active
 
 	if _boss_bar:
@@ -1003,10 +1036,41 @@ func _on_player_defeated() -> void:
 			_defeat_body_lbl.text = Loc.pick("Dừng bước tại Đấu Trường 5 Boss! Thử sức lại hoặc quay về Lò Rèn.", "Fallen in the 5-Boss Arena! Try again or return to the Forge.")
 		else:
 			_defeat_body_lbl.text = Loc.pick("Hết 3 Tim Giấy! Thử lại ngay hoặc về Lò Rèn nâng cấp.", "Out of 3 Paper Hearts! Try again or upgrade at the Forge.")
-	if _defeat_modal:
-		_defeat_modal.visible = true
 	if get_tree():
 		get_tree().paused = true
+	if _defeat_modal:
+		if _defeat_tween and _defeat_tween.is_valid():
+			_defeat_tween.kill()
+		_defeat_modal.visible = true
+		_defeat_modal.color = Color(0.10, 0.01, 0.01, 0.0)
+		_defeat_tween = create_tween()
+		_defeat_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_defeat_tween.tween_property(_defeat_modal, "color", Color(0.08, 0.02, 0.01, 0.80), 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		if _defeat_card:
+			_defeat_card.modulate = Color(1.0, 1.0, 1.0, 0.0)
+			_defeat_card.scale = Vector2(1.14, 1.14)
+			_defeat_card.offset_top = -215.0
+			_defeat_card.offset_bottom = 115.0
+			_defeat_card.offset_left = -240.0
+			_defeat_card.offset_right = 240.0
+			_defeat_tween.parallel().tween_property(_defeat_card, "modulate:a", 1.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_defeat_tween.parallel().tween_property(_defeat_card, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_defeat_tween.parallel().tween_property(_defeat_card, "offset_top", -165.0, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_defeat_tween.parallel().tween_property(_defeat_card, "offset_bottom", 165.0, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		if _defeat_title_lbl:
+			_defeat_title_lbl.scale = Vector2(1.28, 1.28)
+			_defeat_tween.parallel().tween_property(_defeat_title_lbl, "scale", Vector2.ONE, 0.34).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if _defeat_btn_row:
+			_defeat_btn_row.modulate.a = 0.0
+			_defeat_tween.parallel().tween_property(_defeat_btn_row, "modulate:a", 1.0, 0.24).set_delay(0.24)
+		# Rung nhẹ khung khi rơi xuống
+		if _defeat_card:
+			_defeat_tween.tween_property(_defeat_card, "offset_left", -246.0, 0.04)
+			_defeat_tween.parallel().tween_property(_defeat_card, "offset_right", 234.0, 0.04)
+			_defeat_tween.tween_property(_defeat_card, "offset_left", -235.0, 0.04)
+			_defeat_tween.parallel().tween_property(_defeat_card, "offset_right", 245.0, 0.04)
+			_defeat_tween.tween_property(_defeat_card, "offset_left", -240.0, 0.05)
+			_defeat_tween.parallel().tween_property(_defeat_card, "offset_right", 240.0, 0.05)
 
 
 func _on_level_victory(reward_coins: int, _dropped_jade: bool, next_path: String) -> void:
@@ -1019,15 +1083,57 @@ func _on_level_victory(reward_coins: int, _dropped_jade: bool, next_path: String
 	AudioManager.play_sfx("victory", -2.5)
 	_victory_was_boss_rush = (next_path == "boss_rush")
 
-	# Hàng 1: Xu
+	var target_coins := reward_coins if reward_coins > 0 else GameManager.coins
+	var show_plus := reward_coins > 0
 	if _vic_coins_lbl:
-		_vic_coins_lbl.text = "+%d" % reward_coins if reward_coins > 0 else "%d" % GameManager.coins
+		_vic_coins_lbl.text = "+0" if show_plus else "0"
 
-	# Hàng 2: 3 Hạc Giấy
 	for i in range(_vic_crane_icons.size()):
 		var found := i < GameManager.current_level_cranes
 		_vic_crane_icons[i].texture = _tex_crane_found if found else _tex_crane_empty
+		_vic_crane_icons[i].scale = Vector2(0.15, 0.15) if found else Vector2.ONE
+		_vic_crane_icons[i].rotation = 0.0
 
 	if btn_next_level:
 		btn_next_level.text = "Next"
+
+	if _victory_tween and _victory_tween.is_valid():
+		_victory_tween.kill()
 	victory_panel.visible = true
+	victory_panel.scale = Vector2(0.58, 0.58)
+	victory_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	if victory_footer:
+		victory_footer.modulate.a = 0.0
+
+	_victory_tween = create_tween()
+	_victory_tween.set_parallel(true)
+	_victory_tween.tween_property(victory_panel, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_victory_tween.tween_property(victory_panel, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# Chữ VICTORY bật sóng từng chữ một
+	for li in range(_vic_letter_lbls.size()):
+		var lbl := _vic_letter_lbls[li]
+		lbl.scale = Vector2(0.25, 0.25)
+		_victory_tween.tween_property(lbl, "scale", Vector2.ONE, 0.26).set_delay(0.10 + float(li) * 0.04).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# Đếm số Xu chạy mượt từ 0 -> tổng thưởng
+	if _vic_coins_lbl:
+		_victory_tween.tween_method(func(val: float):
+			if is_instance_valid(_vic_coins_lbl):
+				var iv := int(round(val))
+				_vic_coins_lbl.text = ("+%d" % iv) if show_plus else ("%d" % iv)
+		, 0.0, float(target_coins), 0.55).set_delay(0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	# 3 Hạc Giấy Vàng bật nảy lần lượt
+	for ci in range(_vic_crane_icons.size()):
+		if ci < GameManager.current_level_cranes:
+			var ic := _vic_crane_icons[ci]
+			var dly := 0.34 + float(ci) * 0.14
+			_victory_tween.tween_property(ic, "scale", Vector2(1.26, 1.26), 0.16).set_delay(dly).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_victory_tween.tween_property(ic, "scale", Vector2.ONE, 0.14).set_delay(dly + 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+			_victory_tween.tween_property(ic, "rotation", 0.16 if (ci % 2 == 0) else -0.16, 0.12).set_delay(dly)
+			_victory_tween.tween_property(ic, "rotation", 0.0, 0.16).set_delay(dly + 0.12).set_trans(Tween.TRANS_QUAD)
+
+	# 2 nút Lò Rèn / Next hiện mượt sau khi phần thưởng nảy xong
+	if victory_footer:
+		_victory_tween.tween_property(victory_footer, "modulate:a", 1.0, 0.24).set_delay(0.46)

@@ -64,7 +64,7 @@ light_color = Color(1, 0.84, 0.66, 1)
 light_energy = 1.45
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 28.0
+directional_shadow_max_distance = 20.0
 
 [node name="MobileHUD" parent="." instance=ExtResource("2_hud")]
 
@@ -99,6 +99,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("22_brick_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(20, 145, 344, 206)
 
 [node name="WallSprite2" type="Sprite3D" parent="BossArenaWallRight"]
@@ -109,6 +111,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("22_brick_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(20, 145, 344, 206)
 
 [node name="WallSprite3" type="Sprite3D" parent="BossArenaWallRight"]
@@ -118,6 +122,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("22_brick_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(20, 145, 344, 206)
 
 [node name="WallSprite4" type="Sprite3D" parent="BossArenaWallRight"]
@@ -128,6 +134,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("22_brick_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(20, 145, 344, 206)
 
 [node name="WallSprite5" type="Sprite3D" parent="BossArenaWallRight"]
@@ -137,6 +145,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("22_brick_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(20, 145, 344, 206)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="BossArenaWallRight"]
@@ -154,6 +164,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CheckpointLamp"]
@@ -201,6 +213,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="OmniLight3D" type="OmniLight3D" parent="LayerPlus1_Foreground/FG_Lamp1"]
@@ -218,6 +232,8 @@ pixel_size = 0.0056
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Grass2" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -227,6 +243,8 @@ pixel_size = 0.0056
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Grass3" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -235,6 +253,8 @@ pixel_size = 0.0054
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Lamp2" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -243,6 +263,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="FG_Grass4" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -252,6 +274,8 @@ pixel_size = 0.0056
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Lamp3" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -260,6 +284,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="FG_Grass5" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -268,6 +294,8 @@ pixel_size = 0.0054
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Lamp4" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -276,6 +304,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="FG_Grass6" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -285,6 +315,8 @@ pixel_size = 0.0056
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Lamp5" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -293,6 +325,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="FG_Grass7" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -301,6 +335,8 @@ pixel_size = 0.0054
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Lamp6" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -309,6 +345,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="FG_Grass8" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -318,6 +356,8 @@ pixel_size = 0.0056
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="FG_Lamp7" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -326,6 +366,8 @@ pixel_size = 0.0112
 alpha_cut = 1
 texture = ExtResource("21_lamp_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 34.0
 region_rect = Rect2(110, 18, 164, 348)
 
 [node name="FG_Grass9" type="Sprite3D" parent="LayerPlus1_Foreground"]
@@ -334,6 +376,8 @@ pixel_size = 0.0054
 alpha_cut = 1
 texture = ExtResource("20_grass_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 32.0
 region_rect = Rect2(12, 84, 360, 214)
 
 [node name="LayerNeg1_MidgroundTrees" type="Node3D" parent="."]
@@ -345,6 +389,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree2" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -355,6 +401,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree3" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -364,6 +412,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree4" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -374,6 +424,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree5" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -383,6 +435,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree6" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -393,6 +447,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree7" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -402,6 +458,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree8" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -412,6 +470,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree9" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -421,6 +481,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree10" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -431,6 +493,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="Tree11" type="Sprite3D" parent="LayerNeg1_MidgroundTrees"]
@@ -440,6 +504,8 @@ shaded = true
 alpha_cut = 1
 texture = ExtResource("17_tree_tex")
 region_enabled = true
+cast_shadow = 0
+visibility_range_end = 36.0
 region_rect = Rect2(34, 18, 314, 346)
 
 [node name="LayerNeg4_Skyline" type="Node3D" parent="."]
@@ -447,37 +513,51 @@ region_rect = Rect2(34, 18, 314, 346)
 [node name="Backdrop1" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.1, -12.0)
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")
 
 [node name="Backdrop2" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 2.1, -12.0)
 flip_h = true
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")
 
 [node name="Backdrop3" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.0, 2.1, -12.0)
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")
 
 [node name="Backdrop4" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116.5, 2.1, -12.0)
 flip_h = true
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")
 
 [node name="Backdrop5" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.0, 2.1, -12.0)
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")
 
 [node name="Backdrop6" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187.5, 2.1, -12.0)
 flip_h = true
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")
 
 [node name="Backdrop7" type="Sprite3D" parent="LayerNeg4_Skyline"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 223.0, 2.1, -12.0)
 pixel_size = 0.0185
+cast_shadow = 0
+visibility_range_end = 52.0
 texture = ExtResource("19_skyline_tex")

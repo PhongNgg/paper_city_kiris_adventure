@@ -33,6 +33,7 @@ var spawn_x: float = 0.0
 var turn_cooldown: float = 0.0
 var stun_timer: float = 0.0
 var hurt_timer: float = 0.0
+var _hit_flash_timer: float = 0.0
 var attack_timer: float = 0.0
 var state_timer: float = 0.0
 var lunge_cooldown: float = 0.6
@@ -102,6 +103,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 
 	hurt_timer = maxf(0.0, hurt_timer - delta)
+	if _hit_flash_timer > 0.0:
+		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
+		if _hit_flash_timer <= 0.0 and anim_sprite and state != State.WINDUP:
+			anim_sprite.modulate = Color.WHITE
 	attack_timer = maxf(0.0, attack_timer - delta)
 	turn_cooldown = maxf(0.0, turn_cooldown - delta)
 	lunge_cooldown = maxf(0.0, lunge_cooldown - delta)
@@ -213,7 +218,7 @@ func _physics_process(delta: float) -> void:
 				other.take_damage(GameManager.get_stomp_damage() + 12, Vector3(dir * 5.0, 3.0, 0.0))
 
 	# Reliable contact damage check with Player (collider half-width 0.70 + player radius 0.38 = 1.08m)
-	if state in [State.PATROL, State.LUNGE, State.WINDUP, State.RECOVER]:
+	if state != State.STUNNED and state != State.KNOCK_SLIDE:
 		if player:
 			var dx := player.global_position.x - global_position.x
 			var dy := (player.global_position.y + 0.7) - (global_position.y + 0.45)
@@ -279,10 +284,7 @@ func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 	if anim_sprite:
 		SpriteHelper25D.play_safe(anim_sprite, "hurt", true)
 		anim_sprite.modulate = Color(2.0, 1.5, 1.5, 1.0)
-		get_tree().create_timer(0.1).timeout.connect(func():
-			if is_instance_valid(anim_sprite):
-				anim_sprite.modulate = Color.WHITE
-		)
+		_hit_flash_timer = 0.10
 	if hp <= 0:
 		_die()
 

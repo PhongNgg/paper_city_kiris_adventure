@@ -89,6 +89,7 @@ func _setup_spring() -> void:
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.visibility_range_end = 28.0
 		sp.position = Vector3(0.0, 0.42, 0.04)
 		add_child(sp)
@@ -134,6 +135,7 @@ func _setup_crumble() -> void:
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.visibility_range_end = 28.0
 		sp.position = Vector3(0.0, -0.02, -0.02)
 		visual_root.add_child(sp)
@@ -158,6 +160,7 @@ func _setup_crumble() -> void:
 			sup.double_sided = true
 			sup.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 			sup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			sup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			sup.visibility_range_end = 28.0
 			sup.modulate = Color(0.84, 0.82, 0.82, 1.0)
 			if not hang_top:
@@ -200,6 +203,7 @@ func _setup_wind_fan() -> void:
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.visibility_range_end = 28.0
 		sp.position = Vector3(0.0, 0.56, 0.02)
 		add_child(sp)

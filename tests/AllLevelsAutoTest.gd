@@ -247,12 +247,18 @@ func _verify_single_level(packed: PackedScene, lvl: int) -> Array[String]:
 		if (is_major and b_hp < 650) or (not is_major and b_hp < 340):
 			errs.append("Máu Boss quá thấp (%d)" % b_hp)
 
-		# 4. Kiểm tra nút Đánh hiển thị đúng hình ảnh vũ khí Kiri đang cầm & HUD gọn gàng
+		# 4. Kiểm tra nút Đánh gọn gàng (đã bỏ badge tròn vũ khí), Boss Title chỉ dùng chữ (không ruy băng/popup)
 		var hud := inst.get_node_or_null("MobileHUD")
 		if hud:
-			var atk_icon := hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnAttack/ActiveWeaponIcon") as TextureRect
-			if atk_icon == null or (not GameManager.weapons.is_empty() and atk_icon.texture == null):
-				errs.append("Nút Đánh thiếu hình ảnh vũ khí đang cầm")
+			var btn_atk := hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnAttack") as TouchScreenButton
+			if btn_atk == null or btn_atk.texture_normal == null:
+				errs.append("Nút Đánh thiếu texture_normal")
+			if hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnAttack/ActiveWeaponIcon") != null:
+				errs.append("Nút Đánh vẫn còn ActiveWeaponIcon")
+			if hud.get_node_or_null("SafeMargin/Root/BossWarningBanner/BossWarnRibbon") != null or hud.get_node_or_null("SafeMargin/Root/BossWarningBanner/BossWarnCard") != null:
+				errs.append("BossWarningBanner vẫn còn ruy băng hoặc khung popup")
+			if hud.get_node_or_null("SafeMargin/Root/BossWarningBanner/BossTitleVBox/BossTitleLabel") == null:
+				errs.append("BossWarningBanner thiếu BossTitleLabel")
 			if hud.get_node_or_null("SafeMargin/Root/BottomRight/BtnDash") != null:
 				errs.append("HUD vẫn còn BtnDash (phím máy bay)")
 			if hud.get_node_or_null("SafeMargin/Root/BottomLeft/BtnJumpLeft") != null:

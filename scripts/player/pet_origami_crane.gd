@@ -62,6 +62,7 @@ func _build_origami_visual() -> void:
 	_alert_badge.pixel_size = 0.0055
 	_alert_badge.position = Vector3(0.0, 0.52, 0.08)
 	_alert_badge.shaded = false
+	_alert_badge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_alert_badge.no_depth_test = true
 	_alert_badge.modulate = Color(1.0, 0.90, 0.25, 1.0)
 	_alert_badge.outline_size = 8

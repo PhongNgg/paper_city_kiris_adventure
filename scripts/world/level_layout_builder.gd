@@ -735,6 +735,7 @@ static func _spawn_wall(root: Node3D, assets: Dictionary, x: float, height: floa
 		sp.double_sided = true
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.visibility_range_end = 30.0
 		sp.flip_h = (i % 2 == 1) and (ch_idx != 0)
 		var sprite_h := content_h * sp.pixel_size
@@ -770,6 +771,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 	sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.visibility_range_end = 30.0
 	sp.position = Vector3(0.0, -0.06, -0.04)
 	body.add_child(sp)
@@ -792,6 +794,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 				post.double_sided = true
 				post.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 				post.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				post.visibility_range_end = 30.0
 				post.modulate = Color(0.92, 0.90, 0.90, 1.0)
 				post.position = Vector3(lx, -y + sup_h * 0.5, -0.34)
@@ -807,6 +810,7 @@ static func _spawn_platform(root: Node3D, assets: Dictionary, x: float, y: float
 					chain.double_sided = true
 					chain.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 					chain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					chain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					chain.visibility_range_end = 30.0
 					chain.modulate = Color(0.94, 0.93, 0.95, 1.0)
 					chain.position = Vector3(lx, 0.10 + seg_h * (float(seg_i) + 0.5), -0.30)
@@ -831,6 +835,7 @@ static func _spawn_spikes(root: Node3D, assets: Dictionary, x: float) -> void:
 	sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.visibility_range_end = 28.0
 	sp.position = Vector3(0.0, 0.30, 0.08)
 	area.add_child(sp)
@@ -859,6 +864,7 @@ static func _spawn_mud(root: Node3D, assets: Dictionary, x: float) -> void:
 	sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.visibility_range_end = 28.0
 	sp.scale = Vector3(1.0, 0.72, 1.0)
 	sp.position = Vector3(0.0, 0.34, 0.22)
@@ -876,7 +882,7 @@ static func _spawn_croc(root: Node3D, assets: Dictionary, x: float, patrol_range
 	var croc := CharacterBody3D.new()
 	croc.set_script(assets["croc_script"])
 	croc.set("patrol_range", patrol_range)
-	croc.position = Vector3(x, 0.6, 0.0)
+	croc.position = Vector3(x, 0.05, 0.0)
 
 	var asp := AnimatedSprite3D.new()
 	asp.name = "AnimatedSprite3D"
@@ -885,6 +891,7 @@ static func _spawn_croc(root: Node3D, assets: Dictionary, x: float, patrol_range
 	asp.shaded = true
 	asp.double_sided = true
 	asp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	asp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	asp.visibility_range_end = 30.0
 	croc.add_child(asp)
 
@@ -910,6 +917,7 @@ static func _spawn_spider(root: Node3D, assets: Dictionary, x: float, y: float, 
 	asp.shaded = true
 	asp.double_sided = true
 	asp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	asp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	asp.visibility_range_end = 30.0
 	spider.add_child(asp)
 
@@ -945,6 +953,7 @@ static func _create_coin(root: Node3D, assets: Dictionary, pos: Vector3) -> void
 	sp.pixel_size = 0.0056
 	sp.shaded = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.visibility_range_end = 26.0
 	sp.texture = assets["coin"]
 	coin.add_child(sp)

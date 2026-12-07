@@ -30,6 +30,10 @@ var _squash: float = 0.0
 var _squash_vel: float = 0.0
 var _double_jump_spin: float = 0.0
 var _hurt_timer: float = 0.0
+var _defeat_mode: bool = false
+var _defeat_t: float = 0.0
+var _victory_mode: bool = false
+var _victory_t: float = 0.0
 
 # Attack & skill state
 var _attack_timer: float = 0.0
@@ -154,6 +158,23 @@ func trigger_hurt() -> void:
 	_squash = 0.16
 
 
+func trigger_defeat() -> void:
+	_defeat_mode = true
+	_defeat_t = 0.0
+	_victory_mode = false
+	_squash = 0.26
+	_squash_vel = 0.0
+
+
+func trigger_victory() -> void:
+	_victory_mode = true
+	_victory_t = 0.0
+	_defeat_mode = false
+	_double_jump_spin = TAU
+	_squash = -0.18
+	_squash_vel = 0.0
+
+
 func update_animation(
 	delta: float,
 	velocity: Vector3,
@@ -167,6 +188,41 @@ func update_animation(
 
 	_idle_time += delta
 	sprite.flip_h = (facing_dir < 0)
+
+	if _defeat_mode:
+		_defeat_t += delta
+		var fall_p := clampf(_defeat_t / 0.42, 0.0, 1.0)
+		var ease_p := 1.0 - pow(1.0 - fall_p, 3.0)
+		flip_pivot.rotation.z = -float(facing_dir) * PI * 0.48 * ease_p
+		anim_pivot.scale = Vector3(1.0 + 0.12 * ease_p, lerpf(1.0, 0.80, ease_p), 1.0)
+		anim_pivot.position.y = lerpf(0.0, -0.30, ease_p)
+		sprite.modulate = Color(1.0, 1.0, 1.0, 1.0).lerp(Color(0.72, 0.54, 0.54, 0.92), ease_p)
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation("jump"):
+			sprite.animation = "jump"
+			sprite.stop()
+			sprite.frame = sprite.sprite_frames.get_frame_count("jump") - 1
+		return
+
+	if _victory_mode:
+		_victory_t += delta
+		if _double_jump_spin > 0.001:
+			var vstep := minf(_double_jump_spin, delta * 20.0)
+			_double_jump_spin -= vstep
+			flip_pivot.rotation.z = _double_jump_spin * float(facing_dir)
+		else:
+			flip_pivot.rotation.z = sin(_victory_t * 5.2) * 0.08
+		var hop := absf(sin(_victory_t * 6.0))
+		anim_pivot.position.y = hop * 0.24
+		anim_pivot.scale = Vector3(1.0 - hop * 0.06, 1.0 + hop * 0.08, 1.0)
+		sprite.modulate = Color(1.12, 1.07, 0.94, 1.0)
+		if sprite.sprite_frames:
+			if hop > 0.45 and sprite.sprite_frames.has_animation("double_jump"):
+				if sprite.animation != "double_jump":
+					sprite.play("double_jump")
+			elif sprite.sprite_frames.has_animation("idle"):
+				if sprite.animation != "idle":
+					sprite.play("idle")
+		return
 
 	var k := 160.0
 	var d := 16.0

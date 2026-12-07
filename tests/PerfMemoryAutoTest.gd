@@ -110,13 +110,29 @@ func _run_all_tests() -> void:
 	var t2_ok: bool = (m2["avg_fps"] >= MIN_AVG_FPS) and (m2["max_draw_calls"] <= MAX_DRAW_CALLS)
 	_record_result("Test 2 (PaperForgeHub)", t2_ok, "avg_fps=%.1f (>= %.0f) | max_draw_calls=%d (<= %d)" % [m2["avg_fps"], MIN_AVG_FPS, m2["max_draw_calls"], MAX_DRAW_CALLS])
 
-	# Test 3: Gameplay (Level01Park, 90 frames)
-	_log("\n[Test 3] Đo FPS & Draw Calls trên Gameplay Level01Park (%d frames)..." % SAMPLE_FRAMES)
+	# Test 3: Gameplay (Level01Park, 90 frames — bao gồm giao chiến Cá Sấu đầu tiên & kích hoạt PaperVFX)
+	_log("\n[Test 3] Đo FPS & Draw Calls trên Gameplay Level01Park + Giao chiến Cá Sấu (%d frames)..." % SAMPLE_FRAMES)
 	GameManager.current_level = 1
-	await _load_into_host(SCENE_GAMEPLAY)
-	var m3 := await _sample_scene_perf(SAMPLE_FRAMES, Callable())
+	var lvl_scene := await _load_into_host(SCENE_GAMEPLAY)
+	var first_croc: Node3D = null
+	var dyn_root := lvl_scene.get_node_or_null("DynamicLevelContent") if lvl_scene else null
+	if dyn_root:
+		var best_x := 999999.0
+		for ch in dyn_root.get_children():
+			if ch is CharacterBody3D and ch.has_method("on_stomped") and ch.has_method("take_damage") and ch.global_position.x < best_x:
+				best_x = ch.global_position.x
+				first_croc = ch as Node3D
+	var pl := GameManager.get_player() as Node3D
+	if pl != null and first_croc != null:
+		pl.global_position = Vector3(first_croc.global_position.x - 1.4, 0.2, 0.0)
+	var m3 := await _sample_scene_perf(SAMPLE_FRAMES, func(frame_i: int):
+		if lvl_scene != null and first_croc != null and is_instance_valid(first_croc):
+			if frame_i == 10 or frame_i == 35 or frame_i == 60:
+				first_croc.take_damage(10, Vector3(1.5, 1.0, 0.0))
+				PaperVFX.spawn_confetti(lvl_scene, first_croc.global_position + Vector3(0.0, 0.6, 0.0), Color(0.85, 0.72, 0.52, 1.0), 12)
+	)
 	var t3_ok: bool = (m3["avg_fps"] >= MIN_AVG_FPS) and (m3["max_draw_calls"] <= MAX_DRAW_CALLS)
-	_record_result("Test 3 (Gameplay)", t3_ok, "avg_fps=%.1f (>= %.0f) | max_draw_calls=%d (<= %d)" % [m3["avg_fps"], MIN_AVG_FPS, m3["max_draw_calls"], MAX_DRAW_CALLS])
+	_record_result("Test 3 (Gameplay + Croc Combat)", t3_ok, "avg_fps=%.1f (>= %.0f) | max_draw_calls=%d (<= %d)" % [m3["avg_fps"], MIN_AVG_FPS, m3["max_draw_calls"], MAX_DRAW_CALLS])
 
 	# Test 4: Kiểm tra cấu hình nén VRAM ETC2/ASTC cho các ảnh lớn (backdrops 1920x1080 & grounds 1920x540)
 	_log("\n[Test 4] Kiểm tra nén VRAM ETC2/ASTC cho ảnh lớn (1920x1080 / 1920x540)...")

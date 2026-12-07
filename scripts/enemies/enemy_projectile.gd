@@ -24,6 +24,13 @@ static func clear_cache() -> void:
 	_mat_cache.clear()
 
 
+static func prewarm() -> void:
+	_get_shared_shape(0.20)
+	_get_shared_mesh(0.20, false)
+	_get_shared_mesh(0.20, true)
+	_get_shared_mat(Color(1.0, 0.82, 0.24, 1.0))
+
+
 static func _get_shared_shape(radius: float) -> SphereShape3D:
 	var key := int(round(radius * 100.0))
 	if _shape_cache.has(key):

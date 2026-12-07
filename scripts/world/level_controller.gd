@@ -130,6 +130,7 @@ func _ready() -> void:
 	_apply_chapter_environment(ch_idx)
 	AudioManager.set_chapter_mood(ch_idx)
 	LevelLayoutBuilder.build_level(self, lvl, ch_idx)
+	_prewarm_combat_assets()
 	var pet_crane: Node3D = null
 	if GameManager.pet_crane_level >= 1:
 		pet_crane = _spawn_pet_crane()
@@ -164,6 +165,16 @@ func _ready() -> void:
 			"",
 			"res://assets/textures/npcs/bookbinder/talk_quest_0.png"
 		)
+
+
+func _prewarm_combat_assets() -> void:
+	# Pre-cache projectile textures of equipped weapons so first charged/ranged attack has zero disk I/O hitch
+	for w in GameManager.weapons:
+		if w != null:
+			var w_lvl := GameManager.get_weapon_level(w.weapon_id)
+			w.get_projectile_texture(w_lvl)
+	EnemyProjectile.prewarm()
+	PaperVFX.prewarm(self, Vector3(3.5, 2.0, 0.0))
 
 
 func _spawn_pet_crane() -> Node3D:

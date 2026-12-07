@@ -12,6 +12,7 @@ script = ExtResource("1_proj")
 shape = SubResource("SphereShape_p")
 
 [node name="Sprite3D" type="Sprite3D" parent="."]
+cast_shadow = 0
 pixel_size = 0.0028
 shaded = true
 alpha_cut = 1
